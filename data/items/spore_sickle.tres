@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/spore_sickle.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.spore_sickle"
+display_name = "Spore Sickle"
+icon = ExtResource("2_icon")
+description = "A hooked blade grown over a wooden grip. The edge is pale and soft-looking until it is not."
+kind = 1
+stack_size = 1
+value = 110
+tags = PackedStringArray("weapon", "myceliad", "sickle")
+equip_slot = 1
+damage = 11.0
+attack_reach = 0.1
+stamina_multiplier = 0.85
+set_id = &"set.myceliad"

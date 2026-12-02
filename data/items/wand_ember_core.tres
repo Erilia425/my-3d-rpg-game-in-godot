@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/wand_ember_core.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.wand_ember_core"
+display_name = "Ember Core"
+description = "A peat-blackened ember, still warm. The seamstress can set it into the Cinder Wand so its flame scorches physical spiders as well as burning silk."
+icon = ExtResource("2_icon")
+kind = 0
+stack_size = 3
+value = 8
+tags = PackedStringArray("upgrade", "cave")

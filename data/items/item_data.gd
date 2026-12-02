@@ -18,6 +18,7 @@ enum EquipSlot {
 	MAIN_HAND,
 	BODY,
 	TOOL,
+	RANGED,
 }
 
 ## Namespaced id, e.g. `item.iron_sword`. Never rename once content exists.
@@ -35,6 +36,33 @@ enum EquipSlot {
 @export var equip_slot: EquipSlot = EquipSlot.NONE
 @export var damage: float = 0.0
 @export var armor: float = 0.0
+## Extra metres of melee reach beyond the base 2.4 m. Spears use this.
+@export var attack_reach: float = 0.0
+## Multiplier on the stamina cost of one swing. Daggers are cheap, hammers are
+## not; 1.0 is the untrained baseline.
+@export var stamina_multiplier: float = 1.0
+
+@export_group("Armour role")
+## Metres per second added to every ground speed. Light outfits are positive,
+## plate is negative. Movement is clamped so no outfit can stop the player.
+@export var move_speed_bonus: float = 0.0
+## Fraction of spore-bloom damage ignored, 0..1. Mycelium armour uses this.
+@export_range(0.0, 1.0) var spore_resist: float = 0.0
+
+@export_group("Ranged")
+## Damage one shot deals. Melee `damage` is ignored for a ranged weapon.
+@export var ranged_damage: float = 10.0
+## Maximum travel distance; the projectile's lifetime is range / speed.
+@export var ranged_range: float = 22.0
+@export var ranged_cooldown: float = 0.9
+@export var projectile_speed: float = 28.0
+## Consumed per shot. Empty means the weapon fires without ammunition.
+@export var ammo_item: StringName = &"item.arrow"
+@export var ammo_amount: int = 1
+## `arrow`, `bolt` or `spore`: the projectile's shape and colour.
+@export var projectile_kind: StringName = &"arrow"
+## Memory Bow: the impact briefly reveals hidden silk/root memories nearby.
+@export var memory_shot: bool = false
 
 @export_group("Consumable")
 @export var restore_health: float = 0.0
@@ -46,6 +74,12 @@ enum EquipSlot {
 ## Adds anchor slots up to `StatsComponent.max_anchoring`. Teeth are the honest
 ## anchors; this field exists for the odd trinket that pretends to be one.
 @export var grant_anchoring: int = 0
+## Optional set id. A weapon and outfit with the same non-empty id grant the
+## small set bonus in `EquipmentComponent`.
+@export var set_id: StringName = &""
+## Enchantment scroll: using it applies this enchantment to the matching
+## equipped item. See `Enchantments`.
+@export var enchant_id: StringName = &""
 
 
 func is_equipment() -> bool:

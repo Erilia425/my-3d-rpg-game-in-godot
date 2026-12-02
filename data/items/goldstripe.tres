@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/goldstripe.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.goldstripe"
+display_name = "Goldstripe"
+icon = ExtResource("2_icon")
+description = "A yellow perch of the slow bends. Small groups bite one after another near the reeds."
+kind = 3
+stack_size = 5
+value = 10
+tags = PackedStringArray("fish", "food", "slow_water")
+restore_stamina = 14.0

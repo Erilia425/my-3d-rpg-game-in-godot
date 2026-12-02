@@ -1,10 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
 [ext_resource type="PackedScene" path="res://features/crafting/crafting_station.tscn" id="5_loom"]
+[ext_resource type="Script" path="res://features/crafting/enchant_bench.gd" id="6_enchant"]
+[ext_resource type="PackedScene" path="res://features/npc/npc.tscn" id="7_peddler"]
+[ext_resource type="Script" path="res://features/npc/charm_peddler.gd" id="8_charm"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="9_note"]
 
 [node name="OldLoomTowerInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -25,5 +29,36 @@ save_id = &"station.old_loom_tower"
 title = "The Loom"
 instructions = "Thread, honey, and a little patience. The loom does the rest."
 interaction_text = "Use the loom"
-recipe_ids = Array[StringName]([&"recipe.hearth_silk_thread", &"recipe.memory_honey"])
+recipe_ids = Array[StringName]([&"recipe.hearth_silk_thread", &"recipe.memory_honey", &"recipe.memory_lantern", &"recipe.rootwick_lantern", &"recipe.mossweave_outfit", &"recipe.marrow_silk_armor"])
 station_kind = &"loom"
+
+[node name="BoneAccountantsNote" type="StaticBody3D" parent="."]
+position = Vector3(-1.5, 0.06, 1.1)
+script = ExtResource("9_note")
+note_title = "The Bone Accountants"
+note_role = "Old loom tower"
+lore_entry = &"lore.first_child.bone_accountants"
+lines = PackedStringArray("Before the Ledger there were the Bone Accountants. They built a system to force a classification on what could not be classified: an ending, a name, a place in the book.", "It worked for about three minutes. Then it met something that could not be corrected.")
+
+[node name="ElsbysKnots" type="StaticBody3D" parent="."]
+position = Vector3(1.2, 0.06, 1.1)
+script = ExtResource("9_note")
+note_title = "Elsby's knots"
+note_role = "A scout's leftovers"
+lines = PackedStringArray("Elsby Mooring apprenticed to the Ledger and scouted these woods. When a child-shape was found paused in abandoned silk beneath the tower, it was Elsby who tied the first knot.", "The knots were not messages. They were marks left so someone could find the way back. Ledger scraps were left with them, most of them blank.", "Elsby went quiet in the end. Only the silk markers remain in the hidden corners of the tower, and nobody has ever been asked to untie them.")
+
+[node name="CharmTable" type="StaticBody3D" parent="."]
+position = Vector3(1.15, 0.05, -1.2)
+script = ExtResource("6_enchant")
+
+[node name="CharmPeddler" parent="." instance=ExtResource("7_peddler")]
+script = ExtResource("8_charm")
+position = Vector3(-0.2, 0.05, -1.7)
+npc_name = "Mistress Vell"
+role = "Charm Peddler"
+greeting_lines = PackedStringArray("Charms are five coins and a scroll. Removal is fifteen, because removal is honest work.", "The table does the stitching. I do the haggling.")
+coat_color = Color(0.4, 0.24, 0.34, 1)
+trim_color = Color(0.72, 0.6, 0.36, 1)
+skin_color = Color(0.78, 0.64, 0.52, 1)
+hair_color = Color(0.22, 0.16, 0.2, 1)
+facing_degrees = 160.0

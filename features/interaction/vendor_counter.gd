@@ -41,9 +41,55 @@ const TABLES: Dictionary = {
 			"note": "From the communal beds.",
 		},
 	],
+	&"thatch": [
+		{
+			"item": &"item.honey",
+			"amount": 2,
+			"price": 8,
+			"note": "Straight from the Hive Tower. Still warm from the comb.",
+		},
+		{
+			"item": &"item.memory_honey",
+			"amount": 1,
+			"price": 14,
+			"note": "Prepared with Hearth-Silk. One jar pays for a working.",
+		},
+		{
+			"item": &"item.bee_smoker",
+			"amount": 1,
+			"price": 4,
+			"note": "A spare. Mind you keep a promise when you use it.",
+		},
+	],
+	&"orrin": [
+		{
+			"item": &"item.iron_spear",
+			"amount": 1,
+			"price": 22,
+			"note": "Good reach. Keep the point clear of the hedge.",
+		},
+		{
+			"item": &"item.stonebreaker_hammer",
+			"amount": 1,
+			"price": 40,
+			"note": "Heavy. Leave room for the swing.",
+		},
+		{
+			"item": &"item.bone_shard",
+			"amount": 2,
+			"price": 5,
+			"note": "From the meadow. Clean enough to work.",
+		},
+		{
+			"item": &"item.iron_plate_armor",
+			"amount": 1,
+			"price": 38,
+			"note": "Solid, slow, and honest.",
+		},
+	],
 }
 
-## Which table this counter sells. `bell` is the only one so far.
+## Which table this counter sells. `bell`, `thatch` and `orrin` are authored.
 @export var table_id: StringName = &"bell"
 ## Who is selling. Favor is tracked per villager, so this must match the NPC id.
 @export var vendor_id: StringName = &"npc.auntie_bell"
@@ -166,11 +212,14 @@ func _open_panel(interactor: Node) -> void:
 	if _player != null and _player.has_method("set_ui_blocked"):
 		_player.call("set_ui_blocked", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	UiPause.push(self)
 
 
 func close_panel() -> void:
 	if not _open:
 		return
+	UiPause.pop()
 
 	_open = false
 	_panel.visible = false

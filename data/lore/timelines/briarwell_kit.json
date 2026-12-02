@@ -1,0 +1,16 @@
+{
+  "id": "timeline.briarwell_kit",
+  "world_id": "briarwell",
+  "title": "Briarwell — Kit",
+  "note": "An independent story. A place is reserved for it; no road has opened yet, and nothing here changes the Hollow's record.",
+  "events": [
+    {
+      "id": "event.briarwell.kit",
+      "order": 1,
+      "outside": "Kit belongs to the Briarwell stories, with their own characters and timeline.",
+      "village": "There is a place for Kit in the stories from Briarwell. Nobody here has met them.",
+      "source": "lore.briarwell.kit",
+      "contradiction": false
+    }
+  ]
+}

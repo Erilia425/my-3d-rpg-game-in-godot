@@ -57,15 +57,34 @@ func _check_input_actions() -> void:
 	for action: String in [
 		"move_forward", "move_back", "move_left", "move_right",
 		"jump", "sprint", "crouch", "interact", "attack", "block",
+		"dodge", "heavy_attack",
 		"toggle_camera", "inventory", "journal", "map", "pause",
 		"quick_save", "quick_load", "debug_toggle",
+		"quick_slot_1", "quick_slot_2", "quick_slot_3", "quick_slot_4",
 	]:
 		_check(InputMap.has_action(action), "input action exists: %s" % action)
 
 	_check_key("move_forward", KEY_W, "move_forward is bound to W")
 	_check_key("toggle_camera", KEY_V, "toggle_camera is bound to V")
 	_check_key("pause", KEY_ESCAPE, "pause is bound to Escape")
-	_check_key("debug_toggle", KEY_F3, "debug_toggle is bound to F3")
+	# The debug keys are rebindable now, so a player's saved binding may differ
+	# from F3; only require that the action still has a key.
+	_check(
+		not InputMap.action_get_events(&"debug_toggle").is_empty(),
+		"debug_toggle still has a binding"
+	)
+	_check_key("dodge", KEY_Q, "dodge is bound to Q")
+	_check_key("heavy_attack", KEY_G, "heavy_attack is bound to G")
+	_check_key("quick_slot_1", KEY_1, "quick_slot_1 is bound to 1")
+	_check_key("quick_slot_2", KEY_2, "quick_slot_2 is bound to 2")
+	_check_key("quick_slot_3", KEY_3, "quick_slot_3 is bound to 3")
+	_check_key("quick_slot_4", KEY_4, "quick_slot_4 is bound to 4")
+
+	var has_pad := false
+	for event in InputMap.action_get_events(&"block"):
+		if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+			has_pad = true
+	_check(has_pad, "block has a controller binding")
 
 
 func _check_key(action: StringName, expected_key: int, message: String) -> void:

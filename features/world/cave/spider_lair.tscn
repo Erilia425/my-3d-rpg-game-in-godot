@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://features/world/cave/wild_caves.gd" id="1_cave"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -8,15 +8,17 @@
 [ext_resource type="AudioStream" path="res://assets/audio/music/cave_theme.wav" id="6_track"]
 [ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="7_npc"]
 [ext_resource type="Script" path="res://features/npc/spider_mother.gd" id="8_mother"]
+[ext_resource type="Script" path="res://features/npc/spider_mother_boss.gd" id="9_boss"]
 
 [node name="SpiderLair" type="Node3D"]
 script = ExtResource("1_cave")
 fixed_seed = 20261114
 chamber_min = 3
 chamber_max = 4
-spider_count = 2
+spider_count = 5
 seam_count = 1
 is_lair = true
+lair_tileset = true
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.2, 2.5)
@@ -46,3 +48,6 @@ trim_color = Color(0.66, 0.62, 0.68, 1)
 skin_color = Color(0.72, 0.68, 0.7, 1)
 hair_color = Color(0.2, 0.18, 0.22, 1)
 facing_degrees = 180.0
+
+[node name="Boss" type="Node3D" parent="SpiderMother"]
+script = ExtResource("9_boss")

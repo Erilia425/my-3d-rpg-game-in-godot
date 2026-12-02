@@ -13,6 +13,7 @@ extends Node3D
 
 const EXIT_SCRIPT := preload("res://features/world/interiors/interior_exit.gd")
 const GATHER_SCENE := preload("res://features/gathering/gather_node.tscn")
+const CHEST := preload("res://features/interaction/chest.tscn")
 
 ## Inside measurements. The entrance corridor runs off the south (+z) wall.
 const ROOM := Vector2(18.0, 14.0)
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_details()
 	_seams()
 	_torches()
+	_treasure()
 	_exit_door()
 
 	# One draw call per material for the rock shell. The gather bodies, lights,
@@ -56,8 +58,17 @@ func _ready() -> void:
 		)
 
 
-# --- shell -----------------------------------------------------------------
+func _treasure() -> void:
+	var chest := CHEST.instantiate() as Node3D
+	chest.name = "HammerChest"
+	chest.position = Vector3(4.5, 0.0, 3.8)
+	chest.rotation.y = deg_to_rad(-28.0)
+	chest.set("save_id", &"room.mine.hammer_chest")
+	chest.set("loot_id", &"item.stonebreaker_hammer")
+	add_child(chest)
 
+
+# --- shell -----------------------------------------------------------------
 
 func _materials() -> void:
 	_rock = TownParts.material(Color(0.3, 0.29, 0.27, 1), 0.98)
@@ -231,6 +242,12 @@ func _seams() -> void:
 	_add_seam(
 		"GlassSeam0", &"gather.cave.glass_0", Vector3(-1.2, 0, 4.6),
 		GatherNode.Kind.CRYSTAL, &"item.seaglass", 2, 3, &"item.gemstone", 1, true
+	)
+	# A shallow amethyst seam; the emerald is the rare pocket. These feed the
+	# machine's gem tier without making the early cave a mine of rubies.
+	_add_seam(
+		"AmethystSeam0", &"gather.cave.amethyst_0", Vector3(-7.1, 0, 0.8),
+		GatherNode.Kind.CRYSTAL, &"item.amethyst", 2, 3, &"item.emerald", 1, true
 	)
 
 

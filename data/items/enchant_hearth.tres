@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/enchant_hearth.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.enchant_hearth"
+display_name = "Hearth Enchantment"
+icon = ExtResource("2_icon")
+description = "A scroll of red thread. Use it on the equipped weapon to keep a coal's worth of heat in the edge. +3 damage."
+kind = 3
+stack_size = 5
+value = 60
+tags = PackedStringArray("enchant", "scroll", "weapon")
+enchant_id = &"enchant.hearth"

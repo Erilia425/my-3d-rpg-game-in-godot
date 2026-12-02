@@ -22,6 +22,9 @@ extends StaticBody3D
 @export var locked_message: String = "Locked. Someone keeps the key."
 ## Shown the first time the key is used.
 @export var unlock_message: String = "The key turns. The door is unlocked."
+## Once a spent key has no further use, drop it from the bag so the inventory
+## does not fill with dead keys. The door stays unlocked in the save.
+@export var consume_key: bool = false
 
 var is_open := false
 var is_unlocked := false
@@ -65,6 +68,10 @@ func interact(interactor: Node) -> void:
 		is_unlocked = true
 		_apply_unlocked()
 		Events.notification_requested.emit(unlock_message)
+		if consume_key and interactor != null and interactor.has_method("get_inventory_component"):
+			var inventory := interactor.call("get_inventory_component") as InventoryComponent
+			if inventory != null and inventory.remove_item(required_item, 1):
+				Events.notification_requested.emit("The key is no longer needed and falls away.")
 
 	_set_open(true)
 

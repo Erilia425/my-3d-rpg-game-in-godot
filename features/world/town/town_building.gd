@@ -34,6 +34,12 @@ enum Style { COTTAGE, LONGHOUSE, CHAPEL, STONE_TOWER, HIVE_TOWER, RUIN }
 @export var is_home: bool = false
 @export var ruined: bool = false
 @export var seed_value: int = 0
+## Paint the street face with the original 2D house art. The 3D shell, roof,
+## colliders and door plate stay; this is a facade, not a replacement.
+@export var use_sprite_facade: bool = true
+## -1 picks a cut automatically from the name. 0=cottage_a, 1=cottage_b,
+## 2=house3 (a stone tower). Set this for landmark buildings that need a shape.
+@export_range(-1, 2) var sprite_choice: int = -1
 
 const BASE := 0.55
 
@@ -89,8 +95,91 @@ func _ready() -> void:
 
 	TownParts.merge_children(self)
 
+	if use_sprite_facade and not ruined:
+		_sprite_facade()
+
 	if not label.is_empty() or is_home or not owner_name.is_empty():
 		_add_door_plate()
+		_window_light()
+
+
+## The painted house front. It stands just outside the 3D wall facing the
+## street, so the building keeps its depth, roof and collision while the player
+## sees the original sprite art. A different cut is picked per building so the
+## street is not one repeated house.
+# Every house uses the three carried-over painted cabin cuts. The generated
+# variants stood out against the hand-painted street and are no longer used.
+const HOUSE_SPRITES: Array[Texture2D] = [
+	preload("res://assets/from_2d/sprites/cottage_a_cut.png"),
+	preload("res://assets/from_2d/sprites/cottage_b_cut.png"),
+	preload("res://assets/from_2d/sprites/house3_cut.png"),
+]
+
+
+## The cut this building actually uses, including the seeded default. Shared
+## with content that needs to know which buildings carry a particular painting.
+func resolved_sprite_choice() -> int:
+	if sprite_choice >= 0 and sprite_choice < HOUSE_SPRITES.size():
+		return sprite_choice
+	return absi(hash(name + String(label) + str(seed_value))) % HOUSE_SPRITES.size()
+
+
+func _sprite_facade() -> void:
+	var choice := resolved_sprite_choice()
+	var texture: Texture2D = HOUSE_SPRITES[choice]
+
+	# The painted sprite already has the whole house in correct proportion.
+	# Keep the 3D colliders, door plates and lights, but hide the primitive
+	# shell so the two do not fight for the same space (that was the stretched,
+	# doubled house in the first pass).
+	for child in get_children():
+		var mesh := child as MeshInstance3D
+		if mesh != null:
+			mesh.visible = false
+
+	var sprite := Sprite3D.new()
+	sprite.name = "SpriteFacade"
+	sprite.texture = texture
+	# Always turn the painted face to the street. A fixed flat quad left some
+	# houses showing a dark box from the side; billboarding keeps every building
+	# readable as its art from any angle, while the colliders stay 3D.
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sprite.double_sided = true
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	# Unshaded keeps the painted colours exactly as drawn, like every other
+	# 2D portrait in the 3D world.
+	sprite.shaded = false
+
+	# One pixel size for both axes: no stretching. The art sits on the ground
+	# and rises to the real eaves, so its scale matches the footprint around it.
+	var art_height := BASE + wall_height + roof_height
+	sprite.pixel_size = art_height / float(maxi(texture.get_height(), 1))
+
+	# No backing box: it showed as a dark slab from the wrong side. The 3D
+	# presence of a building is its collider and door plate, not a fake block.
+	# The painted cuts carry a little transparent margin (and a painted ground
+	# shadow) at their foot. Sink the quad slightly so the painted base meets the
+	# grass instead of hovering above it; the collider and door plate stay put.
+	sprite.position = Vector3(0.0, art_height * 0.5 - BASE - art_height * 0.04, 0.0)
+	add_child(sprite)
+
+
+## A warm window light for named buildings and homes. Background cottages stay
+## dark so the few lit windows in the street mean something.
+func _window_light() -> void:
+	var light := OmniLight3D.new()
+	light.name = "WindowLight"
+	var variant := absi(hash(name + String(label)))
+	var tints: Array[Color] = [
+		Color(1.0, 0.72, 0.42), Color(1.0, 0.83, 0.62), Color(0.88, 0.78, 1.0),
+	]
+	light.light_color = tints[variant % tints.size()]
+	light.light_energy = 0.5 + 0.1 * float(variant % 4)
+	light.omni_range = 4.5
+	light.shadow_enabled = false
+	light.position = Vector3(door_offset, wall_height * 0.62, -footprint.y * 0.5 - 0.12)
+	add_child(light)
 
 
 # --- styles ----------------------------------------------------------------

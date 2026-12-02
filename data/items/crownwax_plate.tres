@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/crownwax_plate.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.crownwax_plate"
+display_name = "Crownwax Plate"
+description = "A warm, waxy cuirass that shrugs off rain and-hot air. It is heavier than leather but holds its shape."
+icon = ExtResource("2_icon")
+kind = 2
+stack_size = 1
+value = 30
+equip_slot = 2
+armor = 10.0
+move_speed_bonus = -0.3
+spore_resist = 0.2
+tags = PackedStringArray("armor", "bee")

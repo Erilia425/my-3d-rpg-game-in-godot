@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.memory_lantern"
+display_name = "Memory Lantern"
+output_id = &"item.memory_lantern"
+output_amount = 1
+ingredient_ids = Array[StringName]([&"item.marrow_silk", &"item.memory_honey", &"item.seaglass"])
+ingredient_amounts = Array[int]([2, 1, 1])
+required_ability = &"thread_sight"

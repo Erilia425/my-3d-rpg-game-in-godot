@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://features/npc/npc.tscn" id="5_npc"]
 [ext_resource type="PackedScene" path="res://features/interaction/chest.tscn" id="6_chest"]
 [ext_resource type="PackedScene" path="res://features/crafting/crafting_station.tscn" id="7_station"]
+[ext_resource type="Script" path="res://features/crafting/smithy_upgrade.gd" id="8_smithy"]
+[ext_resource type="Script" path="res://features/npc/quest_npc.gd" id="9_quest"]
+[ext_resource type="PackedScene" path="res://features/interaction/vendor_counter.tscn" id="10_vendor"]
 
 [node name="ThornridgeForgeInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -21,6 +24,7 @@ position = Vector3(0, 0.2, 1.3)
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
 
 [node name="Orrin" parent="." instance=ExtResource("5_npc")]
+script = ExtResource("9_quest")
 position = Vector3(1.5, 0.05, -1.6)
 npc_name = "Master Orrin"
 role = "Smith"
@@ -30,6 +34,15 @@ trim_color = Color(0.62, 0.34, 0.18, 1)
 skin_color = Color(0.72, 0.55, 0.42, 1)
 hair_color = Color(0.2, 0.17, 0.15, 1)
 facing_degrees = 180.0
+offers_quest = &"quest.bone_forge"
+deliver_item = &"item.bone_shard"
+deliver_amount = 6
+reward_item = &"item.boneguard_armor"
+reward_amount = 1
+reward_coins = 20
+offer_lines = PackedStringArray("Bone from the meadow. Clean, dry, no splinters. Six pieces.", "The hounds will object. That is the traditional arrangement.")
+waiting_lines = PackedStringArray("Six shards. The meadow keeps more than it gives.")
+turn_in_lines = PackedStringArray("This will hold. Boneguard, made from bone. There is a joke there and I am too tired for it.")
 
 [node name="ThornridgeForgeChest" parent="." instance=ExtResource("6_chest")]
 position = Vector3(3.0, 0, -2.4)
@@ -44,5 +57,17 @@ save_id = &"station.thornridge_forge"
 title = "Orrin's Forge"
 instructions = "Bring ore and wood. Orrin's fire does the rest."
 interaction_text = "Use Orrin's forge"
-recipe_ids = Array[StringName]([&"recipe.iron_dagger", &"recipe.iron_sword"])
+recipe_ids = Array[StringName]([&"recipe.iron_dagger", &"recipe.iron_sword", &"recipe.iron_spear", &"recipe.stonebreaker_hammer", &"recipe.iron_plate_armor", &"recipe.bone_daggers", &"recipe.boneguard_armor"])
 station_kind = &"forge"
+
+[node name="SmithyBench" type="StaticBody3D" parent="."]
+position = Vector3(2.4, 0.05, 1.4)
+script = ExtResource("8_smithy")
+
+[node name="OrrinCounter" parent="." instance=ExtResource("10_vendor")]
+position = Vector3(-0.9, 0, -2.0)
+rotation = Vector3(0, 3.14159, 0)
+table_id = &"orrin"
+vendor_id = &"npc.master_orrin"
+title = "Orrin's Counter"
+greeting = "Steel's not cheap. Neither is bone. I keep both honest."

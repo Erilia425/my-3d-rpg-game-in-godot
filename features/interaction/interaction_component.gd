@@ -48,6 +48,38 @@ func interact() -> bool:
 	return true
 
 
+## The second verb: what the `block` action does to the thing being looked at.
+##
+## Deliberately optional. A target that does not implement
+## `secondary_interact()` simply has no second verb and the press falls through
+## to whoever else wanted it (a boss fight, for example), so adding this method
+## here cannot take an input away from an existing system.
+func secondary_interact() -> bool:
+	if Game.state != Game.State.PLAYING:
+		return false
+	if not is_instance_valid(_current_target):
+		return false
+	if not _current_target.has_method("secondary_interact"):
+		return false
+
+	var handled := bool(_current_target.call("secondary_interact", owner))
+	_refresh_target()
+	return handled
+
+
+## True when the looked-at thing advertises a second verb. `PlayerRanged` asks
+## this before firing, so a bow never steals right-click from an NPC refusal or
+## a kneeling boss.
+func has_secondary_action() -> bool:
+	if not is_instance_valid(_current_target):
+		return false
+	if not _current_target.has_method("get_secondary_interaction_text"):
+		return false
+	if not _current_target.has_method("secondary_interact"):
+		return false
+	return not String(_current_target.call("get_secondary_interaction_text")).is_empty()
+
+
 func _refresh_target() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -81,7 +113,44 @@ func _refresh_target() -> void:
 		_clear_target()
 		return
 
+	var second := _secondary_hint(collider)
+	if not second.is_empty():
+		prompt = "%s  ·  %s" % [prompt, second]
+
 	_set_target(collider, prompt)
+
+
+## Reads the optional second verb off the target and names the key that fires it.
+## The key name comes from the Input Map, so a rebound button is described
+## correctly instead of the prompt saying "right click" forever.
+func _secondary_hint(target: Node) -> String:
+	if not target.has_method("get_secondary_interaction_text"):
+		return ""
+	var text := String(target.call("get_secondary_interaction_text"))
+	if text.is_empty():
+		return ""
+	return "[%s] %s" % [_secondary_key_label(), text]
+
+
+func _secondary_key_label() -> String:
+	for event: Variant in InputMap.action_get_events(&"block"):
+		if event is InputEventMouseButton:
+			var button := (event as InputEventMouseButton).button_index
+			match button:
+				MOUSE_BUTTON_LEFT:
+					return "Left Click"
+				MOUSE_BUTTON_RIGHT:
+					return "Right Click"
+				MOUSE_BUTTON_MIDDLE:
+					return "Middle Click"
+			return "Mouse %d" % button
+		if event is InputEventKey:
+			var key := event as InputEventKey
+			var code := key.physical_keycode
+			if code == 0:
+				code = key.keycode
+			return OS.get_keycode_string(code)
+	return "?"
 
 
 func _set_target(target: Node, prompt: String) -> void:

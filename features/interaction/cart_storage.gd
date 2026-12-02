@@ -10,6 +10,8 @@ extends StaticBody3D
 
 ## Stable id for the save file. Leave empty for a cart that should not persist.
 @export var save_id: StringName = &""
+## Prompt shown when looking at the container; a house cabinet says so too.
+@export var storage_label: String = "Use cart storage"
 ## Items the cart accepts, in the order the rows are drawn.
 @export var items: Array[StringName] = [
 	&"item.mushroom",
@@ -45,7 +47,7 @@ func _ready() -> void:
 
 
 func get_interaction_text() -> String:
-	return "" if _open else "Use cart storage"
+	return "" if _open else storage_label
 
 
 func interact(interactor: Node) -> void:
@@ -69,11 +71,14 @@ func _open_storage(interactor: Node) -> void:
 	if _player != null and _player.has_method("set_ui_blocked"):
 		_player.call("set_ui_blocked", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	UiPause.push(self)
 
 
 func close_storage() -> void:
 	if not _open:
 		return
+	UiPause.pop()
 
 	_open = false
 	_panel.visible = false

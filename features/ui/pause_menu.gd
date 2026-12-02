@@ -9,6 +9,7 @@ extends CanvasLayer
 @onready var _slot_option: OptionButton = %SlotOption
 
 var _selected_slot: int = Game.MANUAL_SLOT
+var _rebind_screen: Control
 
 
 func _ready() -> void:
@@ -27,6 +28,51 @@ func _ready() -> void:
 	_fill_slots()
 	_refresh_load_state()
 	_build_sound_rows()
+	_build_input_rows()
+	_build_controls_button()
+	_build_controller_hint()
+	_apply_shared_style()
+	_apply_texts()
+	UiSounds.attach(_root)
+
+
+## Applies the shared menu palette to the shipped buttons and panel. The pause
+## scene keeps its layout and every `%UniqueName`; only overrides are added.
+func _apply_shared_style() -> void:
+	var panel := _root.get_node_or_null("Center/Panel") as Control
+	if panel != null:
+		UiStyle.apply_panel(panel)
+	for button in [
+		%ResumeButton, %SaveButton, %LoadButton, %AutosaveButton,
+		%MainMenuButton, %QuitButton,
+	]:
+		UiStyle.apply_button(button)
+	var title := _root.get_node_or_null("Center/Panel/Margin/VBox/Title") as Label
+	if title != null:
+		title.add_theme_color_override("font_color", UiStyle.C_TITLE)
+
+
+func _apply_texts() -> void:
+	var title := _root.get_node_or_null("Center/Panel/Margin/VBox/Title") as Label
+	if title != null:
+		title.text = LocaleText.get_text(&"pause.title")
+	var hint := _root.get_node_or_null("Center/Panel/Margin/VBox/Hint") as Label
+	if hint != null:
+		hint.text = LocaleText.get_text(&"pause.hint")
+	var slot_label := _root.get_node_or_null("Center/Panel/Margin/VBox/SlotLabel") as Label
+	if slot_label != null:
+		slot_label.text = LocaleText.get_text(&"pause.slot")
+	%ResumeButton.text = LocaleText.get_text(&"pause.resume")
+	%SaveButton.text = LocaleText.get_text(&"pause.save")
+	%LoadButton.text = LocaleText.get_text(&"pause.load")
+	%AutosaveButton.text = LocaleText.get_text(&"pause.autosave")
+	%MainMenuButton.text = LocaleText.get_text(&"pause.main_menu")
+	%QuitButton.text = LocaleText.get_text(&"pause.quit")
+	var controls := _root.get_node_or_null(
+		"Center/Panel/Margin/VBox/ControlsButton"
+	) as Button
+	if controls != null:
+		controls.text = LocaleText.get_text(&"pause.controls")
 
 
 ## Sound lives in the pause menu rather than a separate screen: it is the one
@@ -41,27 +87,26 @@ func _build_sound_rows() -> void:
 		return
 
 	var index := %ResumeButton.get_index()
-	var heading := Label.new()
+	var heading := UiStyle.section(LocaleText.get_text(&"pause.sound"))
 	heading.name = "SoundHeading"
-	heading.text = "Sound"
-	heading.add_theme_font_size_override("font_size", 15)
 	vbox.add_child(heading)
 	vbox.move_child(heading, index)
 	index += 1
 
 	for row in [
-		{"key": &"audio/music_volume", "label": "Music"},
-		{"key": &"audio/ambience_volume", "label": "Ambience"},
-		{"key": &"audio/sfx_volume", "label": "Effects"},
+		{"key": &"audio/music_volume", "label": "Music", "text": &"pause.music"},
+		{"key": &"audio/ambience_volume", "label": "Ambience", "text": &"pause.ambience"},
+		{"key": &"audio/sfx_volume", "label": "Effects", "text": &"pause.effects"},
 	]:
 		var holder := HBoxContainer.new()
 		holder.name = "%sRow" % String(row["label"])
 		holder.add_theme_constant_override("separation", 12)
 
 		var label := Label.new()
-		label.text = String(row["label"])
+		label.text = LocaleText.get_text(row["text"], String(row["label"]))
 		label.custom_minimum_size = Vector2(110, 0)
 		label.add_theme_font_size_override("font_size", 14)
+		label.add_theme_color_override("font_color", UiStyle.C_TEXT)
 		holder.add_child(label)
 
 		var slider := HSlider.new()
@@ -72,6 +117,7 @@ func _build_sound_rows() -> void:
 		slider.value = float(Settings.get_setting(row["key"], 0.8)) * 100.0
 		slider.custom_minimum_size = Vector2(210, 24)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiStyle.apply_slider(slider)
 		holder.add_child(slider)
 
 		var value := Label.new()
@@ -79,6 +125,7 @@ func _build_sound_rows() -> void:
 		value.custom_minimum_size = Vector2(52, 0)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value.add_theme_font_size_override("font_size", 14)
+		value.add_theme_color_override("font_color", UiStyle.C_ACCENT)
 		holder.add_child(value)
 
 		var key: StringName = row["key"]
@@ -95,15 +142,140 @@ func _build_sound_rows() -> void:
 		index += 1
 
 	# Put a rule between the sound rows and the buttons, and a heading above them.
-	var rule := HSeparator.new()
+	var rule := UiStyle.rule()
 	rule.name = "SoundRule"
 	vbox.add_child(rule)
 	vbox.move_child(rule, %ResumeButton.get_index())
 
 
+## Controller feel lives beside Sound and Controls: deadzone and aim assist are
+## the two numbers a pad player actually adjusts. Sliders are built in code so
+## the shipped pause scene is untouched.
+func _build_input_rows() -> void:
+	var vbox := %ResumeButton.get_parent() as VBoxContainer
+	if vbox == null:
+		return
+
+	var index := %ResumeButton.get_index()
+	var heading := UiStyle.section(LocaleText.get_text(&"pause.controller"))
+	heading.name = "InputHeading"
+	vbox.add_child(heading)
+	vbox.move_child(heading, index)
+	index += 1
+
+	for row in [
+		{
+			"key": &"input/deadzone", "label": "Stick deadzone",
+			"text": &"pause.deadzone", "max": 60.0,
+		},
+		{
+			"key": &"input/aim_assist", "label": "Aim assist",
+			"text": &"pause.aim_assist", "max": 100.0,
+		},
+	]:
+		var holder := HBoxContainer.new()
+		holder.name = "%sRow" % String(row["label"]).replace(" ", "")
+		holder.add_theme_constant_override("separation", 12)
+
+		var label := Label.new()
+		label.text = LocaleText.get_text(row["text"], String(row["label"]))
+		label.custom_minimum_size = Vector2(110, 0)
+		label.add_theme_font_size_override("font_size", 14)
+		label.add_theme_color_override("font_color", UiStyle.C_TEXT)
+		holder.add_child(label)
+
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = float(row["max"])
+		slider.step = 1.0
+		slider.value = float(Settings.get_setting(row["key"], 0.0)) * 100.0
+		slider.custom_minimum_size = Vector2(210, 24)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiStyle.apply_slider(slider)
+		holder.add_child(slider)
+
+		var value := Label.new()
+		value.text = "%d%%" % int(round(slider.value))
+		value.custom_minimum_size = Vector2(52, 0)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value.add_theme_font_size_override("font_size", 14)
+		value.add_theme_color_override("font_color", UiStyle.C_ACCENT)
+		holder.add_child(value)
+
+		var key: StringName = row["key"]
+		slider.value_changed.connect(
+			func(raw: float) -> void:
+				value.text = "%d%%" % int(round(raw))
+				Settings.set_setting(key, raw / 100.0)
+				Settings.save_settings()
+		)
+
+		vbox.add_child(holder)
+		vbox.move_child(holder, index)
+		index += 1
+
+	var rule := UiStyle.rule()
+	rule.name = "InputRule"
+	vbox.add_child(rule)
+	vbox.move_child(rule, %ResumeButton.get_index())
+
+
+## A Controls button above Resume opens the full-screen rebinding editor. The
+## button and the editor are built in code, so the shipped pause scene keeps its
+## layout and every `%UniqueName`.
+func _build_controls_button() -> void:
+	var vbox := %ResumeButton.get_parent() as VBoxContainer
+	if vbox == null:
+		return
+
+	var index := %ResumeButton.get_index()
+	var button := Button.new()
+	button.name = "ControlsButton"
+	button.text = LocaleText.get_text(&"pause.controls")
+	UiStyle.apply_button(button)
+	button.pressed.connect(_open_controls)
+	vbox.add_child(button)
+	vbox.move_child(button, index)
+
+	var script := load("res://features/ui/rebind_screen.gd") as Script
+	if script == null:
+		return
+	var screen := script.new() as Control
+	if screen == null:
+		return
+	screen.name = "RebindScreen"
+	screen.visible = false
+	add_child(screen)
+	_rebind_screen = screen
+
+
+## Controller glyphs for the menu itself: A activates the focused row and B or
+## Start resumes. Hidden when no pad is connected.
+func _build_controller_hint() -> void:
+	var vbox := %ResumeButton.get_parent() as VBoxContainer
+	if vbox == null:
+		return
+	var hint := ControllerHint.new()
+	hint.name = "ControllerHint"
+	hint.set_hints([
+		[&"ui_accept", LocaleText.get_text(&"pause.select")],
+		[&"ui_cancel", LocaleText.get_text(&"pause.resume")],
+		[&"pause", LocaleText.get_text(&"pause.resume")],
+	])
+	hint.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(hint)
+
+
+func _open_controls() -> void:
+	if _rebind_screen != null:
+		_rebind_screen.call("open")
+
+
 func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 	_root.visible = current_state == Game.State.PAUSED
 	if not _root.visible:
+		if _rebind_screen != null:
+			_rebind_screen.visible = false
 		return
 
 	_status.text = ""

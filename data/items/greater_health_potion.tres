@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/health_potion.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.greater_health_potion"
+display_name = "Greater Health Potion"
+icon = ExtResource("2_icon")
+description = "A rich red brew that restores a greater measure of health."
+kind = 3
+stack_size = 5
+value = 32
+restore_health = 70.0

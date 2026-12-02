@@ -21,6 +21,9 @@ const SPIDER_THRESHOLD := 4
 ## How the cave remembers the fight.
 const OUTCOME_SLAIN := &"slain"
 const OUTCOME_SPARED := &"spared"
+## The player gave the memories back instead of ending her. Only possible once
+## the Seamstress's fifth lesson has taught the player what her children are.
+const OUTCOME_RELEASED := &"released"
 
 static var _kills := 0
 static var _awakened := false
@@ -96,5 +99,5 @@ static func load_data(data: Dictionary) -> void:
 	_awakened = bool(data.get("awakened", false))
 
 	var outcome := StringName(data.get("outcome", ""))
-	if outcome == OUTCOME_SLAIN or outcome == OUTCOME_SPARED:
+	if outcome == OUTCOME_SLAIN or outcome == OUTCOME_SPARED or outcome == OUTCOME_RELEASED:
 		_outcome = outcome

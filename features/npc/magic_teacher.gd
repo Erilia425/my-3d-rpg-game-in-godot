@@ -19,7 +19,7 @@ const DEFAULT_CURRICULUM := MagicLessons.DEFAULT_CURRICULUM
 ## The Seamstress curriculum, kept as a constant for callers that read it here.
 const LESSONS: Array = MagicLessons.SEAMSTRESS_LESSONS
 ## Number of lessons in the Seamstress curriculum (the first one written).
-const LESSON_COUNT := 5
+const LESSON_COUNT := 7
 
 ## Which lesson list this teacher recites. Defaults to the Seamstress so a scene
 ## or test that sets only `teacher_id` still has a working curriculum.
@@ -27,6 +27,9 @@ const LESSON_COUNT := 5
 ## Save namespace for the lesson flags. Empty means "use the curriculum id", so
 ## two placements of the same teacher never hand out the same lesson twice.
 @export var teacher_id: StringName = &""
+## Optional boss errand. When set, its offer/waiting/turn-in lines are appended
+## to whatever this teacher already says — no existing dialogue is replaced.
+@export var boss_quest: StringName = &""
 
 var _lesson_marker: Label3D
 
@@ -45,9 +48,38 @@ func interact(interactor: Node) -> void:
 	# as it did before this class existed.
 	var lines := _respond(inventory)
 
+	# The Seamstress notices how the Spider Mother's story ended, once.
+	if get_curriculum() == &"seamstress":
+		lines.append_array(_boss_reaction_lines())
+		lines.append_array(CharacterKnowledge.take_lines(get_person_id()))
+
+	# Thatch notices how the Guardian's story ended, once. The hive and the
+	# Myceliad are both networks, and he is the one who would hear the difference.
+	if get_curriculum() == &"thatch":
+		lines.append_array(_guardian_reaction_lines())
+		# He is the one who knows how to work the two bee-boss materials. Hearing
+		# it once unlocks both recipes at every crafting station.
+		WorldState.set_fact(&"fact.thatch_bee_craft", true)
+		if QuestLog.set_flag(&"thatch.smoker_taught"):
+			var smoker := ItemDatabase.get_item(&"item.bee_smoker")
+			if smoker != null and inventory != null:
+				inventory.add_item(smoker, 2)
+			lines.append(
+				"Take my smoker. One puff and a swarm forgets to be angry for a few "
+				+ "seconds — that is your opening. Use it from your bag."
+			)
+		if QuestLog.set_flag(&"thatch.bee_recipes_taught"):
+			lines.append(
+				"Bring me what the hives leave behind and I will show you: a "
+				+ "Crownwax Heart makes a plate that keeps rain and heat out; a "
+				+ "Hollowglass Stinger makes a spear that finds the gaps. Honey "
+				+ "is for eating. Those are for making."
+			)
+
 	var lesson := get_lesson_index()
 	if lesson >= get_lesson_count():
 		lines.append_array(MagicLessons.get_repeat_lines(get_curriculum()))
+		lines.append_array(_boss_quest_lines(inventory))
 		Events.dialogue_requested.emit(npc_name, role, lines)
 		return
 
@@ -61,7 +93,43 @@ func interact(interactor: Node) -> void:
 		lines.append("Not with that bag so full. Come back when you can carry it.")
 
 	_refresh_lesson_marker()
+	lines.append_array(_boss_quest_lines(inventory))
 	Events.dialogue_requested.emit(npc_name, role, lines)
+
+
+# --- boss errands ----------------------------------------------------------
+
+
+## Appended to the conversation, so every line written before this feature
+## stays exactly where it was. A quest is offered on the first talk, waits
+## while the bosses live, and pays once when the player returns after the kill.
+func _boss_quest_lines(inventory: InventoryComponent) -> PackedStringArray:
+	if boss_quest.is_empty():
+		return PackedStringArray()
+	var definition := BossQuests.get_def(boss_quest)
+	if definition.is_empty():
+		return PackedStringArray()
+
+	var result := PackedStringArray()
+	if QuestLog.is_completed(boss_quest):
+		result.append_array(PackedStringArray(definition.get("after", [])))
+		return result
+
+	if QuestLog.is_active(boss_quest):
+		if not BossQuests.is_defeated(boss_quest):
+			result.append_array(PackedStringArray(definition.get("waiting", [])))
+			return result
+		QuestLog.complete(boss_quest)
+		BossQuests.give_reward(boss_quest, inventory)
+		WorldState.remember(get_person_id(), &"helped", 1)
+		Events.town_state_changed.emit()
+		result.append_array(PackedStringArray(definition.get("complete", [])))
+		result.append_array(PackedStringArray(definition.get("craft", [])))
+		return result
+
+	QuestLog.start(boss_quest)
+	result.append_array(PackedStringArray(definition.get("offer", [])))
+	return result
 
 
 # --- curriculum ------------------------------------------------------------
@@ -106,12 +174,63 @@ func get_lesson_titles() -> PackedStringArray:
 
 
 func _lesson_lines(index: int) -> PackedStringArray:
-	var lesson := MagicLessons.get_lesson(get_curriculum(), index)
-	return PackedStringArray(lesson.get("lines", PackedStringArray()))
+	return MagicLessons.get_lesson_lines(get_curriculum(), index)
 
 
 func _lesson_flag(index: int) -> StringName:
 	return MagicLessons.flag(get_flag_id(), index)
+
+
+## One line about how the Spider Mother's story ended, said once. The outcome is
+## read from `BossRewards`, so the same line returns after a reload and no line
+## is spoken twice.
+func _boss_reaction_lines() -> PackedStringArray:
+	var outcome := BossRewards.get_outcome(BossRewards.SPIDER_MOTHER)
+	if outcome == &"":
+		return PackedStringArray()
+
+	var flag := StringName("reaction.seamstress.spider_mother.%s" % String(outcome))
+	if QuestLog.has_flag(flag):
+		return PackedStringArray()
+	QuestLog.set_flag(flag)
+
+	match outcome:
+		CaveHunt.OUTCOME_SLAIN:
+			return PackedStringArray([
+				"You cut her web at the root. The threads under the houses are already pulling loose. I will re-knot what I can, but the knots will not be the same."
+			])
+		CaveHunt.OUTCOME_RELEASED:
+			return PackedStringArray([
+				"You gave her memories back. I felt the silk ease from here, and I have not felt that in a very long time."
+			])
+	return PackedStringArray([
+		"She is still down there, then. Good. A knot that was loosened can be tied again."
+	])
+
+
+## One line about the Guardian's ending, said once, keyed to the outcome.
+func _guardian_reaction_lines() -> PackedStringArray:
+	var outcome := BossRewards.get_outcome(BossRewards.MYCELIAD_GUARDIAN)
+	if outcome == &"":
+		return PackedStringArray()
+
+	var flag := StringName("reaction.thatch.myceliad_guardian.%s" % String(outcome))
+	if QuestLog.has_flag(flag):
+		return PackedStringArray()
+	QuestLog.set_flag(flag)
+
+	match outcome:
+		&"slain":
+			return PackedStringArray([
+				"You cut the warden out of the soil. The hive feels it. Every bee in the Hollow is facing the ground today, and I do not know what to tell them."
+			])
+		&"restored":
+			return PackedStringArray([
+				"You mended the warden. I did not know that could be done. The swarm is making a note I have never heard before, and I have kept bees all my life."
+			])
+	return PackedStringArray([
+		"It is still down there, then. Good. A hive with one old warden left in it is still a hive."
+	])
 
 
 ## Applies a lesson's reward. Returns false only when a requested gift could not

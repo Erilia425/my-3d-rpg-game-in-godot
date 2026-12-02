@@ -11,7 +11,10 @@ enum State {
 	PAUSED,
 }
 
-const TEST_ROOM := "res://scenes/test_room.tscn"
+## A new game starts in Rowan's own house. The old test room is still here and
+## reachable as a back room of the house, so nothing from it was removed.
+const TEST_ROOM := "res://features/world/interiors/rooms/rowans_house.tscn"
+const LEGACY_TEST_ROOM := "res://scenes/test_room.tscn"
 
 ## Key inside the save's `world` block. The return point is not a saveable
 ## object, so it rides next to the clock.
@@ -32,6 +35,9 @@ const PLAYER_ENTRY_ID := "player"
 var state: State = State.BOOT
 ## Slot the running session was loaded from. -1 after a brand-new game.
 var current_slot: int = -1
+## Set only by new_game(). The door intro in Rowan's house consumes it, so a
+## loaded game or a later visit never replays the first evening.
+var pending_intro: bool = false
 
 ## Saveable state that outlives a single scene: doors and chests you opened in
 ## the room must still be open when you come back to the town. Scene loads merge
@@ -42,6 +48,9 @@ var world_state: Dictionary = {}
 ## `{"scene": String, "position": [x, y, z]}`; empty when outdoors.
 ## Stored in the save so a save made indoors still knows its doorstep.
 var _door_return: Dictionary = {}
+## `enter_interior()` sets a doorstep immediately before its scene travel. Other
+## scene changes leave that doorstep behind, so discard it on the next travel.
+var _preserve_door_return_on_next_travel := false
 
 var _suppress_autosave := false
 ## Last world day seen, so `day_changed` fires once per midnight instead of
@@ -73,6 +82,10 @@ func set_state(new_state: State) -> void:
 
 	var previous := state
 	state = new_state
+	# A scene change or return to menu must never leave a menu's soft-pause
+	# stuck on. `UiPause` also remembers that the real pause menu keeps the
+	# tree paused while the game state is PAUSED.
+	UiPause.reset()
 
 	match state:
 		State.PLAYING:
@@ -106,17 +119,26 @@ func get_state_name() -> StringName:
 
 func new_game(slot: int = MANUAL_SLOT) -> void:
 	current_slot = slot
+	pending_intro = true
 	WorldClock.reset()
 	_last_day = WorldClock.get_day()
 	QuestLog.reset()
+	QuestLog.clear_dynamic_summaries()
 	DiscoveryLog.reset()
+	LoreDatabase.reset()
+	WorldLocations.reset()
+	FishingLog.reset()
 	Progression.reset()
 	Ledger.reset()
 	WorldMap.reset()
 	ExplorationLog.reset()
 	MovementStats.reset()
+	CaveHunt.reset()
+	BossRewards.reset()
+	WorldState.reset()
 	world_state.clear()
 	_door_return.clear()
+	UiPause.reset()
 	set_state(State.PLAYING)
 	SceneRouter.goto_scene(TEST_ROOM, true)
 
@@ -235,6 +257,10 @@ func travel_to(scene_path: String, spawn_position: Variant = null, spawn_yaw: Va
 	if scene_path.is_empty() or not ResourceLoader.exists(scene_path):
 		push_warning("Game: travel target not found: %s" % scene_path)
 		return false
+	if _preserve_door_return_on_next_travel:
+		_preserve_door_return_on_next_travel = false
+	else:
+		_door_return.clear()
 
 	world_state.merge(SaveManager.collect_saveables(), true)
 	var player_entry: Dictionary = world_state.get(PLAYER_ENTRY_ID, {})
@@ -274,14 +300,19 @@ func travel_to(scene_path: String, spawn_position: Variant = null, spawn_yaw: Va
 
 func _transient_save() -> Dictionary:
 	var world := {
+		"character": CharacterProfile.save_data(),
 		"time": WorldClock.save_data(),
 		"quests": QuestLog.save_data(),
 		"discoveries": DiscoveryLog.save_data(),
+		"lore": LoreDatabase.save_data(),
+		"locations": WorldLocations.save_data(),
 		"progression": Progression.save_data(),
 		"ledger": Ledger.save_data(),
 		"map": WorldMap.save_data(),
 		"exploration": ExplorationLog.save_data(),
 		"movement": MovementStats.save_data(),
+		"hunt": CaveHunt.save_data(),
+		"state": WorldState.save_data(),
 	}
 	world.merge(_door_return_extra(), true)
 	return {
@@ -318,6 +349,7 @@ func enter_interior(scene_path: String, return_position: Vector3, return_yaw: fl
 		"yaw": return_yaw,
 	}
 	# The interior scene owns its own arrival point, so no spawn is passed in.
+	_preserve_door_return_on_next_travel = true
 	travel_to(scene_path)
 	return true
 
@@ -329,7 +361,13 @@ func exit_interior() -> bool:
 	if state != State.PLAYING or SceneRouter.is_transitioning():
 		return false
 	if _door_return.is_empty():
-		push_warning("Game: no doorstep recorded for this interior")
+		# A new game starts inside Rowan's house, so there is no recorded
+		# doorstep yet. Its main door must still lead out into the Hollow.
+		var town := "res://scenes/town.tscn"
+		if ResourceLoader.exists(town):
+			await travel_to(town, Vector3(-40.0, 0.2, -19.0))
+			return true
+		push_warning("Game: no doorstep recorded and the town scene is missing")
 		return false
 
 	var scene := String(_door_return.get("scene", ""))
@@ -345,6 +383,11 @@ func exit_interior() -> bool:
 		return false
 
 	var point := Vector3(float(at[0]), float(at[1]), float(at[2]))
+	# Rowan's house has its own front door with solid collision. A return point
+	# from the workshop must land inside the room, never against the doorway.
+	if scene.ends_with("rowans_house.tscn"):
+		point.x = clampf(point.x, -7.0, 7.0)
+		point.z = clampf(point.z, -5.0, 5.0)
 	await travel_to(scene, point, yaw)
 	return true
 

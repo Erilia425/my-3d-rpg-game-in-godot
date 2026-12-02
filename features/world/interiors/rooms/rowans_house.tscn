@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -6,12 +6,17 @@
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
 [ext_resource type="PackedScene" path="res://features/interaction/world_pickup.tscn" id="5_pickup"]
 [ext_resource type="Texture2D" path="res://assets/from_2d/sprites/odd_coin.png" id="6_coin"]
+[ext_resource type="Script" path="res://features/world/interiors/fern_door_intro.gd" id="7_intro"]
+[ext_resource type="Script" path="res://features/world/interiors/fern_door.gd" id="8_ferndoor"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/pie.svg" id="9_pie"]
+[ext_resource type="Script" path="res://features/world/interiors/pie_note.gd" id="10_pienote"]
 
 [node name="RowansHouseInterior" type="Node3D"]
 script = ExtResource("1_room")
 layout = &"rowan_manor"
-room_size = Vector2(13, 9.5)
+room_size = Vector2(16, 11.5)
 accent = 1
+use_generic_door = false
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.2, 3.2)
@@ -25,3 +30,24 @@ position = Vector3(-5.35, 0.6, 3.55)
 save_id = &"pickup.town.rowans_house.odd_coin"
 item_id = &"item.spider_coin"
 sprite_texture = ExtResource("6_coin")
+
+[node name="FernDoorIntro" type="Node" parent="."]
+script = ExtResource("7_intro")
+
+[node name="KitchenPie" parent="." instance=ExtResource("5_pickup")]
+position = Vector3(-3.6, 0.86, -1.0)
+save_id = &"pickup.rowans_house.pie"
+item_id = &"item.pie"
+sprite_texture = ExtResource("9_pie")
+keep_authored_height = true
+
+[node name="KitchenPieNote" type="StaticBody3D" parent="."]
+position = Vector3(-3.0, 0.86, -1.0)
+script = ExtResource("10_pienote")
+note_title = "A note in a hurry"
+note_role = "Previous owner of this house"
+flat_paper = true
+
+[node name="FernDoor" type="StaticBody3D" parent="."]
+position = Vector3(0, 0, 5.6)
+script = ExtResource("8_ferndoor")

@@ -115,7 +115,7 @@ static func get_escalation_line(tier: int = -1) -> String:
 		1:
 			return "The Ledger has noticed. Something in the woods is paying attention."
 		2:
-			return "The Ledger is watching. The Guests are bolder than they were."
+			return "The Ledger is watching. The Tongues are bolder than they were."
 		3:
 			return "The Ledger is full. The Hollow answers whether you ask or not."
 	return ""

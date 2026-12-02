@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://features/world/bee/flying_bee_boss.gd" id="1_boss"]
+[ext_resource type="Script" path="res://features/stats/health_component.gd" id="2_health"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.65
+height = 2.0
+
+[node name="ThornStinger" type="CharacterBody3D" groups=["enemy"]]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_boss")
+boss_kind = 1
+save_id = &"bee.thorn"
+attack_interval = 2.6
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 120.0
+
+[node name="Visual" type="Node3D" parent="."]

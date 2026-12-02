@@ -110,6 +110,8 @@ Not built yet:
 | **Space** | Jump; hold to keep hopping (costs stamina) |
 | **Mouse** | Look around |
 | **Left click** | Attack |
+| **Q** | Quick Step dodge (once the skill is learned) |
+| **G (hold, release)** | Charged heavy strike (once Heavy Strikes is learned) |
 | **E** | Interact with a door, chest, or villager; advance dialogue |
 | **Space** | Also advances dialogue while it is open |
 | **I** | Open / close the inventory |

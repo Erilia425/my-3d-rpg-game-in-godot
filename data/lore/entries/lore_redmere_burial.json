@@ -1,0 +1,16 @@
+{
+  "id": "lore.redmere.burial",
+  "world_id": "redmere",
+  "timeline_id": "redmere_burial",
+  "status": "canon",
+  "kind": "place",
+  "title": "Redmere and the bone growth",
+  "author": "trader's account",
+  "period": "older than the Hollow's road",
+  "found_at": "Mycelgrove Hollow market",
+  "reliability": "partial",
+  "text": "Redmere keeps the burial customs of Marrow Wood and the Blood Forest. Bone is not only a remnant there; it grows. The Peacekeepers of the eastern road treat a boundary as a place to meet before it becomes a wall.",
+  "links": ["lore.briarbank.markets", "place.thornridge"],
+  "mystery_id": "",
+  "discovery_flag": "lore.redmere.burial"
+}

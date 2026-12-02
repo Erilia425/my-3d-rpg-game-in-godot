@@ -30,6 +30,15 @@ const SOIL := &"item.dirt_sack"
 const MOSS := &"item.moss_rock"
 const GNOME := &"item.gnome_statue"
 
+## What a tended crop gives, and what a bed the town has stopped tending gives.
+## The communal bed is looked after by whoever is around, so when the notice
+## board's errands have gone unanswered it is one mushroom poorer. Nothing is
+## lost forever: the next planting still grows, it just grows thinner.
+const YIELD := 3
+const NEGLECTED_YIELD := 2
+## Fact the notice board sets when an errand lapses. Read, never written here.
+const NEGLECT_FACT := &"fact.bounty.ignored"
+
 var _open := false
 var _player: Node = null
 var _opened_frame := -1
@@ -39,6 +48,10 @@ var _planted_day := -1
 var _moss_placed := 0
 var _gnomes_placed := 0
 var _harvests := 0
+## Companion planting and watering: discoveries the player makes by watching
+## what the bed does beside different neighbours.
+var _companion: StringName = &""
+var _watered := false
 
 var _layer: CanvasLayer
 var _panel: PanelContainer
@@ -76,7 +89,15 @@ func is_planted() -> bool:
 
 
 func is_ready() -> bool:
-	return is_planted() and WorldClock.get_day() >= _planted_day + grow_days
+	var days := grow_days - (1 if _watered else 0)
+	return is_planted() and WorldClock.get_day() >= _planted_day + maxi(1, days)
+
+
+## True when the town's errands have gone unanswered long enough that the common
+## bed is being left to itself. Only the harvest cares; this exists so the panel,
+## a test, and a future sign can all ask the same question.
+func is_neglected() -> bool:
+	return WorldState.get_fact(NEGLECT_FACT)
 
 
 func get_moss_placed() -> int:
@@ -110,9 +131,50 @@ func plant(interactor: Node) -> bool:
 	inventory.remove_item(SEED, 1)
 	inventory.remove_item(SOIL, 1)
 	_planted_day = WorldClock.get_day()
+	_companion = &""
+	_watered = false
 	_status.text = "Planted. Give it %d days." % grow_days
 	Events.notification_requested.emit("Planted in the garden")
 	_refresh_sign()
+	_refresh()
+	return true
+
+
+## A flower or mint plant beside the crop changes what the bed gives back.
+func add_companion(interactor: Node) -> bool:
+	var inventory := _inventory(interactor)
+	if inventory == null or not is_planted() or is_ready():
+		return false
+	var kind := &""
+	if inventory.get_amount(&"item.flower") > 0:
+		kind = &"item.flower"
+	elif inventory.get_amount(&"item.wild_mint") > 0:
+		kind = &"item.wild_mint"
+	else:
+		_status.text = "A flower or some wild mint would grow well beside it."
+		return false
+	inventory.remove_item(kind, 1)
+	_companion = kind
+	QuestLog.set_flag(StringName("garden.companion.%d" % (0 if kind == &"item.flower" else 1)))
+	_status.text = (
+		"The flowers bring small visitors. The bed will give more." if kind == &"item.flower"
+		else "Mint keeps the soil cool. The bed will give more."
+	)
+	_refresh()
+	return true
+
+
+## Clean water brings the harvest one day closer. Never waters an empty bed.
+func water(interactor: Node) -> bool:
+	var inventory := _inventory(interactor)
+	if inventory == null or not is_planted() or is_ready() or _watered:
+		return false
+	if inventory.get_amount(&"item.clean_water") < 1:
+		_status.text = "Clean water would bring it on sooner."
+		return false
+	inventory.remove_item(&"item.clean_water", 1)
+	_watered = true
+	_status.text = "Watered. One day sooner."
 	_refresh()
 	return true
 
@@ -131,15 +193,26 @@ func harvest(interactor: Node) -> bool:
 	if mushroom == null:
 		return false
 
-	if inventory.add_item(mushroom, 3) <= 0:
+	var yield_amount := NEGLECTED_YIELD if is_neglected() else YIELD
+	if not _companion.is_empty():
+		yield_amount += 1 # a watched neighbour makes the bed generous
+	if inventory.add_item(mushroom, yield_amount) <= 0:
 		_status.text = "Your bag is full."
 		return false
 	if seed != null:
 		inventory.add_item(seed, 1)
 
 	_planted_day = -1
+	_companion = &""
+	_watered = false
 	_harvests += 1
-	_status.text = "Three mushrooms and one left for next time."
+	if yield_amount >= YIELD:
+		_status.text = "Three mushrooms and one left for next time."
+	else:
+		_status.text = (
+			"Two mushrooms and one left for next time. The bed has been left to"
+			+ " itself lately."
+		)
 	Events.notification_requested.emit("Harvested the garden bed")
 	_refresh_sign()
 	_refresh()
@@ -188,11 +261,15 @@ func _open_panel(interactor: Node) -> void:
 	if _player != null and _player.has_method("set_ui_blocked"):
 		_player.call("set_ui_blocked", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Keep this panel's buttons alive while the world is frozen.
+	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	UiPause.push(self)
 
 
 func close_panel() -> void:
 	if not _open:
 		return
+	UiPause.pop()
 	_open = false
 	_panel.visible = false
 	_layer.visible = false
@@ -254,6 +331,18 @@ func _refresh() -> void:
 		)
 
 	_add_row(
+		"Companion: %s" % (String(_companion) if not _companion.is_empty() else "none"),
+		"Plant companion",
+		_on_companion,
+		inventory == null or not is_planted() or is_ready()
+	)
+	_add_row(
+		"Watered: %s" % ("yes" if _watered else "no"),
+		"Water bed",
+		_on_water,
+		inventory == null or not is_planted() or is_ready() or _watered
+	)
+	_add_row(
 		"Moss-covered rocks placed: %d" % _moss_placed,
 		"Place rock",
 		_on_place_moss,
@@ -293,6 +382,14 @@ func _on_plant() -> void:
 
 func _on_harvest() -> void:
 	harvest(_player)
+
+
+func _on_companion() -> void:
+	add_companion(_player)
+
+
+func _on_water() -> void:
+	water(_player)
 
 
 func _on_place_moss() -> void:
@@ -498,6 +595,8 @@ func save_data() -> Dictionary:
 		"moss": _moss_placed,
 		"gnomes": _gnomes_placed,
 		"harvests": _harvests,
+		"companion": String(_companion),
+		"watered": _watered,
 	}
 
 
@@ -506,6 +605,11 @@ func load_data(data: Dictionary) -> void:
 	_moss_placed = maxi(int(data.get("moss", 0)), 0)
 	_gnomes_placed = maxi(int(data.get("gnomes", 0)), 0)
 	_harvests = maxi(int(data.get("harvests", 0)), 0)
+	var companion := String(data.get("companion", ""))
+	_companion = &"item.flower" if companion == "item.flower" else (
+		&"item.wild_mint" if companion == "item.wild_mint" else &""
+	)
+	_watered = bool(data.get("watered", false))
 	_build_placed()
 	_refresh_sign()
 	if _open:

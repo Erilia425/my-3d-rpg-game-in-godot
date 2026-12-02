@@ -47,6 +47,7 @@ func open(tab_name: String = "Shop") -> void:
 
 	_player = get_tree().get_first_node_in_group("player") as PlayerController
 	_put_other_panels_away()
+	UiPause.push(self)
 	visible = true
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(true)
@@ -63,6 +64,9 @@ func open(tab_name: String = "Shop") -> void:
 
 
 func close() -> void:
+	if not visible:
+		return
+	UiPause.pop()
 	visible = false
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(false)
@@ -148,30 +152,102 @@ func _refresh_shop() -> void:
 func _refresh_skills() -> void:
 	_clear(_skill_list)
 
-	_add_heading(_skill_list, "Skills")
+	_add_heading(_skill_list, "ROWAN — SKILLS  ·  %d point%s" % [
+		Progression.get_skill_points(),
+		"" if Progression.get_skill_points() == 1 else "s"
+	])
 	_add_note(
 		_skill_list,
-		"Earn XP by defeating creatures; every level grants a skill point."
+		"Every level grants a skill point. A skill also needs practice: use the "
+		+ "ability in the world before you can buy it. Ordinary skills are "
+		+ "passive and always active once learned."
 	)
 
-	for id in Progression.get_skill_ids():
-		var def := Progression.get_skill_def(id)
+	for branch: Variant in Progression.BRANCHES:
+		var key := StringName(branch)
+		var ids := Progression.get_skill_ids(key)
+		if ids.is_empty():
+			continue
+		_add_heading(_skill_list, _branch_title(key))
+		for id in ids:
+			var def := Progression.get_skill_def(id)
+			if def.is_empty():
+				continue
+			var rank := Progression.get_skill_level(id)
+			var max_rank := int(def.get("max_level", 1))
+			var status := Progression.get_skill_status(id)
+			var practice := StringName(def.get("practice", &""))
+			var practice_note := ""
+			if practice != &"" and status != Progression.SkillStatus.MAXED:
+				practice_note = "  •  %s" % Progression.get_skill_status_text(id)
+			_add_row(
+				_skill_list,
+				String(def.get("title", String(id))),
+				String(def.get("description", "")),
+				"Rank %d/%d%s" % [rank, max_rank, practice_note],
+				Progression.get_skill_status_text(id),
+				"Learn",
+				status != Progression.SkillStatus.AVAILABLE,
+				_on_learn_skill.bind(id)
+			)
+
+	_add_heading(
+		_skill_list,
+		"Boss abilities (%d/%d slotted)" % [
+			Progression.get_active_abilities().size(), Progression.MAX_ABILITY_SLOTS
+		]
+	)
+	_add_note(
+		_skill_list,
+		"Unique and permanent — no skill points. A boss ending grants one; "
+		+ "the slotted ones deepen through use."
+	)
+	for id in Progression.get_ability_ids():
+		var def := Progression.get_ability_def(id)
 		if def.is_empty():
 			continue
-		var rank := Progression.get_skill_level(id)
-		var max_rank := int(def.get("max_level", 1))
-		var cost := Progression.get_skill_cost(id)
-		var owned := rank >= max_rank
+		var owned := Progression.has_boss_ability(id)
+		var active := Progression.is_ability_active(id)
+		var full := Progression.get_active_abilities().size() >= Progression.MAX_ABILITY_SLOTS
 		_add_row(
 			_skill_list,
 			String(def.get("title", String(id))),
 			String(def.get("description", "")),
-			"Rank %d/%d" % [rank, max_rank],
-			"Maxed" if owned else "%d point%s" % [cost, "" if cost == 1 else "s"],
-			"Known" if owned else "Learn",
-			owned or not Progression.can_unlock_skill(id),
-			_on_learn_skill.bind(id)
+			Progression.get_mastery_text(id),
+			"Unique",
+			"Unslot" if active else "Slot",
+			not owned or (not active and full),
+			_on_toggle_ability.bind(id)
 		)
+
+
+func _branch_title(branch: StringName) -> String:
+	match branch:
+		Progression.BRANCH_MOVEMENT:
+			return "Movement — exploration"
+		Progression.BRANCH_SURVIVAL:
+			return "Survival — health and endurance"
+		Progression.BRANCH_COMBAT:
+			return "Combat — weapons and damage"
+		Progression.BRANCH_STEALTH:
+			return "Stealth and awareness"
+		Progression.BRANCH_KNOWLEDGE:
+			return "Hollow knowledge"
+	return String(branch).capitalize()
+
+
+func _on_toggle_ability(id: StringName) -> void:
+	if not Progression.toggle_ability_slot(id):
+		Events.notification_requested.emit("No free ability slots")
+		return
+	var def := Progression.get_ability_def(id)
+	Events.notification_requested.emit(
+		"%s %s" % [
+			String(def.get("title", String(id))),
+			"slotted" if Progression.is_ability_active(id) else "unslotted"
+		]
+	)
+	_refresh()
 
 
 func _refresh_ledger() -> void:
@@ -328,7 +404,12 @@ func _on_buy_upgrade(id: StringName) -> void:
 
 func _on_learn_skill(id: StringName) -> void:
 	if not Progression.unlock_skill(id):
-		Events.notification_requested.emit("Not enough skill points")
+		var status := Progression.get_skill_status(id)
+		var reason := Progression.get_skill_status_text(id)
+		if status == Progression.SkillStatus.PRACTICE:
+			Events.notification_requested.emit("Practice required — %s" % reason)
+		else:
+			Events.notification_requested.emit("Cannot learn yet — %s" % reason)
 		return
 
 	var def := Progression.get_skill_def(id)

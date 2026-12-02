@@ -30,6 +30,9 @@ trim_color = Color(0.78, 0.77, 0.72, 1)
 skin_color = Color(0.74, 0.7, 0.65, 1)
 hair_color = Color(0.72, 0.71, 0.68, 1)
 facing_degrees = 180.0
+scheduled = true
+active_from_hour = 8
+active_to_hour = 18
 
 [node name="AshfallShrineChest" parent="." instance=ExtResource("6_chest")]
 position = Vector3(3.0, 0, 0.2)

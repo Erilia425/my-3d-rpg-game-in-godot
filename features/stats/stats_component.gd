@@ -65,7 +65,12 @@ func _process(delta: float) -> void:
 			anchor_guard_changed.emit(false)
 
 	if _stamina < max_stamina:
-		_stamina = minf(_stamina + stamina_regen_per_second * delta, max_stamina)
+		var regen := stamina_regen_per_second
+		if Progression.has_skill(Progression.SKILL_FASTER_RECOVERY):
+			regen *= 1.0 + 0.2 * float(
+				Progression.get_skill_level(Progression.SKILL_FASTER_RECOVERY)
+			)
+		_stamina = minf(_stamina + regen * delta, max_stamina)
 		stamina_changed.emit(_stamina, max_stamina)
 
 	if _mana < max_mana:

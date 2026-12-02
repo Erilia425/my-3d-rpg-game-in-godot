@@ -22,7 +22,15 @@ extends Node3D
 const EXIT_SCRIPT := preload("res://features/world/interiors/interior_exit.gd")
 const LEDGER_BOOK := preload("res://features/interaction/ledger_book.tscn")
 const CHEST := preload("res://features/interaction/chest.tscn")
+const PICKUP := preload("res://features/interaction/world_pickup.tscn")
 const BED_SCENE := preload("res://features/interaction/bed.tscn")
+const TEETH_BASKET_SCRIPT := preload("res://features/interaction/teeth_basket.gd")
+const MISSING_DRAWER_SCRIPT := preload("res://features/interaction/missing_things_drawer.gd")
+const ROWAN_AUNT_NOTE_SCRIPT := preload("res://features/interaction/rowan_aunt_note.gd")
+const STORAGE_SCRIPT := preload("res://features/interaction/cart_storage.gd")
+const CINDER_BENCH_SCENE := preload("res://features/crafting/cinder_bench.tscn")
+const BAKING_STATION := preload("res://features/interaction/baking_station.gd")
+const WEAVING_LOOM := preload("res://features/interaction/weaving_loom.gd")
 
 ## 2D furniture art from the source game, drawn as upright billboards. The pixel
 ## art is imported once here rather than loaded at runtime, so walking into a
@@ -47,6 +55,10 @@ const WALL := 0.3
 ## reads as a timber stud wall rather than two buildings pushed together.
 const PARTITION := 0.16
 
+## Rowan's house owns its own front door (`FernDoor`), so the generic door
+## panel and walk-through exit are suppressed there. One door, one E prompt.
+@export var use_generic_door: bool = true
+
 var _half := Vector2.ZERO
 
 var _plank: StandardMaterial3D
@@ -68,8 +80,15 @@ func _ready() -> void:
 
 	_half = room_size * 0.5
 	_materials()
+	if layout == &"rowan_manor":
+		# Rowan's wall and partition surfaces use the 2D game's wood-plank material.
+		_plaster = TownParts.material(
+			Color(0.46, 0.33, 0.22, 1), 0.96, 0.0, TEX_FLOOR, Vector3(2.0, 2.0, 1.0)
+		)
 	_environment()
 	_shell()
+	if layout == &"rowan_manor":
+		_wood_panels()
 
 	match layout:
 		&"bakery":
@@ -100,14 +119,79 @@ func _ready() -> void:
 			_rowan_manor()
 		&"cafe":
 			_bakery_cafe()
+		&"farmhouse":
+			_farmhouse()
+		&"farm_barn":
+			_farm_barn()
+		&"cider_mill":
+			_cider_mill()
 		_:
 			_cottage()
 
+	_home_variation()
 	_lights()
 	# One draw call per material for the whole room. Lights, the exit area, and
 	# the player are separate children and survive the merge.
 	TownParts.merge_children(self)
 	_exit_door()
+	_thread_treasures()
+
+
+## A second tier of silk memories: the lantern should pay off in places the
+## player already visited, not only in the lair. These two sit behind the
+## chapel altar and inside Bell's private room, and use the rich reward table.
+func _thread_treasures() -> void:
+	match layout:
+		&"chapel":
+			_add_thread_cache(
+				"ChapelSilkCache", &"room.chapel.cache",
+				Vector3(_half.x - 0.7, 0.05, -_half.y + 0.7),
+				"The Sexton's Knot",
+				PackedStringArray(
+					[
+						"The chapel was raised over a knot of silk nobody could cut.",
+						"The sexton built the altar around it and told the town it was a foundation stone.",
+						"It is still holding the north wall up. It remembers doing so.",
+					]
+				),
+				[&"item.marrow_silk", &"item.memory_honey", &"item.hearth_silk_thread"],
+				[3, 2, 1]
+			)
+		&"cafe":
+			_add_thread_cache(
+				"CafeSilkCache", &"room.cafe.cache",
+				Vector3(5.0, 0.05, -2.8),
+				"Bell's Kept Account",
+				PackedStringArray(
+					[
+						"Auntie Bell keeps two ledgers. One is for the shop.",
+						"The other is silk, and it is older than the shop, and it remembers every loaf she gave away.",
+						"She has never once written down who could not pay. The silk did it for her.",
+					]
+				),
+				[&"item.marrow_silk", &"item.memory_honey", &"item.gemstone"],
+				[2, 2, 1]
+			)
+
+
+func _add_thread_cache(
+	node_name: String,
+	save_id: StringName,
+	at: Vector3,
+	title: String,
+	lines: PackedStringArray,
+	items: Array[StringName],
+	amounts: Array[int]
+) -> void:
+	var cache := ThreadCache.new()
+	cache.name = node_name
+	cache.save_id = save_id
+	cache.memory_title = title
+	cache.memory_lines = lines
+	cache.reward_items = items
+	cache.reward_amounts = amounts
+	add_child(cache)
+	cache.position = at
 
 
 # --- shell -----------------------------------------------------------------
@@ -191,12 +275,14 @@ func _shell() -> void:
 	TownParts.box(self, "DoorFrameL", Vector3(-door_half - 0.09, DOOR_HEIGHT * 0.5, _half.y - 0.12), Vector3(0.18, DOOR_HEIGHT + 0.18, 0.3), _timber)
 	TownParts.box(self, "DoorFrameR", Vector3(door_half + 0.09, DOOR_HEIGHT * 0.5, _half.y - 0.12), Vector3(0.18, DOOR_HEIGHT + 0.18, 0.3), _timber)
 	TownParts.box(self, "DoorLintel", Vector3(0, DOOR_HEIGHT + 0.09, _half.y - 0.12), Vector3(DOOR_WIDTH + 0.36, 0.18, 0.3), _timber)
-	TownParts.box(self, "DoorPanel", Vector3(0, DOOR_HEIGHT * 0.5, _half.y + 0.18), Vector3(DOOR_WIDTH - 0.06, DOOR_HEIGHT, 0.12), _dark)
+	if use_generic_door:
+		TownParts.box(self, "DoorPanel", Vector3(0, DOOR_HEIGHT * 0.5, _half.y + 0.18), Vector3(DOOR_WIDTH - 0.06, DOOR_HEIGHT, 0.12), _dark)
 	# A solid door keeps the room sealed even if the exit cannot fire (for
 	# example when the room is run on its own from the editor). It sits behind
 	# the exit trigger, so walking up to the door still leaves the building.
 	TownParts.collision(self, Vector3(DOOR_WIDTH + 0.36, DOOR_HEIGHT, 0.24), Vector3(0, DOOR_HEIGHT * 0.5, _half.y + 0.02))
-	TownParts.sphere(self, "DoorKnob", Vector3(0.38, 1.05, _half.y + 0.1), 0.06, 0.12, _honey)
+	if use_generic_door:
+		TownParts.sphere(self, "DoorKnob", Vector3(0.38, 1.05, _half.y + 0.1), 0.06, 0.12, _honey)
 	TownParts.box(self, "Doormat", Vector3(0, 0.02, _half.y - 0.55), Vector3(1.3, 0.04, 0.7), _cloth)
 
 	# Two windows above the counter, warm glass so the room reads as daytime.
@@ -206,9 +292,41 @@ func _shell() -> void:
 		TownParts.box(self, "WindowBar", Vector3(x, 2.3, -_half.y + 0.26), Vector3(0.07, 0.95, 0.06), _dark)
 
 
-func _wall(node_name: String, position: Vector3, size: Vector3) -> void:
-	TownParts.box(self, node_name, position, size, _plaster)
-	TownParts.collision(self, size, position)
+func _wall(node_name: String, wall_center: Vector3, size: Vector3) -> void:
+	TownParts.box(self, node_name, wall_center, size, _plaster)
+	TownParts.collision(self, size, wall_center)
+
+
+## Rowan's house is timber-lined inside, like the village homes in the 2D game.
+## The existing shell and room layout remain intact; these are thin decorative
+## boards on the room-facing sides of its walls.
+func _wood_panels() -> void:
+	var panel := TownParts.material(Color(0.46, 0.33, 0.22, 1), 0.96, 0.0, TEX_FLOOR, Vector3(2.0, 2.0, 1.0))
+	var dark := _timber
+	var board_height := 0.28
+	var first_y := 0.22
+	# Stop below the existing high windows so the panelling cannot cover their glass.
+	var board_count := int(floor((1.9 - first_y) / board_height))
+	var north_z := -_half.y + WALL * 0.5 + 0.025
+	var south_z := _half.y - WALL * 0.5 - 0.025
+	var side_x := _half.x - WALL * 0.5 - 0.025
+	for i in board_count:
+		var y := first_y + float(i) * board_height
+		TownParts.box(self, "PanelNorth", Vector3(0, y, north_z), Vector3(room_size.x - 0.34, board_height - 0.025, 0.025), panel)
+		TownParts.box(self, "PanelWest", Vector3(-side_x, y, 0), Vector3(0.025, board_height - 0.025, room_size.y - 0.34), panel)
+		TownParts.box(self, "PanelEast", Vector3(side_x, y, 0), Vector3(0.025, board_height - 0.025, room_size.y - 0.34), panel)
+		var front_width := (_half.x - DOOR_WIDTH * 0.5 - 0.2)
+		if front_width > 0.1:
+			var front_center := (_half.x + DOOR_WIDTH * 0.5) * 0.5
+			TownParts.box(self, "PanelFrontL", Vector3(-front_center, y, south_z), Vector3(front_width, board_height - 0.025, 0.025), panel)
+			TownParts.box(self, "PanelFrontR", Vector3(front_center, y, south_z), Vector3(front_width, board_height - 0.025, 0.025), panel)
+	for x in [-_half.x + 0.17, _half.x - 0.17]:
+		TownParts.box(self, "PanelCorner", Vector3(x, wall_height * 0.5, north_z), Vector3(0.09, wall_height - 0.2, 0.06), dark)
+		TownParts.box(self, "PanelCorner", Vector3(x, wall_height * 0.5, south_z), Vector3(0.09, wall_height - 0.2, 0.06), dark)
+	TownParts.box(self, "PanelChairRailNorth", Vector3(0, 1.82, north_z), Vector3(room_size.x - 0.28, 0.06, 0.06), dark)
+	TownParts.box(self, "PanelChairRailSouth", Vector3(0, 1.82, south_z), Vector3(room_size.x - 0.28, 0.06, 0.06), dark)
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "PanelChairRailSide", Vector3(side * side_x, 1.82, 0), Vector3(0.06, 0.06, room_size.y - 0.28), dark)
 
 
 ## An internal partition running east-west at `z`, with a walk-through doorway
@@ -272,6 +390,12 @@ func _partition_lintel(start: Vector3, axis: Vector3, at_d: float) -> void:
 
 
 func _bakery() -> void:
+	# The ovens are a returnable activity, not part of a quest.
+	var ovens := BAKING_STATION.new()
+	ovens.name = "BakingStation"
+	ovens.position = Vector3(_half.x - 1.0, 0.0, 0.4)
+	add_child(ovens)
+
 	# Counter across the back, with baskets of loaves on top.
 	var counter_center := Vector3(-0.5, 0, -1.95)
 	TownParts.box(self, "CounterBody", Vector3(counter_center.x, 0.48, counter_center.z), Vector3(3.8, 0.96, 0.85), _timber)
@@ -397,6 +521,52 @@ func _cottage() -> void:
 				)
 
 	TownParts.box(self, "Rug", Vector3(0, 0.02, 0.6), Vector3(2.2, 0.03, 1.4), _cloth)
+
+
+func _farmhouse() -> void:
+	_cottage()
+	# A lived-in farm home: baskets and a child-sized perch beside the hearth.
+	for i in 3:
+		var basket := Vector3(-_half.x + 1.25 + i * 0.42, 0.22, 0.0)
+		TownParts.cylinder(self, "HarvestBasket", basket, 0.25, 0.22, 0.38, _honey, Vector3.ZERO, 8)
+		TownParts.cylinder(self, "BasketRim", basket + Vector3(0, 0.2, 0), 0.27, 0.25, 0.06, _timber, Vector3.ZERO, 8)
+	# Finch's little perch and scattered feathers make his place in the family visible.
+	TownParts.box(self, "BirdPerch", Vector3(0.25, 0.78, -0.45), Vector3(0.9, 0.08, 0.08), _timber)
+	TownParts.cylinder(self, "PerchPost", Vector3(0.25, 0.39, -0.45), 0.045, 0.05, 0.78, _timber, Vector3.ZERO, 6)
+	for i in 3:
+		var feather := TownParts.cone(self, "DroppedFeather", Vector3(-0.3 + i * 0.3, 0.025, 0.35), 0.035, 0.22, _cloth, 5)
+		feather.rotation.z = deg_to_rad(90.0)
+
+
+func _farm_barn() -> void:
+	# Open work floor with hay, a feed trough, and a loft ladder along the wall.
+	var hay := TownParts.material(Color(0.72, 0.59, 0.31, 1), 1.0)
+	for i in 4:
+		var x := -_half.x + 1.55 + float(i % 2) * 1.35
+		var z := -_half.y + 1.8 + float(i / 2) * 1.3
+		TownParts.box(self, "HayBale", Vector3(x, 0.48, z), Vector3(1.15, 0.9, 1.0), hay)
+		TownParts.box(self, "HayBaleTie", Vector3(x, 0.48, z - 0.51), Vector3(1.18, 0.05, 0.05), _timber)
+	TownParts.box(self, "FeedTrough", Vector3(_half.x - 1.1, 0.35, -0.6), Vector3(0.75, 0.55, 3.2), _timber)
+	TownParts.collision(self, Vector3(0.8, 0.65, 3.2), Vector3(_half.x - 1.1, 0.35, -0.6))
+	for step in 5:
+		TownParts.box(self, "LoftLadderStep", Vector3(-_half.x + 0.7 + step * 0.42, 0.55 + step * 0.36, -_half.y + 0.55), Vector3(0.48, 0.08, 0.12), _timber)
+	TownParts.box(self, "LoftBeam", Vector3(0, 2.2, -_half.y + 0.5), Vector3(room_size.x - 1.0, 0.16, 0.18), _timber)
+
+
+func _cider_mill() -> void:
+	# The press and casks are arranged around an open central work aisle.
+	TownParts.box(self, "PressBase", Vector3(-_half.x + 2.1, 0.45, -0.8), Vector3(2.1, 0.85, 1.6), _timber)
+	TownParts.box(self, "PressFrameLeft", Vector3(-_half.x + 1.25, 1.6, -0.8), Vector3(0.18, 2.3, 0.18), _plank)
+	TownParts.box(self, "PressFrameRight", Vector3(-_half.x + 2.95, 1.6, -0.8), Vector3(0.18, 2.3, 0.18), _plank)
+	TownParts.box(self, "PressCrossbar", Vector3(-_half.x + 2.1, 2.65, -0.8), Vector3(2.0, 0.2, 0.22), _plank)
+	TownParts.cylinder(self, "PressScrew", Vector3(-_half.x + 2.1, 1.8, -0.8), 0.12, 0.12, 1.55, _dark, Vector3.ZERO, 8)
+	TownParts.box(self, "PressPlate", Vector3(-_half.x + 2.1, 0.95, -0.8), Vector3(1.5, 0.14, 1.2), _stone)
+	for i in 4:
+		var barrel_at := Vector3(_half.x - 0.9, 0.42, -_half.y + 1.15 + float(i) * 1.5)
+		TownParts.cylinder(self, "CiderCask", barrel_at, 0.38, 0.34, 0.82, _timber, Vector3.ZERO, 10)
+		TownParts.cylinder(self, "CaskHoop", barrel_at + Vector3(0, -0.12, 0), 0.39, 0.39, 0.06, _dark, Vector3.ZERO, 10)
+	TownParts.box(self, "AppleSortingTable", Vector3(0.5, 0.82, -_half.y + 1.0), Vector3(2.5, 0.12, 1.2), _plank)
+	TownParts.collision(self, Vector3(2.6, 0.9, 1.3), Vector3(0.5, 0.45, -_half.y + 1.0))
 
 
 func _longhouse() -> void:
@@ -691,8 +861,22 @@ func _seamstress() -> void:
 	TownParts.collision(self, Vector3(1.5, 0.8, 2.0), Vector3(bed_x, 0.4, bed_z))
 	_bed_body(Vector3(bed_x, 0.0, bed_z), Vector3(1.6, 0.95, 2.1))
 
+	# The Blind Seamstress re-fits the Cinder Wand here: silk work and spiders
+	# are her craft, so her cottage is the natural home of the attunement bench.
+	var bench := CinderBench.new() as StaticBody3D
+	if bench != null:
+		bench.name = "CinderBench"
+		bench.position = Vector3(2.3, 0.0, -0.4)
+		add_child(bench)
+
 
 func _loom() -> void:
+	# One loom is a pattern puzzle the player can keep returning to.
+	var loom := WEAVING_LOOM.new()
+	loom.name = "WeavingLoom"
+	loom.position = Vector3(0.0, 0.0, 0.8)
+	add_child(loom)
+
 	# Two standing looms at the back.
 	_loom_frame(Vector3(-1.2, 0, -_half.y + 1.0))
 	_loom_frame(Vector3(1.2, 0, -_half.y + 1.0))
@@ -711,6 +895,7 @@ func _loom() -> void:
 	TownParts.cylinder(self, "Stool", Vector3(0.4, 0.44, 1.0), 0.22, 0.2, 0.08, _plank, Vector3.ZERO, 8)
 	TownParts.cylinder(self, "StoolLeg", Vector3(0.4, 0.22, 1.0), 0.06, 0.08, 0.44, _timber, Vector3.ZERO, 6)
 	TownParts.box(self, "Rug", Vector3(0.2, 0.02, 0.6), Vector3(2.2, 0.03, 2.0), _cloth)
+
 
 
 func _loom_frame(at: Vector3) -> void:
@@ -806,8 +991,8 @@ func _hollow_house() -> void:
 ## the keeper of records has a table to work at, a hearth to eat by, and a small
 ## room set aside for the desk and the ledger.
 ##
-## Built for `room_size` 13 x 9.5. The partition doorways are absolute
-## coordinates; keep them in step with the furniture below if the size changes.
+## Partition doorways are absolute coordinates while the walls follow
+## `_half`, so the house can grow (now 16 x 11.5) to give the study room.
 func _rowan_manor() -> void:
 	_partition_z(2.0, -_half.x, _half.x, [0.0])           # hall / back half
 	_partition_x(-0.8, -_half.y, 2.0, [0.6])              # dining / corridor
@@ -864,24 +1049,119 @@ func _rowan_manor() -> void:
 	TownParts.collision(self, Vector3(1.05, 0.6, 1.95), Vector3(_half.x - 0.75, 0.3, 0.3))
 	_bed_body(Vector3(_half.x - 0.75, 0.0, 0.3), Vector3(1.15, 0.9, 2.05))
 	for x in [2.1, 3.6]:
-		_sprite_prop(SPRITE_SHELF, Vector3(x, 0.0, -1.35), 1.3)
-		TownParts.collision(self, Vector3(1.4, 1.3, 0.5), Vector3(x, 0.65, -1.35))
+		_sprite_prop(SPRITE_SHELF, Vector3(x, 0.0, -_half.y + 0.25), 1.3)
+		TownParts.collision(self, Vector3(1.4, 1.3, 0.5), Vector3(x, 0.65, -_half.y + 0.25))
 	TownParts.cylinder(self, "Washstand", Vector3(1.6, 0.35, 1.4), 0.28, 0.22, 0.7, _timber, Vector3.ZERO, 8)
 	TownParts.cylinder(self, "WashBowl", Vector3(1.6, 0.75, 1.4), 0.24, 0.16, 0.12, _linen, Vector3.ZERO, 8)
 	TownParts.collision(self, Vector3(0.6, 0.8, 0.6), Vector3(1.6, 0.4, 1.4))
 	TownParts.box(self, "BedroomRug", Vector3(3.8, 0.02, 1.0), Vector3(2.0, 0.03, 1.4), _cloth)
 
 	# --- study (east, back): the desk, the chair, and the ledger ----------
-	_sprite_prop(SPRITE_DESK, Vector3(4.5, 0.0, -_half.y + 0.7), 1.0)
-	TownParts.collision(self, Vector3(1.45, 0.9, 0.7), Vector3(4.5, 0.45, -_half.y + 0.7))
+	# A real table, so anything placed on it has a surface. The old billboard
+	# desk left the ledger and basket apparently floating in mid-air.
+	var desk_z := -_half.y + 0.7
+	TownParts.box(self, "StudyTableTop", Vector3(4.5, 0.78, desk_z), Vector3(2.4, 0.1, 1.2), _plank)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			TownParts.box(
+				self, "StudyTableLeg",
+				Vector3(4.5 + sx * 1.05, 0.39, desk_z + sz * 0.45),
+				Vector3(0.1, 0.78, 0.1), _timber
+			)
+	TownParts.collision(self, Vector3(2.5, 0.9, 1.3), Vector3(4.5, 0.45, desk_z))
 	_sprite_prop(SPRITE_CHAIR, Vector3(4.5, 0.0, -3.3), 0.95)
 	TownParts.collision(self, Vector3(0.55, 0.8, 0.5), Vector3(4.5, 0.4, -3.3))
 
 	var ledger := LEDGER_BOOK.instantiate() as Node3D
 	ledger.name = "LedgerBook"
-	ledger.position = Vector3(4.5, 0.95, -_half.y + 0.72)
+	ledger.position = Vector3(4.5, 0.86, desk_z)
 	ledger.rotation.y = deg_to_rad(-24.0)
 	add_child(ledger)
+
+	# A basket of teeth on the far corner of the desk. This is the house's own
+	# basket, not the Toothkeeper's: the keeper of records keeps what people hand
+	# over. Each tooth is now individually inspectable and can be taken as an
+	# Anchor charge through the existing tooth system.
+	_teeth_basket(Vector3(5.05, 0.86, desk_z))
+	_ledger_table()
+	_storage_cabinet()
+	_test_room_gate()
+
+	var aunt_note := ROWAN_AUNT_NOTE_SCRIPT.new() as StaticBody3D
+	aunt_note.name = "AuntsLetter"
+	aunt_note.position = Vector3(3.7, 0.86, desk_z)
+	add_child(aunt_note)
+
+	var missing_drawer := MISSING_DRAWER_SCRIPT.new() as StaticBody3D
+	missing_drawer.name = "MissingThingsDrawer"
+	missing_drawer.position = Vector3(2.15, 0.05, -2.72)
+	add_child(missing_drawer)
+
+
+## The old test room survives as another room of Rowan's house. It keeps all of
+## its doors, chests and enemy; this gate simply makes it reachable from the
+## enlarged study, and the test room has a matching gate back.
+func _test_room_gate() -> void:
+	var gate := AreaGate.new()
+	gate.name = "WorkshopGate"
+	gate.position = Vector3(_half.x - 1.0, 1.1, -_half.y + 0.55)
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.target_scene = "res://scenes/test_room.tscn"
+	gate.use_target_position = false
+	gate.interior = true
+	add_child(gate)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.5, 2.2, 0.9)
+	shape.shape = box
+	gate.add_child(shape)
+
+
+## Rowan's own record cabinet. It reuses the cart-storage service so deposits
+## and withdrawals save under a stable id, but it is built as house furniture:
+## the cart art stays in the market and the study gets a proper cupboard.
+func _storage_cabinet() -> void:
+	var at := Vector3(_half.x - 1.0, 0.0, -3.6)
+	var body := StaticBody3D.new()
+	body.name = "RecordCabinet"
+	body.set_script(STORAGE_SCRIPT)
+	body.position = at
+	body.collision_layer = 17
+	body.collision_mask = 0
+	body.add_to_group(&"interactable")
+	body.set("save_id", &"storage.rowans_house")
+	body.set("storage_label", "Use the record cabinet")
+	add_child(body)
+
+	TownParts.box(body, "CabinetBody", Vector3(0.0, 0.85, 0.0), Vector3(1.1, 1.7, 0.55), _plank)
+	TownParts.box(body, "CabinetDoor", Vector3(0.0, 0.95, 0.3), Vector3(0.95, 1.3, 0.05), _timber)
+	TownParts.box(body, "CabinetHandle", Vector3(0.32, 0.95, 0.34), Vector3(0.07, 0.07, 0.06), _honey)
+	TownParts.collision(body, Vector3(1.15, 1.7, 0.65), Vector3(0.0, 0.85, 0.0))
+
+
+## A second, lower surface for Rowan's serious Ledger work. It is kept clear
+## enough to approach, while a few of Fern's small finds have started to claim
+## one corner of it.
+func _ledger_table() -> void:
+	var at := Vector3(3.65, 0.0, -2.55)
+	var old_wood := TownParts.material(Color(0.32, 0.22, 0.14, 1), 0.96, 0.0, TEX_FLOOR, Vector3(1.5, 1.5, 1.0))
+	var ink := TownParts.material(Color(0.16, 0.12, 0.08, 1), 0.98)
+	var honey := TownParts.material(Color(0.62, 0.38, 0.12, 1), 0.8)
+	var moss := TownParts.material(Color(0.3, 0.4, 0.22, 1), 0.95)
+	TownParts.box(self, "LedgerTableTop", at + Vector3(0, 0.5, 0), Vector3(1.55, 0.1, 0.82), old_wood)
+	for x in [-0.62, 0.62]:
+		for z in [-0.29, 0.29]:
+			TownParts.box(self, "LedgerTableLeg", at + Vector3(x, 0.25, z), Vector3(0.1, 0.5, 0.1), _timber)
+	TownParts.collision(self, Vector3(1.6, 0.65, 0.9), at + Vector3(0, 0.325, 0))
+	# Ink and honey marks make it visibly older than Rowan's writing desk.
+	TownParts.box(self, "LedgerKnifeMark", at + Vector3(-0.22, 0.556, -0.08), Vector3(0.3, 0.008, 0.012), ink)
+	TownParts.box(self, "LedgerCarvedName", at + Vector3(0.15, 0.556, 0.18), Vector3(0.22, 0.008, 0.01), ink)
+	TownParts.sphere(self, "OldHoneyStain", at + Vector3(0.44, 0.56, -0.17), 0.08, 0.012, honey)
+	# Fern's quiet collection: a stone, a pinecone and a feather beside the records.
+	TownParts.sphere(self, "FernStone", at + Vector3(-0.5, 0.6, 0.18), 0.045, 0.035, _stone)
+	TownParts.cone(self, "FernPinecone", at + Vector3(-0.3, 0.61, 0.2), 0.045, 0.1, moss, 7)
+	TownParts.box(self, "FernFeather", at + Vector3(-0.48, 0.64, -0.18), Vector3(0.025, 0.01, 0.17), _linen)
 
 	_sprite_prop(SPRITE_SHELF, Vector3(_half.x - 0.55, 0.0, -2.4), 1.35)
 	TownParts.collision(self, Vector3(0.6, 1.4, 1.4), Vector3(_half.x - 0.55, 0.7, -2.4))
@@ -919,6 +1199,12 @@ func _rowan_manor() -> void:
 ##
 ## Built for `room_size` 14 x 10.
 func _bakery_cafe() -> void:
+	# Bell's ovens are the same returnable activity in the café layout.
+	var ovens := BAKING_STATION.new()
+	ovens.name = "BakingStation"
+	ovens.position = Vector3(_half.x - 1.0, 0.0, 0.4)
+	add_child(ovens)
+
 	_partition_x(3.2, -_half.y, -1.2, [-3.4])
 	_partition_z(-1.2, 3.2, _half.x, [])
 	TownParts.box(self, "StaffSign", Vector3(3.9, 2.45, -1.13), Vector3(0.8, 0.28, 0.05), _plank)
@@ -1029,7 +1315,12 @@ func _sprite_prop(texture: Texture2D, at: Vector3, height: float) -> Sprite3D:
 
 	var sprite := Sprite3D.new()
 	sprite.texture = texture
-	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	# Furniture belongs to the room, not to whoever is looking at it. A camera
+	# billboard made every shelf and chair swivel as Rowan walked past, which
+	# read as the art moving with the player. Turn each prop toward the room
+	# centre once and leave it there; the art is unchanged and still double-sided.
+	sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sprite.rotation.y = atan2(-at.x, -at.z)
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = true
@@ -1058,14 +1349,111 @@ func _bed_body(at: Vector3, footprint: Vector3) -> void:
 	add_child(bed)
 
 
+## A wicker basket of teeth. The script builds its own woven bowl and its own
+## mixed set of incisors, canines, premolars and molars (see
+## `teeth_basket.gd`); this only finds the desk for it to stand on.
+func _teeth_basket(at: Vector3) -> void:
+	var basket := TEETH_BASKET_SCRIPT.new() as StaticBody3D
+	if basket == null:
+		return
+	basket.name = "TeethBasket"
+	basket.position = at
+	add_child(basket)
+
+
+## One small, lore-appropriate stash and a wall shelf in every ordinary home,
+## plus a stud partition in the larger ones. Driven by layout, so no existing
+## interior scene has to be edited to get a different room shape.
+## Each layout has a small pool of plausible goods. The house's `accent` (set
+## from its scene name) picks one, so two cottages in the same street do not
+## hold the same things, while every item still belongs where it is found.
+const HOME_LOOT: Dictionary = {
+	&"cottage": [&"item.honey", &"item.mushroom", &"item.hearth_silk"],
+	&"longhouse": [&"item.sporebread", &"item.honey", &"item.flower"],
+	&"farmhouse": [&"item.honey", &"item.health_potion", &"item.sporebread"],
+	&"farm_barn": [&"item.bone_shard", &"item.stamina_potion", &"item.mushroom"],
+	&"abandoned": [&"item.iron_dagger", &"item.missing_button", &"item.flower"],
+	&"hollow_house": [&"item.mushroom", &"item.flower", &"item.honey"],
+	&"cider_mill": [&"item.fallmemory", &"item.memory_honey", &"item.honey"],
+	&"forge": [&"item.iron_ore", &"item.stone", &"item.iron_dagger"],
+	&"office": [&"item.ledger_page", &"item.silk_candle", &"item.honey"],
+	&"store": [&"item.mushroom", &"item.flower", &"item.honey"],
+	&"tower": [&"item.hearth_silk", &"item.memory_honey", &"item.flower"],
+}
+const DEFAULT_HOME_LOOT: Array[StringName] = [
+	&"item.mushroom", &"item.honey", &"item.flower",
+]
+## These two rooms already have hand-authored multi-room partitions.
+const NO_PARTITION_LAYOUTS: Array[StringName] = [&"rowan_manor", &"cafe"]
+
+
+func _home_variation() -> void:
+	var pool: Array = HOME_LOOT.get(layout, DEFAULT_HOME_LOOT)
+	var pick := absi(accent + hash(layout)) % pool.size()
+	var loot := StringName(pool[pick])
+	var shelf_loot := StringName(pool[(pick + 1) % pool.size()])
+	# Named landmarks keep their own material: the mill always holds Fallmemory.
+	if layout == &"cider_mill":
+		loot = &"item.fallmemory"
+	var stamp := "%s.%d" % [String(layout), accent]
+
+	# A painted chest on the floor, with one fixed item that survives saves.
+	var chest := CHEST.instantiate() as Node3D
+	chest.name = "HomeChest"
+	chest.position = Vector3(-_half.x + 1.0, 0.0, _half.y - 1.1)
+	chest.set("save_id", StringName("room.%s.house_chest" % stamp))
+	chest.set("loot_id", loot)
+	chest.set("amount", 2 if loot == &"item.bone_shard" else 1)
+	chest.set("use_sprite", true)
+	add_child(chest)
+
+	# A wall shelf with a single item resting on it.
+	var shelf_at := Vector3(_half.x - 0.55, 0.05, -_half.y * 0.18)
+	_sprite_prop(SPRITE_SHELF, shelf_at, 1.35)
+	var pickup := PICKUP.instantiate() as Node3D
+	pickup.name = "ShelfItem"
+	pickup.position = Vector3(_half.x - 1.05, 0.72, -_half.y * 0.18)
+	pickup.set("save_id", StringName("room.%s.shelf_item" % stamp))
+	pickup.set("item_id", shelf_loot)
+	pickup.set("keep_authored_height", true)
+	var definition := ItemDatabase.get_item(shelf_loot)
+	if definition != null:
+		pickup.set("sprite_texture", definition.icon)
+	add_child(pickup)
+
+	# Two or three spaces instead of one in every room big enough to hold a
+	# doorway. Rowan's house and the café already have hand-authored partitions.
+	if (
+		not NO_PARTITION_LAYOUTS.has(layout)
+		and room_size.x >= 7.0 and room_size.y >= 5.5
+	):
+		var gap := -_half.x * (0.45 + 0.18 * float(accent % 3))
+		_partition_z(-_half.y * 0.30, -_half.x + 0.4, _half.x - 0.4, [gap])
+
+
 # --- lights and exit -------------------------------------------------------
 
 
 func _lights() -> void:
 	var reach := maxf(6.0, room_size.length() * 0.75)
+	# Same three lamps in every room, but the tint, strength and shadow choice
+	# come from the layout and accent. Two cottages with the same dimensions no
+	# longer light up identically, without touching any room's scene file.
+	var variant := absi(hash(String(layout)) + int(accent) * 13)
+	var tints: Array[Color] = [
+		Color(1.0, 0.84, 0.62), Color(0.95, 0.76, 0.52),
+		Color(0.84, 0.86, 1.0), Color(1.0, 0.72, 0.64),
+	]
+	var room_tint := tints[variant % tints.size()]
+	var room_energy := 1.35 + 0.1 * float(variant % 5)
 	_lamp("HearthLight", Vector3(-_half.x * 0.55, 1.1, -_half.y * 0.4), Color(1.0, 0.55, 0.25), 1.8, reach * 0.8, true)
-	_lamp("RoomLight", Vector3(0.0, wall_height - 0.3, _half.y * 0.1), Color(1.0, 0.84, 0.62), 1.6, reach, true)
+	_lamp("RoomLight", Vector3(0.0, wall_height - 0.3, _half.y * 0.1), room_tint, room_energy, reach, variant % 2 == 0)
 	_lamp("DoorLight", Vector3(0.0, 2.2, _half.y - 0.9), Color(1.0, 0.78, 0.5), 0.9, 4.0, false)
+	if room_size.x > 10.0:
+		_lamp(
+			"CornerLight", Vector3(_half.x * 0.7, 1.45, -_half.y * 0.55),
+			room_tint, 0.7, reach * 0.5, false
+		)
 
 
 func _lamp(node_name: String, at: Vector3, colour: Color, energy: float, reach: float, shadows: bool) -> void:
@@ -1080,6 +1468,8 @@ func _lamp(node_name: String, at: Vector3, colour: Color, energy: float, reach: 
 
 
 func _exit_door() -> void:
+	if not use_generic_door:
+		return
 	var exit := Area3D.new()
 	exit.name = "ExitDoor"
 	exit.position = Vector3(0, 1.2, _half.y - 0.4)

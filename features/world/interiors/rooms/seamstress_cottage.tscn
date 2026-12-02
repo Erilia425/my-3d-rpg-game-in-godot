@@ -23,11 +23,15 @@ position = Vector3(0, 0.2, 1.10)
 
 [node name="BlindSeamstress" parent="." instance=ExtResource("5_npc")]
 script = ExtResource("7_teacher")
+boss_quest = &"quest.seamstress_spiders"
 position = Vector3(-0.2, 0.05, -1.15)
 npc_name = "The Blind Seamstress"
 role = "Seamstress"
 sprite_frames = ExtResource("6_frames")
 greeting_lines = PackedStringArray("I know your footsteps, stranger. Stand still and let me hear your coat.", "Thread remembers what eyes forget.")
+trust_high_lines = PackedStringArray("Your step is lighter than it was. Come in out of the wind.")
+trust_low_lines = PackedStringArray("You will forgive me if I keep my hands busy while you talk.")
+trust_high_at = 1
 coat_color = Color(0.38, 0.44, 0.3, 1)
 trim_color = Color(0.85, 0.82, 0.7, 1)
 skin_color = Color(0.86, 0.74, 0.62, 1)

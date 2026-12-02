@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/hearth_silk_thread.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.memory_thread"
+display_name = "Memory Thread"
+description = "A single strand from the Unremembered Child's nest. It hums with a lullaby nobody in the Hollow remembers teaching her. A story item; it may matter when the Spider Mother is met."
+icon = ExtResource("2_icon")
+kind = 0
+stack_size = 1
+value = 0
+tags = PackedStringArray("story", "cave", "memory")

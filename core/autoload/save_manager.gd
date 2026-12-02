@@ -19,7 +19,10 @@ extends Node
 ## `load_data(data: Dictionary) -> void`. See AGENTS.md section 8.
 
 const SAVE_ROOT := "user://saves"
-const SAVE_VERSION := 1
+## Version 2 moved boss outcomes from `world.bosses` into `world.state`, so a
+## quest outcome and a boss outcome are recorded the same way. Version 1 files
+## still load: `_migrate()` folds the old block in.
+const SAVE_VERSION := 3
 
 ## How many saveable nodes the last load touched. Useful for tests and logs.
 var last_applied_count: int = 0
@@ -71,14 +74,20 @@ func build_save_dict(saveables: Variant = null, world_extra: Dictionary = {}) ->
 		collect_saveables() if saveables == null else (saveables as Dictionary).duplicate(true)
 	)
 	var world := {
+		"character": CharacterProfile.save_data(),
 		"time": WorldClock.save_data(),
 		"quests": QuestLog.save_data(),
 		"discoveries": DiscoveryLog.save_data(),
+		"lore": LoreDatabase.save_data(),
+		"locations": WorldLocations.save_data(),
+		"fishing": FishingLog.save_data(),
 		"progression": Progression.save_data(),
 		"ledger": Ledger.save_data(),
 		"map": WorldMap.save_data(),
 		"exploration": ExplorationLog.save_data(),
 		"movement": MovementStats.save_data(),
+		"hunt": CaveHunt.save_data(),
+		"state": WorldState.save_data(),
 	}
 	world.merge(world_extra, true)
 	return {
@@ -168,12 +177,27 @@ func apply_save(data: Dictionary) -> bool:
 		return false
 
 	var world: Dictionary = data.get("world", {})
+	if world.has("character"):
+		CharacterProfile.load_data(world["character"])
+	else:
+		CharacterProfile.reset()
 	if world.has("time"):
 		WorldClock.load_data(world["time"])
 	if world.has("quests"):
 		QuestLog.load_data(world["quests"])
 	if world.has("discoveries"):
 		DiscoveryLog.load_data(world["discoveries"])
+	if world.has("lore"):
+		LoreDatabase.load_data(world["lore"])
+	else:
+		LoreDatabase.reset()
+	if world.has("locations"):
+		WorldLocations.load_data(world["locations"])
+	if world.has("fishing"):
+		FishingLog.load_data(world["fishing"])
+	else:
+		WorldLocations.reset()
+	LoreDatabase.refresh_all_mysteries()
 	if world.has("progression"):
 		Progression.load_data(world["progression"])
 	if world.has("ledger"):
@@ -192,6 +216,20 @@ func apply_save(data: Dictionary) -> bool:
 		MovementStats.load_data(world["movement"])
 	else:
 		MovementStats.reset()
+	if world.has("hunt"):
+		CaveHunt.load_data(world["hunt"])
+	else:
+		CaveHunt.reset()
+	if world.has("state"):
+		WorldState.load_data(world["state"])
+	else:
+		WorldState.reset()
+	# Version 1 kept boss outcomes in their own `world.bosses` block. They live
+	# inside `world.state` from version 2 on, so an older file is imported here
+	# (and by `_migrate`) instead of being dropped. Imported *after* the state
+	# block, because loading the state resets the record first.
+	if world.has("bosses"):
+		BossRewards.load_data(world["bosses"])
 
 	var entries: Dictionary = data.get("saveables", {})
 	for node in get_tree().get_nodes_in_group("saveable"):
@@ -293,12 +331,48 @@ func _current_scene_path() -> String:
 	return scene.scene_file_path
 
 
-## Version 1 is the first format, so there is nothing to migrate yet. Keep the
-## hook: every future format change adds a branch here plus a round-trip test.
+## Version 1 is the first format; version 2 folds `world.bosses` into
+## `world.state.outcomes`. Every future format change adds a branch here plus a
+## round-trip test.
 func _migrate(data: Dictionary, from_version: int) -> Dictionary:
 	push_warning("SaveManager: migrating a version %d save" % from_version)
+
+	if from_version < 2:
+		_migrate_bosses_into_state(data)
+
+	# Version 3 adds per-instance item UIDs and smithing levels. Both loaders
+	# default a missing uid/level to 0, so old gear keeps the per-type fallback
+	# and no stack rewrite is needed.
 	data["version"] = SAVE_VERSION
 	return data
+
+
+## Version 1 wrote `world.bosses` as `{boss id: outcome id}`. Version 2 keeps the
+## same pairs inside `world.state.outcomes`, so the migration moves them rather
+## than copying them: an outcome recorded twice is how a boss pays twice.
+func _migrate_bosses_into_state(data: Dictionary) -> void:
+	var world: Variant = data.get("world", {})
+	if not (world is Dictionary):
+		return
+
+	var block: Dictionary = world
+	var bosses: Variant = block.get("bosses", {})
+	block.erase("bosses")
+	if not (bosses is Dictionary) or (bosses as Dictionary).is_empty():
+		return
+
+	var state: Variant = block.get("state", {})
+	var record: Dictionary = state if state is Dictionary else {}
+	var outcomes: Variant = record.get("outcomes", {})
+	var merged: Dictionary = outcomes if outcomes is Dictionary else {}
+
+	for key: Variant in (bosses as Dictionary).keys():
+		if not merged.has(String(key)):
+			merged[String(key)] = str((bosses as Dictionary)[key])
+
+	record["outcomes"] = merged
+	block["state"] = record
+	data["world"] = block
 
 
 func _fail(message: String) -> void:

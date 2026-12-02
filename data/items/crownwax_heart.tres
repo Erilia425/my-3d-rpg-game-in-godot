@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/crownwax_heart.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.crownwax_heart"
+display_name = "Crownwax Heart"
+description = "The hardened heart of the Waxen Matriarch. It resists heat and moisture, so the seamstress can work it into durable plates, protective seals and lantern casings. Not honey — a craft material."
+icon = ExtResource("2_icon")
+kind = 0
+stack_size = 1
+value = 0
+tags = PackedStringArray("craft", "bee", "defensive")

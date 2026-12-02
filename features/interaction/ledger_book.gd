@@ -20,6 +20,12 @@ extends StaticBody3D
 	&"page.hollow_root",
 	&"page.thimble",
 ]
+## Villager who asked for the page to be read, remembered by `WorldState` when
+## the quest completes. Empty means reading the book earns nobody's trust.
+@export var owner_person_id: StringName = &"npc.fern"
+## Trust the owner gains once the page has been read. One point: a page read is
+## a small kept promise, not a delivered harvest.
+@export var completion_trust: int = 1
 @export var speaker_name: String = "Rowan's Ledger"
 @export var role: String = "Keeper of Records"
 @export_multiline var pages: PackedStringArray = PackedStringArray(
@@ -76,6 +82,17 @@ func interact(interactor: Node) -> void:
 			Events.notification_requested.emit(
 				"Quest complete: %s" % QuestLog.get_title(quest_id)
 			)
+			# The town remembers this quest ended too, even though it was finished
+			# by reading rather than by talking to the villager who asked. Same
+			# record, same rule: write the outcome once, derive the reaction.
+			if WorldState.record_outcome(quest_id, WorldState.OUTCOME_COMPLETED):
+				# Whoever asked for the page to be read hears that it was, so a
+				# promise kept in a room still reaches the person who asked.
+				if not owner_person_id.is_empty() and completion_trust != 0:
+					WorldState.remember(
+						owner_person_id, WorldState.DEED_HELPED, completion_trust
+					)
+				Events.town_state_changed.emit()
 
 	Events.dialogue_requested.emit(speaker_name, role, pages)
 

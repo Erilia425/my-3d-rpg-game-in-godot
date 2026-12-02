@@ -1,0 +1,31 @@
+{
+  "id": "mystery.first_child",
+  "world_id": "hollow",
+  "quest_id": "quest.first_child",
+  "resolution_id": "protocol_read",
+  "stages": [
+    {
+      "at": 1,
+      "text": "An old ledger mentions one unfinished child and an account nobody closed. Find out what the Bone Accountants were."
+    },
+    {
+      "at": 3,
+      "text": "The Accountants tried to force an ending, and it failed. Look for the Margins and the Second account of what happened."
+    },
+    {
+      "at": 4,
+      "text": "The Margins are real. One more record should tell you what the keepers did with the failed Correction."
+    }
+  ],
+  "title": "The First Child",
+  "question": "What was the child the Bone Accountants tried to correct — and is Fern that child?",
+  "entry_ids": [
+    "lore.first_child.ledger_fragment",
+    "lore.first_child.bone_accountants",
+    "lore.first_child.first_correction",
+    "lore.first_child.margins",
+    "lore.first_child.delay_protocol"
+  ],
+  "resolves_at": 5,
+  "resolution": "The Delay Protocol is read: the child survived, the Correction failed, and Fern was designated. Whether the First Child was ever one child stays open by design."
+}

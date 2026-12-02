@@ -1,0 +1,23 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/hunting_bow.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.hunting_bow"
+display_name = "Hunting Bow"
+icon = ExtResource("2_icon")
+description = "A quiet bow of springy yew. It will not stop a charging boar, but it will stop one that has not noticed you yet."
+kind = 1
+stack_size = 1
+value = 60
+tags = PackedStringArray("weapon", "ranged", "bow")
+equip_slot = 4
+ranged_damage = 10.0
+ranged_range = 24.0
+ranged_cooldown = 0.8
+projectile_speed = 30.0
+ammo_item = &"item.arrow"
+ammo_amount = 1
+projectile_kind = &"arrow"

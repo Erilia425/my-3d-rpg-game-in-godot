@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://3wxso31hbwfn"]
+
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://3wkpi7mpvacd" path="res://assets/icons/items/memory_bow.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.memory_bow"
+display_name = "Memory Bow"
+icon = ExtResource("2_icon")
+description = "A bow strung with Marrow Silk. The arrows come back changed, and every so often they come back with something attached."
+kind = 1
+value = 200
+equip_slot = 4
+ranged_damage = 12.0
+ranged_range = 26.0
+projectile_speed = 30.0
+memory_shot = true
+set_id = &"set.marrow"

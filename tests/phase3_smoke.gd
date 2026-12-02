@@ -101,7 +101,7 @@ func _check_clock() -> void:
 
 
 func _check_save_manager_api() -> void:
-	_check(SaveManager.SAVE_VERSION == 1, "the save format starts at version 1")
+	_check(SaveManager.SAVE_VERSION == 3, "the save format is version 3")
 	_check(not SaveManager.has_slot(TEST_SLOT), "the test slot starts empty")
 	_check(
 		SaveManager.read_slot(TEST_SLOT).is_empty(),

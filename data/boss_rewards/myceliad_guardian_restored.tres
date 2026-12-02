@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossRewardData" format=3 uid="uid://tcrfq0vsytt7"]
+
+[ext_resource type="Script" uid="uid://wp5fh6y2evmd" path="res://data/boss_rewards/boss_reward_data.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+boss_id = &"myceliad_guardian"
+outcome_id = &"restored"
+title = "The Strong Rootheart"
+items = Array[StringName]([&"item.strong_rootheart", &"item.heartspore", &"item.living_mycelium", &"item.guardians_cap", &"item.heartstone"])
+item_amounts = Array[int]([1, 4, 4, 2, 2])
+xp = 200
+coins = 50
+abilities = Array[StringName]([&"root_listening"])
+recipes = Array[StringName]([&"recipe.rootwick_lantern"])
+world_flags = Array[StringName]([&"world.myceliad_guardian.restored", &"world.myceliad.deep_network_open"])
+discovery_id = &"discovery.deep_network"
+outcome_line = "You mended what was cut. The ground under the Hollow knows your step now."
+summary = "The Guardian becomes a dormant protector, and the Myceliad closes around it like a hand. The Deep Network is open, and the ground under the Hollow knows your step."

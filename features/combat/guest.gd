@@ -1,6 +1,9 @@
 class_name Guest
 extends CharacterBody3D
-## The Guest: a fungal spirit ported from the 2D game.
+## The Hollow's Tongue: what the fog casts out when the Ledger is loud.
+## The true Guest is the 2D sprite from the original game; this lunging 3D
+## creature is a separate being and is never called the Guest in player-facing
+## text (Q8/Q18, decided 2026-11-23).
 ##
 ## It drifts around until it notices the player, then closes in and throws
 ## itself forward in a short lunge. Getting hit flashes it red; dying dissolves
@@ -324,7 +327,7 @@ func _apply_dead(animated: bool) -> void:
 
 	_dissolve()
 	_drop_loot()
-	Events.notification_requested.emit("The Guest dissolves into spores")
+	Events.notification_requested.emit("The Hollow's Tongue dissolves into spores")
 
 
 ## Fades the spirit out while a ring of soft grey puffs rises and spreads.

@@ -1,7 +1,7 @@
-[gd_resource type="Resource" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://b6jqa4jse0quw"]
 
-[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://assets/icons/items/iron_dagger.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://uqsrqm367vcd" path="res://assets/icons/items/iron_dagger.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_item")
@@ -10,7 +10,7 @@ display_name = "Iron Dagger"
 icon = ExtResource("2_icon")
 description = "A short, plain blade. Quick in the hand and easy to hide."
 kind = 1
-stack_size = 1
 value = 22
 equip_slot = 1
 damage = 8.0
+stamina_multiplier = 0.7

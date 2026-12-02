@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/enchant_wind.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.enchant_wind"
+display_name = "Wind Enchantment"
+icon = ExtResource("2_icon")
+description = "A scroll of grey fibre. Use it on the worn outfit to let the cloth remember being weather. +0.4 m/s."
+kind = 3
+stack_size = 5
+value = 60
+tags = PackedStringArray("enchant", "scroll", "armour")
+enchant_id = &"enchant.wind"

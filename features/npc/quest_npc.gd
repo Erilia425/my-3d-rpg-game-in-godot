@@ -40,6 +40,43 @@ extends Npc
 ## Lines used at the moment the quest is turned in.
 @export_multiline var turn_in_lines: PackedStringArray = PackedStringArray()
 
+@export_group("Manner")
+## What this villager says when they think well of you. Shown instead of the
+## plain greeting once trust reaches `trust_high_at`, so a village that remembers
+## help sounds different from one that does not. Empty means "keep the ordinary
+## greeting", which is what every villager did before this existed.
+@export_multiline var trust_high_lines: PackedStringArray = PackedStringArray()
+## What they say when they do not. Shown at or below `trust_low_at`.
+@export_multiline var trust_low_lines: PackedStringArray = PackedStringArray()
+## Trust at which `trust_high_lines` takes over. Two kindnesses, by default.
+@export var trust_high_at: int = 2
+## Trust at which `trust_low_lines` takes over.
+@export var trust_low_at: int = -1
+## Trust earned when this villager's quest is turned in. Recorded in
+## `WorldState` by the stable person id `npc.<name>`, the same id the market
+## favor already uses.
+@export var trust_on_complete: int = 1
+## How much the whole town's mood moves when the quest is turned in. Kept small:
+## one villager's errand should be felt, not swing the village.
+@export var mood_on_complete: int = 1
+
+@export_group("Refusal")
+## Lets the player say no to this villager's quest. While the quest is in
+## progress, looking at the villager offers a second verb on the `block` action
+## (right mouse), so a refusal is a choice rather than a thing that happens by
+## walking away. Empty means the errand can only be completed, exactly as before.
+@export var allows_refusal: bool = false
+## What they say when the errand is refused.
+@export_multiline var refuse_lines: PackedStringArray = PackedStringArray()
+## What they say on every later visit. Done errands keep their turn-in line;
+## a refused one keeps its answer, so the villager does not ask again.
+@export_multiline var refused_after_lines: PackedStringArray = PackedStringArray()
+## Trust lost when the errand is refused. Negative, because being told no is not
+## a favour. Recorded once, inside the refusal, so it can never be paid twice.
+@export var trust_on_refuse: int = -2
+## How much the whole town's mood moves when an errand is refused here.
+@export var mood_on_refuse: int = -1
+
 @export_group("One-time gift")
 ## Item handed over once, the first time a plain villager is spoken to. Set on
 ## villagers with no quest; quest-bearing villagers use `offer_gift_item`.
@@ -60,6 +97,7 @@ func interact(interactor: Node) -> void:
 
 	var inventory := _inventory_of(interactor)
 	var lines := _respond(inventory)
+	lines.append_array(CharacterKnowledge.take_lines(get_person_id()))
 	if lines.is_empty():
 		return
 
@@ -73,6 +111,11 @@ func _respond(inventory: InventoryComponent) -> PackedStringArray:
 	if offers_quest.is_empty():
 		return _respond_without_quest(inventory)
 
+	# 0. The player already said no. A refusal is remembered in `WorldState`, so
+	# the errand is never offered a second time; only the manner changes.
+	if WorldState.is_outcome(offers_quest, WorldState.OUTCOME_REFUSED):
+		return _lines_or(refused_after_lines, _greeting_lines())
+
 	# 1. The player brought what was asked for.
 	if not deliver_item.is_empty() and QuestLog.is_active(offers_quest):
 		if inventory != null and inventory.has_item(deliver_item, deliver_amount):
@@ -83,6 +126,7 @@ func _respond(inventory: InventoryComponent) -> PackedStringArray:
 				_give(inventory, reward_item, reward_amount)
 				_give(inventory, extra_reward_item, extra_reward_amount)
 				_award_bonus_rewards()
+				_record_completion()
 			return _lines_or(turn_in_lines, greeting_lines)
 
 		# 2. Still waiting on the item.
@@ -101,7 +145,7 @@ func _respond(inventory: InventoryComponent) -> PackedStringArray:
 			return _lines_or(offer_lines, greeting_lines)
 
 	# 4. Nothing quest-shaped to say.
-	return greeting_lines
+	return _greeting_lines()
 
 
 ## Conversation for a villager who never offers a quest. The only side effect is
@@ -109,7 +153,7 @@ func _respond(inventory: InventoryComponent) -> PackedStringArray:
 ## never be collected twice, even across saves.
 func _respond_without_quest(inventory: InventoryComponent) -> PackedStringArray:
 	if gift_item.is_empty() or gift_amount <= 0:
-		return greeting_lines
+		return _greeting_lines()
 
 	var flag := _gift_flag()
 	if QuestLog.has_flag(flag):
@@ -127,6 +171,91 @@ func _gift_flag() -> StringName:
 	if not gift_flag.is_empty():
 		return gift_flag
 	return StringName("gift.%s" % npc_name.to_snake_case())
+
+
+# --- what the village remembers ---------------------------------------------
+
+
+## Stable id this villager is remembered by. It is the same `npc.<name>` id the
+## market's favor discount already uses, so trust and price describe one person.
+func get_person_id() -> StringName:
+	return StringName("npc.%s" % npc_name.to_snake_case())
+
+
+## The ordinary greeting, coloured by what the town remembers. High trust first,
+## then low, then the plain line, so a villager with no manner lines written
+## behaves exactly as they did before `WorldState` existed.
+func _greeting_lines() -> PackedStringArray:
+	var trust := WorldState.get_trust(get_person_id())
+	if trust >= trust_high_at and not trust_high_lines.is_empty():
+		return trust_high_lines
+	if trust <= trust_low_at and not trust_low_lines.is_empty():
+		return trust_low_lines
+	return greeting_lines
+
+
+## Records that this villager's quest was finished: the outcome (so the town can
+## later ask "was it done?"), trust in this villager, and a small lift in the
+## town's mood. Called only from the branch that already proved
+## `QuestLog.complete()` returned true, so nothing here can pay twice.
+func _record_completion() -> void:
+	if not offers_quest.is_empty():
+		WorldState.record_outcome(offers_quest, WorldState.OUTCOME_COMPLETED)
+	if trust_on_complete != 0:
+		WorldState.remember(get_person_id(), WorldState.DEED_HELPED, trust_on_complete)
+	if mood_on_complete != 0:
+		WorldState.add_mood(mood_on_complete)
+	Events.town_state_changed.emit()
+
+
+# --- refusing an errand -----------------------------------------------------
+
+
+## True while this villager has an errand to refuse: the quest exists, it was
+## accepted, and it has not already ended. A refusal is offered only to a player
+## who is actually carrying the request, never before it is made.
+func can_refuse() -> bool:
+	if not allows_refusal or offers_quest.is_empty():
+		return false
+	return QuestLog.is_active(offers_quest)
+
+
+## The second verb shown beside "Talk". Empty when there is nothing to refuse,
+## which is what keeps every other villager one-verb.
+func get_secondary_interaction_text() -> String:
+	if not can_refuse():
+		return ""
+	return "Refuse the errand"
+
+
+## Called by `InteractionComponent` when the player presses the second verb
+## (`block`, right mouse) while looking at this villager. Returns true when a
+## refusal actually happened, so the caller can consume the input.
+##
+## The quest leaves the journal, the record keeps the word `refused`, and this
+## villager remembers being told no. Nothing is paid or taken: a refusal is the
+## absence of an errand, not a failed one.
+func secondary_interact(interactor: Node) -> bool:
+	if not can_refuse():
+		return false
+	if interactor is Node3D:
+		_face(interactor as Node3D)
+
+	if not QuestLog.abandon(offers_quest):
+		return false
+
+	WorldState.record_outcome(offers_quest, WorldState.OUTCOME_REFUSED)
+	WorldState.remember(get_person_id(), WorldState.DEED_REFUSED, trust_on_refuse)
+	if mood_on_refuse != 0:
+		WorldState.add_mood(mood_on_refuse)
+	Events.town_state_changed.emit()
+	Events.notification_requested.emit(
+		"Quest refused: %s" % QuestLog.get_title(offers_quest)
+	)
+	Events.dialogue_requested.emit(
+		npc_name, role, _lines_or(refuse_lines, _greeting_lines())
+	)
+	return true
 
 
 func _lines_or(lines: PackedStringArray, fallback: PackedStringArray) -> PackedStringArray:

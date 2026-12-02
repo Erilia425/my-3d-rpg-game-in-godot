@@ -1,0 +1,16 @@
+{
+  "id": "lore.briarbank.guilds",
+  "world_id": "briarbank",
+  "timeline_id": "briarbank_main",
+  "status": "canon",
+  "kind": "record",
+  "title": "The two-mark contract",
+  "author": "Briarbank market house",
+  "period": "older than the Hollow's road",
+  "found_at": "Briarbank",
+  "reliability": "partial",
+  "text": "Every beast bought in Briarbank carries two marks: the animal and the debt owed to its guild. The cake catastrophe happened once; quarantine followed and the Strawberry Ground was never reclaimed. The cake was not evil, only generous past the point of safety.",
+  "links": ["lore.briarbank.markets", "lore.strawberry_ground.disaster"],
+  "mystery_id": "",
+  "discovery_flag": "lore.briarbank.guilds"
+}

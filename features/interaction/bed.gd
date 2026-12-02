@@ -41,3 +41,4 @@ func interact(interactor: Node) -> void:
 	Game.save_game(Game.MANUAL_SLOT)
 
 	Events.notification_requested.emit(wake_message)
+	Events.rest_completed.emit()

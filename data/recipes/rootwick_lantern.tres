@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.rootwick_lantern"
+display_name = "Rootwick Lantern"
+output_id = &"item.rootwick_lantern"
+output_amount = 1
+ingredient_ids = Array[StringName]([&"item.heartspore", &"item.living_mycelium", &"item.seaglass", &"item.memory_honey"])
+ingredient_amounts = Array[int]([2, 2, 1, 1])
+required_ability = &"root_listening"

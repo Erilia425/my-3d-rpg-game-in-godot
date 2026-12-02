@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/dark_stone_cottage_02.glb" id="1_cottage"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_walls"]
+size = Vector3(3.2, 3.4, 2.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fence"]
+size = Vector3(5.15, 1.2, 0.16)
+
+[node name="DarkStoneCottage" type="Node3D"]
+scale = Vector3(0.8, 0.8, 0.8)
+
+[node name="Model" parent="." instance=ExtResource("1_cottage")]
+
+[node name="Collision" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Walls" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0, 1.7, 0)
+shape = SubResource("BoxShape3D_walls")
+
+[node name="FrontFence" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0, 0.6, 2.48)
+shape = SubResource("BoxShape3D_fence")
+
+[node name="DoorAnchor" type="Node3D" parent="."]
+position = Vector3(0, 1.0, 1.45)

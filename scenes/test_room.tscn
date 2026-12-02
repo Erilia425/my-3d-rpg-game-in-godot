@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=49 format=3]
 
 [ext_resource type="Script" path="res://features/world/test_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://features/combat/enemy.tscn" id="7_enemy"]
 [ext_resource type="Script" path="res://features/world/chunk_manager.gd" id="8_chunks"]
 [ext_resource type="Script" path="res://features/world/area_gate.gd" id="9_gate"]
+[ext_resource type="Script" path="res://features/world/interiors/test_room_return.gd" id="99_return"]
 [ext_resource type="PackedScene" path="res://features/world/dressing/cottage_dressing.tscn" id="10_dress"]
 [ext_resource type="PackedScene" path="res://features/combat/guest.tscn" id="11_guest"]
 [ext_resource type="Texture2D" path="res://assets/from_2d/sprites/desk.png" id="12_desk"]
@@ -118,6 +119,12 @@ size = Vector3(0.9, 0.85, 1.46)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hearth_solid"]
 size = Vector3(1.6, 3.7, 3.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_return"]
+size = Vector3(0.9, 2.0, 0.18)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_return"]
+size = Vector3(0.9, 2.0, 0.18)
 
 [node name="TestRoom" type="Node3D"]
 script = ExtResource("1_room")
@@ -243,6 +250,31 @@ target_scene = "res://scenes/town.tscn"
 target_position = Vector3(-40, 0.2, -19)
 
 [node name="Collision" type="CollisionShape3D" parent="ExitGate"]
+shape = SubResource("BoxShape3D_gate")
+
+[node name="HouseReturnDoor" type="StaticBody3D" parent="."]
+position = Vector3(-2.6, 1.0, 7.6)
+collision_layer = 17
+collision_mask = 0
+script = ExtResource("99_return")
+
+[node name="Mesh" type="MeshInstance3D" parent="HouseReturnDoor"]
+mesh = SubResource("BoxMesh_return")
+surface_material_override/0 = SubResource("StandardMaterial3D_floor")
+
+[node name="Collision" type="CollisionShape3D" parent="HouseReturnDoor"]
+shape = SubResource("BoxShape3D_return")
+
+[node name="HouseReturnGate" type="Area3D" parent="."]
+position = Vector3(-2.6, 1.0, 8.4)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("9_gate")
+target_scene = "res://features/world/interiors/rooms/rowans_house.tscn"
+use_target_position = false
+interior = true
+
+[node name="Collision" type="CollisionShape3D" parent="HouseReturnGate"]
 shape = SubResource("BoxShape3D_gate")
 
 [node name="CrateA" type="StaticBody3D" parent="."]

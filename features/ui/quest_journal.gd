@@ -52,6 +52,7 @@ func open() -> void:
 
 	_player = get_tree().get_first_node_in_group("player") as PlayerController
 	_put_other_panels_away()
+	UiPause.push(self)
 	visible = true
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(true)
@@ -60,6 +61,9 @@ func open() -> void:
 
 
 func close() -> void:
+	if not visible:
+		return
+	UiPause.pop()
 	visible = false
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(false)
@@ -78,6 +82,9 @@ func _refresh() -> void:
 	_clear(_completed_list)
 	_clear(_discovery_list)
 
+	# Rowan's own goal is the spine of the journal; ordinary quests hang off it.
+	_add_entry(_active_list, "ROWAN — %s" % RowansGoal.get_title(), RowansGoal.get_text())
+
 	var active := QuestLog.get_active_ids()
 	var completed := QuestLog.get_completed_ids()
 	var discoveries := DiscoveryLog.get_unlocked()
@@ -93,7 +100,8 @@ func _refresh() -> void:
 			DiscoveryLog.get_description(StringName(id))
 		)
 
-	_empty_label.visible = active.is_empty() and completed.is_empty() and discoveries.is_empty()
+	# The goal is always present, so the "no quests" label would contradict it.
+	_empty_label.visible = false
 
 
 func _add_entry(parent: VBoxContainer, title: String, body: String) -> void:

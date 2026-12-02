@@ -18,6 +18,14 @@ extends Resource
 ## (for example `wood`, so spruce and birch logs are interchangeable).
 @export var ingredient_tags: Array[StringName] = []
 
+## Optional boss-granted ability that must be unlocked before the recipe is
+## listed or craftable. Empty means always known. See `BossRewards`.
+@export var required_ability: StringName = &""
+
+## Optional `WorldState` fact that must be set before the recipe is known. This
+## is how a quest (or a fallback purchase) teaches a recipe.
+@export var required_fact: StringName = &""
+
 
 ## Human-readable requirement line, e.g. "2 Mushroom + 1 Flower".
 func ingredient_summary() -> String:

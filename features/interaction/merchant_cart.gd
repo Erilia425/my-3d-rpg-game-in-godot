@@ -77,11 +77,14 @@ func _open_cart(interactor: Node) -> void:
 	if _player != null and _player.has_method("set_ui_blocked"):
 		_player.call("set_ui_blocked", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	UiPause.push(self)
 
 
 func close_cart() -> void:
 	if not _open:
 		return
+	UiPause.pop()
 
 	_open = false
 	_panel.visible = false

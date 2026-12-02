@@ -127,6 +127,21 @@ func _build() -> void:
 		_sphere("Paw", Vector3(side * 0.13, 0.06, -0.1), 0.07, 0.11, fur_dark)
 	_sphere("Tail", Vector3(0, 0.18, 0.17), 0.06, 0.1, fur_dark)
 
+	# The Blender rabbit replaces the code-built toy at the same spot; the
+	# original parts stay hidden so its breathing/turning script still works.
+	var packed := preload("res://assets/models/characters/rabbit_art.glb") as PackedScene
+	if packed != null:
+		var art := packed.instantiate()
+		art.name = "GlbArt"
+		art.scale = Vector3.ONE * 0.35
+		_body.add_child(art)
+		preload("res://features/world/glb_art.gd").apply_texture(
+			art, load("res://assets/from_2d/sprites/little_eli.png") as Texture2D
+		)
+		for child in _body.get_children():
+			if child != art:
+				child.visible = false
+
 
 func _make_collision() -> void:
 	collision_layer = 16

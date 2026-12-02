@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/interaction/chest.tscn" id="5_chest"]
 
 [node name="AbandonedHouseInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -17,3 +18,9 @@ position = Vector3(0, 0.2, 1.10)
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="CrossbowChest" parent="." instance=ExtResource("5_chest")]
+position = Vector3(-2.2, 0, -1.4)
+rotation = Vector3(0, -0.5, 0)
+save_id = &"room.abandoned_house.crossbow_chest"
+loot_id = &"item.crossbow"

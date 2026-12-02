@@ -126,6 +126,12 @@ func force_surge() -> void:
 	_begin_surge()
 
 
+## True while a surge is rising, holding or falling. The sky reads this so a
+## fog surge gets its own pale sky instead of the day's ordinary one.
+func is_surging() -> bool:
+	return _phase != 0
+
+
 ## True when this surge is allowed to bite.
 func is_dangerous() -> bool:
 	return dangerous
@@ -170,6 +176,10 @@ func _haunt(delta: float) -> void:
 	parent.add_child(creature)
 	creature.global_position = spot
 	_summoned.append(creature)
+	# A first encounter is a story fact, not a transient effect: the menu reads
+	# it later to decide whether the watcher at the forest edge has a name.
+	if not QuestLog.has_flag(&"fog.first_encounter"):
+		QuestLog.set_flag(&"fog.first_encounter")
 
 	if not _heard_the_mist:
 		_heard_the_mist = true

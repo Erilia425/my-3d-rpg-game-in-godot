@@ -1,0 +1,16 @@
+{
+  "id": "lore.briarwell.kit",
+  "world_id": "briarwell",
+  "timeline_id": "briarwell_kit",
+  "status": "canon",
+  "kind": "person",
+  "title": "A person named Kit",
+  "author": "faded market notice",
+  "period": "unknown",
+  "found_at": "Mycelgrove Hollow market",
+  "reliability": "unknown",
+  "text": "There is a place for Kit in the stories from Briarwell. Nobody in the Hollow has met them. The notice has been up long enough to fade; the only line still readable says: in scope, when the road opens.",
+  "links": ["lore.briarbank.markets"],
+  "mystery_id": "",
+  "discovery_flag": "lore.briarwell.kit"
+}

@@ -71,12 +71,28 @@ func is_weak_point_open() -> bool:
 	return _weak_open
 
 
+## The one collider a swing can find on her. It is a child of the model, not of
+## the body, so the boss asks for it rather than guessing at a path.
+func get_weak_point() -> StaticBody3D:
+	return _weak_point
+
+
+## While she fights, her body stands in the player's way like any enemy body.
+## Outside the fight she is an ordinary villager: something to bump into, and
+## something the interaction ray can reach. Layer bits come from AGENTS.md 9.2
+## (`world` 1, `enemy` 4, `npc` 8, `interactable` 16).
+func set_body_hostile(hostile: bool) -> void:
+	collision_layer = 5 if hostile else 25
+
+
 func get_interaction_text() -> String:
 	if _boss != null and _boss.is_hostile():
 		# Nothing to say while she is trying to kill you. An empty prompt also
 		# clears the interaction ray's target.
 		return ""
 	if _boss != null and _boss.is_beaten():
+		if _boss.can_release_memories():
+			return "E  spare her      Right-click  release her memories"
 		return "Spare the Spider Mother"
 	return super()
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.health_potion"
+display_name = "Health Potion"
+output_id = &"item.health_potion"
+ingredient_ids = Array[StringName]([&"item.healing_herb", &"item.redcap_mushroom", &"item.clean_water"])
+ingredient_amounts = Array[int]([2, 1, 1])
