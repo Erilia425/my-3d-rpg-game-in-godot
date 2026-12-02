@@ -35,3 +35,15 @@ day 2
 
 we built an extension to a cave and assined loot and enimy locations also the boss. 
 
+important mechanics and things
+
+teeth
+silk
+honey
+
+silk holds identity
+teeth anchors identity
+honey Propagates memory and prophecy.
+the magic system
+
+
