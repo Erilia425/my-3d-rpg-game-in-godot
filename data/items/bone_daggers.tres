@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://u0y5un4yj3ku"]
+
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://c461g4jofw2h8" path="res://assets/icons/items/bone_daggers.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.bone_daggers"
+display_name = "Bone Daggers"
+icon = ExtResource("2_icon")
+description = "Two short blades cut from something that used to be alive. They cost almost nothing to swing, and that is the point."
+kind = 1
+value = 70
+equip_slot = 1
+damage = 7.0
+attack_reach = -0.2
+stamina_multiplier = 0.65
+set_id = &"set.bone"

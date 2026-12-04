@@ -20,6 +20,26 @@ extends StaticBody3D
 	&"recipe.axe",
 	&"recipe.pickaxe",
 	&"recipe.iron_sword",
+	&"recipe.memory_lantern",
+	&"recipe.rootwick_lantern",
+	&"recipe.silk_candle",
+	&"recipe.iron_spear",
+	&"recipe.stonebreaker_hammer",
+	&"recipe.iron_plate_armor",
+	&"recipe.mossweave_outfit",
+	&"recipe.marrow_silk_armor",
+	&"recipe.mycelium_armor",
+	&"recipe.bone_daggers",
+	&"recipe.boneguard_armor",
+	&"recipe.marrow_awl",
+	&"recipe.spore_sickle",
+	&"recipe.myceliad_trowel",
+	&"recipe.bone_bow",
+	&"recipe.bone_saw",
+	&"recipe.health_potion",
+	&"recipe.greater_health_potion",
+	&"recipe.stamina_potion",
+	&"recipe.greater_stamina_potion",
 ]
 ## Panel heading. A forge, a loom, or a kitchen can share one station scene and
 ## still name itself correctly.
@@ -35,6 +55,24 @@ extends StaticBody3D
 const TITLE := "Hearthside Crafting"
 const INSTRUCTIONS := "Turn foraged things into something useful."
 
+## The shelves a bench offers, in tab order. A recipe's shelf is derived from the
+## item it makes (see `_category_of()`), so a new `.tres` files itself and there
+## is no second table to keep in step. A bench with no armour recipe simply has
+## no Armour tab, so a short list stays short.
+const CATEGORIES: Array[Dictionary] = [
+	{"id": &"weapons", "label": "Weapons"},
+	{"id": &"ranged", "label": "Ranged"},
+	{"id": &"armour", "label": "Armour"},
+	{"id": &"tools", "label": "Tools"},
+	{"id": &"provisions", "label": "Provisions"},
+	{"id": &"wares", "label": "Wares"},
+]
+
+## Keep the last selected shelf across benches of the same kind and scene loads.
+## This is presentation state only; recipe availability still comes from the
+## inventory and progression as before.
+static var _last_category_by_station_kind: Dictionary = {}
+
 var _open := false
 var _player: Node = null
 var _opened_frame := -1
@@ -42,7 +80,11 @@ var _opened_frame := -1
 var _layer: CanvasLayer
 var _panel: PanelContainer
 var _list: VBoxContainer
+var _tabs: HBoxContainer
 var _status: Label
+## The shelf currently shown. Empty means "nothing chosen yet", and the first
+## shelf that has anything on it is picked on the first refresh.
+var _active_category: StringName = &""
 
 
 func _ready() -> void:
@@ -78,11 +120,14 @@ func _open_station(interactor: Node) -> void:
 	if _player != null and _player.has_method("set_ui_blocked"):
 		_player.call("set_ui_blocked", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	UiPause.push(self)
 
 
 func close_station() -> void:
 	if not _open:
 		return
+	UiPause.pop()
 
 	_open = false
 	_panel.visible = false
@@ -117,6 +162,12 @@ func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 func _craft(recipe: RecipeData) -> void:
 	var inventory := _inventory()
 	if inventory == null or recipe == null:
+		return
+	if not BossRewards.can_use_recipe(recipe):
+		_status.text = "You do not yet know how to make that."
+		return
+	if not recipe.required_fact.is_empty() and not WorldState.get_fact(recipe.required_fact):
+		_status.text = "You do not yet know how to make that."
 		return
 
 	# Check the whole recipe before removing anything, so a failed craft never
@@ -154,16 +205,35 @@ func _craft(recipe: RecipeData) -> void:
 
 
 func _refresh() -> void:
+	# Detach before freeing: `queue_free()` alone leaves the old rows in the list
+	# until the frame ends, so a refresh straight after adding ingredients would
+	# still show the stale disabled button first. Removing the child is immediate
+	# and the delete stays deferred, so a button can rebuild the list from inside
+	# its own `pressed` signal without being freed mid-signal.
 	for child in _list.get_children():
+		_list.remove_child(child)
+		child.queue_free()
+	for child in _tabs.get_children():
+		_tabs.remove_child(child)
 		child.queue_free()
 
+	# Build every row once. Rows are then hidden or shown by the active shelf, so
+	# switching tabs is instant and `_list` keeps one owner for the whole list.
+	var counts: Dictionary = {}
 	for id in recipe_ids:
 		var recipe := RecipeDatabase.get_recipe(id)
 		if recipe == null:
 			continue
+		# A boss-granted recipe stays invisible until its ability is unlocked.
+		if not BossRewards.can_use_recipe(recipe):
+			continue
+		if not recipe.required_fact.is_empty() and not WorldState.get_fact(recipe.required_fact):
+			continue
 
+		var shelf := _category_of(recipe)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
+		row.set_meta(&"shelf", shelf)
 		_list.add_child(row)
 
 		var label := Label.new()
@@ -174,8 +244,65 @@ func _refresh() -> void:
 
 		var button := Button.new()
 		button.text = "Craft"
+		button.disabled = not _has_ingredients(recipe)
 		button.pressed.connect(_craft.bind(recipe))
 		row.add_child(button)
+
+		counts[shelf] = int(counts.get(shelf, 0)) + 1
+
+	# A shelf with nothing on it gets no tab: an Armour heading over an empty box
+	# is worse than no Armour tab at all.
+	var available: Array[StringName] = []
+	for entry in CATEGORIES:
+		var shelf_id: StringName = entry["id"]
+		if int(counts.get(shelf_id, 0)) > 0:
+			available.append(shelf_id)
+	if available.is_empty():
+		_active_category = &""
+		return
+	if not available.has(_active_category):
+		var remembered := StringName(_last_category_by_station_kind.get(station_kind, &""))
+		_active_category = remembered if available.has(remembered) else available[0]
+	_last_category_by_station_kind[station_kind] = _active_category
+
+	for entry in CATEGORIES:
+		var shelf_id: StringName = entry["id"]
+		var made := int(counts.get(shelf_id, 0))
+		if made <= 0:
+			continue
+		var tab := Button.new()
+		tab.text = "%s (%d)" % [entry["label"], made]
+		tab.focus_mode = Control.FOCUS_NONE
+		tab.set_meta(&"shelf", shelf_id)
+		tab.pressed.connect(_select_category.bind(shelf_id))
+		_tabs.add_child(tab)
+
+	_apply_shelf()
+
+
+## Show only the rows on the active shelf, and mark its tab as the one you are
+## on (the same disabled-tab idiom the market machine uses).
+func _apply_shelf() -> void:
+	for row in _list.get_children():
+		if row is HBoxContainer:
+			var shelf: StringName = row.get_meta(&"shelf", &"")
+			(row as HBoxContainer).visible = shelf == _active_category
+	for tab in _tabs.get_children():
+		var button := tab as Button
+		if button == null:
+			continue
+		var shelf: StringName = button.get_meta(&"shelf", &"")
+		button.disabled = shelf == _active_category
+
+
+## Change shelf without rebuilding the list: the rows are already built, so a tab
+## press only hides and shows them.
+func _select_category(shelf: StringName) -> void:
+	if shelf == _active_category:
+		return
+	_active_category = shelf
+	_last_category_by_station_kind[station_kind] = shelf
+	_apply_shelf()
 
 
 # --- helpers ---------------------------------------------------------------
@@ -187,9 +314,49 @@ func _inventory() -> InventoryComponent:
 	return _player.call("get_inventory_component") as InventoryComponent
 
 
+func _has_ingredients(recipe: RecipeData) -> bool:
+	var inventory := _inventory()
+	if inventory == null or recipe == null:
+		return false
+	for i in recipe.ingredient_ids.size():
+		var need: int = recipe.ingredient_amounts[i]
+		var tag := recipe.tag_for(i)
+		if tag.is_empty():
+			if inventory.get_amount(recipe.ingredient_ids[i]) < need:
+				return false
+		elif inventory.get_amount_with_tag(tag) < need:
+			return false
+	return true
+
+
 func _item_name(id: StringName) -> String:
 	var data := ItemDatabase.get_item(id)
 	return String(id) if data == null else data.display_name
+
+
+## Which shelf a recipe belongs on, read from the item it makes rather than from
+## a hand-written table: weapons are split by slot so bows do not sit beside
+## swords, armour and tools get their own shelves, and everything you eat or
+## drink is Provisions. Anything unclassified files as Wares, so a new item is
+## never lost from the panel.
+func _category_of(recipe: RecipeData) -> StringName:
+	if recipe == null:
+		return &"wares"
+	var item := ItemDatabase.get_item(recipe.output_id)
+	if item == null:
+		return &"wares"
+	match item.kind:
+		ItemData.Kind.WEAPON:
+			if item.equip_slot == ItemData.EquipSlot.RANGED:
+				return &"ranged"
+			return &"weapons"
+		ItemData.Kind.ARMOR:
+			return &"armour"
+		ItemData.Kind.TOOL:
+			return &"tools"
+		ItemData.Kind.CONSUMABLE:
+			return &"provisions"
+	return &"wares"
 
 
 # --- look ------------------------------------------------------------------
@@ -547,7 +714,7 @@ func _build_ui() -> void:
 	_layer.add_child(centre)
 
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(480, 260)
+	_panel.custom_minimum_size = Vector2(720, 470)
 	centre.add_child(_panel)
 
 	var margin := MarginContainer.new()
@@ -572,9 +739,27 @@ func _build_ui() -> void:
 
 	layout.add_child(HSeparator.new())
 
+	# Shelf tabs. The bench carries more than two dozen recipes, so the one long
+	# list became six shelves, each naming how many things are on it.
+	_tabs = HBoxContainer.new()
+	_tabs.name = "ShelfTabs"
+	_tabs.add_theme_constant_override("separation", 6)
+	layout.add_child(_tabs)
+
+	# The rows live in one VBox inside a scroll box. `_list` still holds every
+	# row (hidden or shown per shelf), so the panel never grows past the screen
+	# and a test can still read any row it wants.
+	var scroll := ScrollContainer.new()
+	scroll.name = "RecipeScroll"
+	scroll.custom_minimum_size = Vector2(0, 250)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 6)
-	layout.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 
 	layout.add_child(HSeparator.new())
 

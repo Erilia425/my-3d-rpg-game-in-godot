@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.crownwax_plate"
+display_name = "Crownwax Plate"
+output_id = &"item.crownwax_plate"
+output_amount = 1
+ingredient_ids = Array[StringName]([&"item.crownwax_heart", &"item.hearth_silk", &"item.iron_ore"])
+ingredient_amounts = Array[int]([1, 2, 2])
+required_fact = &"fact.thatch_bee_craft"

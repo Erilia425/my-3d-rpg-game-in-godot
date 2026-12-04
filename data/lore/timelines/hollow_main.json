@@ -1,0 +1,40 @@
+{
+  "id": "timeline.hollow_main",
+  "world_id": "hollow",
+  "title": "The Hollow, two ways",
+  "note": "Two accounts of the same events, side by side. Neither is corrected against the other. A line appears here only once you have found its record.",
+  "events": [
+    {
+      "id": "event.first_child",
+      "order": 1,
+      "outside": "The First Child exists and cannot be classified: not alive, not dead, not finished, not lost, not named.",
+      "village": "One unfinished child has returned. The account was opened before the first house and has never been closed.",
+      "source": "lore.first_child.ledger_fragment",
+      "contradiction": false
+    },
+    {
+      "id": "event.correction",
+      "order": 2,
+      "outside": "The Bone Accountants attempt the First Correction: a system to force a classification, an ending, a name, a place in the book.",
+      "village": "One account says the Correction worked for about three minutes and then failed. Another says there was never one child to correct.",
+      "source": "lore.first_child.first_correction",
+      "contradiction": true
+    },
+    {
+      "id": "event.margins",
+      "order": 3,
+      "outside": "The Correction fails. Reality does not break; it develops the Margins, places where the old attempt still shows through.",
+      "village": "The forest keeps trying to grow missing names back the way they were at the old settlement.",
+      "source": "lore.first_child.margins",
+      "contradiction": false
+    },
+    {
+      "id": "event.protocol",
+      "order": 4,
+      "outside": "The child survived. Correction failed. The Delay Protocol begins.",
+      "village": "THE CHILD SURVIVED. CORRECTION FAILED. BEGIN DELAY PROTOCOL. DESIGNATION ASSIGNED: FERN.",
+      "source": "lore.first_child.delay_protocol",
+      "contradiction": false
+    }
+  ]
+}

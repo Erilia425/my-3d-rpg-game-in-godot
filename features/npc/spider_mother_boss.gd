@@ -26,6 +26,7 @@ enum State {
 	BEATEN,
 	SLAIN,
 	SPARED,
+	RELEASED,
 }
 
 const SPIDER_SCENE := preload("res://features/combat/ghost_spider.tscn")
@@ -75,10 +76,9 @@ const MAX_TRAPS := 4
 ## Fraction of normal speed the player walks while webbed.
 @export var silk_slow: float = 0.5
 @export var silk_slow_seconds: float = 5.0
-
-@export_group("Rewards")
-@export var reward_xp: int = 120
-@export var reward_coins: int = 60
+@export var hearing_walk_range: float = 11.0
+@export var hearing_run_range: float = 24.0
+@export var hearing_crouch_range: float = 3.2
 
 var _mother: CharacterBody3D
 var _health: HealthComponent
@@ -86,12 +86,15 @@ var _sac: StaticBody3D
 var _cave: WildCaves
 var _player: PlayerController
 var _arena: Dictionary = {}
+var _heard_position := Vector3.ZERO
+var _has_heard_position := false
 
 var _state: State = State.DORMANT
 var _action: StringName = &"idle"
 var _action_time := 0.0
 var _cooldown := 0.0
 var _silk_wait := 0.0
+var _silk_target := Vector3.ZERO
 var _summon_wait := 0.0
 var _eat_wait := 0.0
 var _exposed_time := 0.0
@@ -100,6 +103,7 @@ var _dazzle := 0.0
 var _dazzle_line_wait := 0.0
 var _quiet_wait := 0.0
 var _taught_sac := false
+var _taught_hearing := false
 var _rng := RandomNumberGenerator.new()
 
 var _think := 0.0
@@ -125,7 +129,9 @@ func _begin() -> void:
 	_health = _ensure_health()
 	_health.health_changed.connect(_on_health_changed)
 	_health.died.connect(_on_died)
-	_sac = _mother.get_node_or_null("WeakPoint") as StaticBody3D
+	_sac = _mother.call(&"get_weak_point") as StaticBody3D
+	if _sac == null:
+		_sac = _mother.find_child("WeakPoint", true, false) as StaticBody3D
 	if _mother.has_signal(&"memory_sac_struck"):
 		_mother.connect(&"memory_sac_struck", _on_sac_struck)
 	if _cave != null:
@@ -157,6 +163,8 @@ func get_state_name() -> StringName:
 			return &"SLAIN"
 		State.SPARED:
 			return &"SPARED"
+		State.RELEASED:
+			return &"RELEASED"
 	return &"UNKNOWN"
 
 
@@ -181,7 +189,7 @@ func is_beaten() -> bool:
 
 
 func is_finished() -> bool:
-	return _state == State.SLAIN or _state == State.SPARED
+	return _state == State.SLAIN or _state == State.SPARED or _state == State.RELEASED
 
 
 func get_health() -> float:
@@ -220,6 +228,12 @@ func _physics_process(delta: float) -> void:
 			_think -= delta
 			if _think <= 0.0:
 				_think = 0.3
+				# A finished hunt can arrive from a save a moment after this node
+				# woke up (the save is applied after the scene loads), so the
+				# dormant tick re-checks instead of trusting the first frame.
+				if CaveHunt.is_finished():
+					_become_absent()
+					return
 				_maybe_awaken()
 		State.PHASE1, State.PHASE2, State.PHASE3:
 			if Game.state != Game.State.PLAYING:
@@ -310,12 +324,17 @@ func _engage() -> void:
 		return
 
 	_state = State.PHASE1
+	var player := _current_player()
+	if player != null:
+		_heard_position = player.global_position
+		_has_heard_position = true
 	_action = &"idle"
 	_cooldown = 1.2
 	_silk_wait = 3.0
 	_summon_wait = summon_interval
 	_mother.set_physics_process(false)
 	_mother.visible = true
+	_mother.call(&"set_body_hostile", true)
 	_health.set_health(max_health)
 
 	Events.boss_engaged.emit("The Spider Mother", max_health)
@@ -335,8 +354,10 @@ func _fight(delta: float) -> void:
 
 	var offset := player.global_position - _mother.global_position
 	var distance := offset.length()
-
-	_face(offset, delta)
+	_update_hearing(player)
+	var heard_offset := _heard_position - _mother.global_position
+	var heard_distance := heard_offset.length()
+	_face(heard_offset if _has_heard_position else offset, delta)
 	_tick_clocks(delta, player)
 
 	if _action != &"idle":
@@ -344,12 +365,39 @@ func _fight(delta: float) -> void:
 		if _action_time <= 0.0:
 			_resolve_action(distance, player)
 	else:
-		if _cooldown <= 0.0 and distance <= swipe_range:
+		var can_strike := _can_hear_player(player) or distance <= 2.4
+		if _cooldown <= 0.0 and distance <= swipe_range and can_strike:
 			_start_swipe()
 		elif _silk_wait <= 0.0:
 			_start_silk()
 
-	_drive(delta, offset, distance)
+	_drive(delta, heard_offset, heard_distance)
+
+
+## The web carries footsteps farther than sight. Running gives away a much
+## wider area; crouching reduces it to close-range floor vibration.
+func _update_hearing(player: PlayerController) -> void:
+	if not _has_heard_position:
+		_heard_position = player.global_position
+		_has_heard_position = true
+	if _can_hear_player(player):
+		_heard_position = player.global_position
+		_has_heard_position = true
+		if player.is_running() and not _taught_hearing:
+			_taught_hearing = true
+			_say("Your running carries through every strand. She turns toward the sound.")
+
+
+func _can_hear_player(player: PlayerController) -> bool:
+	var movement := Vector2(player.velocity.x, player.velocity.z).length()
+	if movement < 0.25:
+		return false
+	var radius := hearing_walk_range
+	if player.is_crouching():
+		radius = hearing_crouch_range
+	elif player.is_running():
+		radius = hearing_run_range
+	return _mother.global_position.distance_to(player.global_position) <= radius
 
 
 func _tick_clocks(delta: float, player: PlayerController) -> void:
@@ -382,7 +430,16 @@ func _tick_clocks(delta: float, player: PlayerController) -> void:
 func _check_flashlight(player: PlayerController) -> void:
 	if not player.is_flashlight_on():
 		return
-	if _mother.global_position.distance_to(player.global_position) > 9.0:
+	var light := player.find_child("Flashlight", true, false) as SpotLight3D
+	if light == null:
+		return
+	var target := _mother.global_position + Vector3.UP * 1.2
+	var to_mother := target - light.global_position
+	if to_mother.length() > 9.0 or to_mother.length_squared() < 0.001:
+		return
+	var beam_forward := -light.global_basis.z.normalized()
+	var beam_cosine := cos(deg_to_rad(light.spot_angle * 0.55))
+	if beam_forward.dot(to_mother.normalized()) < beam_cosine:
 		return
 
 	_dazzle = 0.4
@@ -406,9 +463,14 @@ func _start_silk() -> void:
 	_action = &"silk"
 	_action_time = 1.5
 	_silk_wait = silk_cooldown
+	var player := _current_player()
+	if player != null and _can_hear_player(player):
+		_silk_target = player.global_position
+	else:
+		_silk_target = _heard_position
 	# The heavy attack stretches her body, which is the longest window there is.
 	_open_sac(2.6)
-	_say("Lirael: Hold still. This will only take a moment.")
+	_say("Silk snaps toward the last place she heard you. Move.")
 
 
 func _resolve_action(distance: float, player: PlayerController) -> void:
@@ -439,13 +501,31 @@ func _land_swipe(distance: float, player: PlayerController) -> void:
 
 
 func _land_silk(player: PlayerController) -> void:
-	player.set_environment_speed(silk_slow)
-	_place_trap()
-	_say("The silk pulls tight around your boots.")
-	await get_tree().create_timer(silk_slow_seconds, false).timeout
-
-	if not is_instance_valid(self) or not is_instance_valid(player):
+	var player_flat := Vector2(player.global_position.x, player.global_position.z)
+	var target_flat := Vector2(_silk_target.x, _silk_target.z)
+	var caught := player_flat.distance_to(target_flat) <= 1.8
+	_place_trap(_silk_target)
+	if not caught:
+		_say("The strand strikes empty ground. The web still clings there.")
 		return
+	player.set_environment_speed(silk_slow)
+	_say("The silk closes around your boots. Keep moving to struggle free.")
+	# Being caught is the practice for Faster Escape; the skill itself makes
+	# the same struggling input count for more.
+	Progression.record_practice(Progression.PRACTICE_ESCAPE)
+	var struggle_time := 0.0
+	while struggle_time < silk_slow_seconds:
+		if not is_instance_valid(self) or not is_instance_valid(player):
+			return
+		var input_vector := Input.get_vector(
+			&"move_left", &"move_right", &"move_forward", &"move_back"
+		)
+		var effort := 3.0 if input_vector.length_squared() > 0.1 else 1.0
+		effort *= 1.0 + 0.5 * float(
+			Progression.get_skill_level(Progression.SKILL_FASTER_ESCAPE)
+		)
+		struggle_time += get_physics_process_delta_time() * effort
+		await get_tree().physics_frame
 	if not _standing_in_silk():
 		player.set_environment_speed(1.0)
 
@@ -648,6 +728,38 @@ func spare() -> void:
 	_finish(CaveHunt.OUTCOME_SPARED)
 
 
+## The third ending. It is offered only to a player who has finished the Blind
+## Seamstress's lessons, because only then does the player know what her
+## children actually are: not spiders, but pieces of one long memory.
+func can_release_memories() -> bool:
+	return _state == State.BEATEN and DiscoveryLog.has(DiscoveryLog.WHAT_SHE_KNOWS)
+
+
+func release_memories() -> void:
+	if not can_release_memories():
+		return
+	_finish(CaveHunt.OUTCOME_RELEASED)
+
+
+## Right-click while she kneels. `block` is in the Input Map and nothing in the
+## game uses it yet, so the quiet ending gets its own deliberate gesture
+## without inventing a keybind. E still spares her.
+func _unhandled_input(event: InputEvent) -> void:
+	if _state != State.BEATEN or not can_release_memories():
+		return
+	if not event.is_action_pressed(&"block"):
+		return
+
+	var player := _current_player()
+	if player == null:
+		return
+	if _mother.global_position.distance_to(player.global_position) > 5.0:
+		return
+
+	release_memories()
+	get_viewport().set_input_as_handled()
+
+
 # --- allies ----------------------------------------------------------------
 
 
@@ -709,7 +821,7 @@ func _try_eat() -> void:
 		return
 
 
-func _place_trap() -> void:
+func _place_trap(at: Vector3) -> void:
 	if _traps.size() >= MAX_TRAPS:
 		return
 
@@ -739,10 +851,7 @@ func _place_trap() -> void:
 	trap.add_child(disc)
 
 	host.add_child(trap)
-	trap.global_position = (
-		_mother.global_position
-		+ Vector3(_rng.randf_range(-3.5, 3.5), 0.06, _rng.randf_range(-3.5, 3.5))
-	)
+	trap.global_position = at + Vector3.UP * 0.06
 	_traps.append(trap)
 
 
@@ -758,7 +867,13 @@ func _finish(outcome: StringName) -> void:
 		return
 
 	var first_time := CaveHunt.set_outcome(outcome)
-	_state = State.SLAIN if outcome == CaveHunt.OUTCOME_SLAIN else State.SPARED
+	match outcome:
+		CaveHunt.OUTCOME_SLAIN:
+			_state = State.SLAIN
+		CaveHunt.OUTCOME_RELEASED:
+			_state = State.RELEASED
+		_:
+			_state = State.SPARED
 	_action = &"idle"
 	_exposed_time = 0.0
 
@@ -767,6 +882,7 @@ func _finish(outcome: StringName) -> void:
 		_sac.collision_layer = 0
 	_stop()
 	_mother.set_physics_process(false)
+	_mother.call(&"set_body_hostile", false)
 
 	Events.boss_disengaged.emit()
 	_release_traps()
@@ -781,6 +897,12 @@ func _finish(outcome: StringName) -> void:
 		_collapse()
 		return
 
+	if outcome == CaveHunt.OUTCOME_RELEASED:
+		if first_time:
+			_award(outcome)
+		_release_memories_ending()
+		return
+
 	if first_time:
 		_award(outcome)
 		_say(
@@ -792,17 +914,26 @@ func _finish(outcome: StringName) -> void:
 
 ## Already ended in an earlier visit: there is nothing here but silk.
 func _become_absent() -> void:
-	_state = State.SLAIN if CaveHunt.get_outcome() == CaveHunt.OUTCOME_SLAIN else State.SPARED
+	match CaveHunt.get_outcome():
+		CaveHunt.OUTCOME_SLAIN:
+			_state = State.SLAIN
+		CaveHunt.OUTCOME_RELEASED:
+			_state = State.RELEASED
+		_:
+			_state = State.SPARED
 	_mother.visible = false
 	_mother.set_physics_process(false)
 	_mother.collision_layer = 0
 	if _sac != null:
 		_sac.collision_layer = 0
 
-	if _state == State.SLAIN:
-		_say("Only torn silk remains where she stood.")
-	else:
-		_say("The lair is empty. She kept her word and went deeper.")
+	match _state:
+		State.SLAIN:
+			_say("Only torn silk remains where she stood.")
+		State.RELEASED:
+			_say("The lair is quiet. Something that was many things has gone from it.")
+		_:
+			_say("The lair is empty. She kept her word and went deeper.")
 
 
 func _collapse() -> void:
@@ -822,30 +953,32 @@ func _sink() -> void:
 	)
 
 
+## The quiet ending: she is neither killed nor sent away. The memories she was
+## holding are let go one at a time, and she is left kneeling in the empty web.
+func _release_memories_ending() -> void:
+	_mother.call(&"set_weak_point_open", true)
+	if is_instance_valid(_silhouette):
+		_silhouette.visible = false
+
+	var tween := create_tween()
+	tween.tween_property(_mother, "global_position:y", _mother.global_position.y - 0.35, 3.0)
+	tween.parallel().tween_property(_mother, "scale", Vector3(1.0, 0.82, 1.0), 3.0)
+
+	Events.dialogue_requested.emit(
+		"Lirael Marrow", "The Spider Mother",
+		PackedStringArray([
+			"Lirael: You are not cutting. You are letting them go.",
+			"The amber place opens. The small lights lift out of it one by one: not spiders, never spiders. Pieces of one long life, walking.",
+			"Lirael: I did not want to be the only place they could live.",
+			"The web comes apart without a sound. She stays, kneeling, and does not ask you to leave.",
+		])
+	)
+
+
 func _award(outcome: StringName) -> void:
-	Progression.add_xp(reward_xp)
-	Progression.add_coins(reward_coins)
-	_say("%d coins received" % reward_coins)
-
-	if outcome == CaveHunt.OUTCOME_SLAIN:
-		_give(&"item.hearth_silk_thread", 2)
-		_give(&"item.memory_honey", 1)
-	else:
-		_give(&"item.mirror_thread", 1)
-
-
-func _give(id: StringName, amount: int) -> void:
-	var player := _current_player()
-	if player == null:
-		return
-	var inventory := player.get_inventory_component()
-	if inventory == null:
-		return
-	var data := ItemDatabase.get_item(id)
-	if data == null:
-		return
-	if inventory.add_item(data, amount) > 0:
-		_say("%s acquired" % data.display_name)
+	# Rewards are data (`data/boss_rewards/`), not code: the ending is recorded
+	# once, and `BossRewards` pays whatever that ending's definition names.
+	BossRewards.complete(&"spider_mother", outcome, _current_player())
 
 
 func _release_traps() -> void:

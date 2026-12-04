@@ -1,0 +1,24 @@
+{
+  "id": "timeline.redmere_burial",
+  "world_id": "redmere",
+  "title": "Redmere — bone and boundary",
+  "note": "A separate eastern tradition. It is not folded into the Hollow's chronology.",
+  "events": [
+    {
+      "id": "event.redmere.peacekeepers",
+      "order": 2,
+      "outside": "Peacekeepers are promises given weight; they are not permission to punish.",
+      "village": "A boundary is a place to meet before it becomes a wall. Bone grows in Marrow Wood and the dead hold the edge.",
+      "source": "lore.redmere.peacekeepers",
+      "contradiction": false
+    },
+    {
+      "id": "event.redmere.burial",
+      "order": 1,
+      "outside": "Redmere's burial customs treat bone as something that continues to grow and remember.",
+      "village": "A trader says the Marrow Wood is not a place to take shortcuts. The Peacekeepers call a boundary a place to meet before it is a wall.",
+      "source": "lore.redmere.burial",
+      "contradiction": false
+    }
+  ]
+}

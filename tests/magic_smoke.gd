@@ -451,7 +451,7 @@ func _check_teacher() -> void:
 	await get_tree().process_frame
 
 	_check(teacher.get_lesson_index() == 0, "the teacher starts with no lessons given")
-	_check(MagicTeacher.LESSON_COUNT == 5, "the curriculum has five lessons")
+	_check(MagicTeacher.LESSON_COUNT == 7, "the curriculum has seven lessons")
 	_check(
 		MagicTeacher.LESSON_COUNT
 		== MagicLessons.get_lesson_count(&"seamstress"),
@@ -462,7 +462,7 @@ func _check_teacher() -> void:
 	var marker := teacher.get_node_or_null("LessonMarker") as Label3D
 	_check(marker != null, "a teacher builds a lesson marker")
 	_check(
-		marker != null and marker.visible and marker.text.contains("5"),
+		marker != null and marker.visible and marker.text.contains("7"),
 		"a teacher with lessons left shows how many"
 	)
 
@@ -475,7 +475,7 @@ func _check_teacher() -> void:
 	_check(teacher.get_lesson_index() == 1, "the first conversation teaches one lesson")
 	_check(inventory.get_amount(HONEY) == 2, "the first lesson hands over two doses")
 	_check(
-		marker != null and marker.text.contains("4"),
+		marker != null and marker.text.contains("6"),
 		"the lesson marker counts down"
 	)
 	_check(
@@ -519,15 +519,8 @@ func _check_teacher() -> void:
 
 	# --- lesson five: what she knows of Fern -----------------------------
 	teacher.interact(_player)
-	_check(teacher.has_taught_all(), "the fifth conversation completes the curriculum")
-	_check(
-		marker != null and not marker.visible,
-		"a finished teacher puts the marker away"
-	)
-	_check(
-		DiscoveryLog.has(&"discovery.what_she_knows"),
-		"the last lesson files what she knows"
-	)
+	_check(teacher.get_lesson_index() == 5, "the fifth conversation teaches the Fern lesson")
+	_check(not teacher.has_taught_all(), "the advanced lessons are still to come")
 	_check(
 		String(MagicTeacher.LESSONS[4]["lines"][2]).contains("Thistlewind"),
 		"the last lesson keeps all of Fern's names canon"
@@ -535,6 +528,24 @@ func _check_teacher() -> void:
 	_check(
 		String(MagicTeacher.LESSONS[4]["lines"][4]).contains("First Child"),
 		"the last lesson leaves the First Child open"
+	)
+	if _dialogue != null and _dialogue.visible:
+		_dialogue.call("close")
+
+	# --- advanced lessons: a held moment, and why the names stay filed ---
+	teacher.interact(_player)
+	_check(teacher.get_lesson_index() == 6, "the sixth conversation teaches a held moment")
+	if _dialogue != null and _dialogue.visible:
+		_dialogue.call("close")
+	teacher.interact(_player)
+	_check(teacher.has_taught_all(), "the seventh conversation completes the curriculum")
+	_check(
+		DiscoveryLog.has(&"discovery.what_she_knows"),
+		"finishing the curriculum files what she knows"
+	)
+	_check(
+		marker != null and not marker.visible,
+		"a finished teacher puts the marker away"
 	)
 	if _dialogue != null and _dialogue.visible:
 		_dialogue.call("close")
@@ -578,7 +589,7 @@ func _check_teacher() -> void:
 	QuestLog.reset()
 	_check(teacher.get_lesson_index() == 0, "reset clears the lessons")
 	QuestLog.load_data(blob)
-	_check(teacher.get_lesson_index() == 5, "the curriculum survives a save round-trip")
+	_check(teacher.get_lesson_index() == 7, "the curriculum survives a save round-trip")
 
 	teacher.queue_free()
 	strict.queue_free()
@@ -594,7 +605,15 @@ func _check_other_teachers() -> void:
 	var inventory := _player.get_inventory_component()
 
 	_check(MagicLessons.TEACHERS.size() == 4, "four named teachers hold curricula")
-	_check(MagicLessons.get_total() == 14, "the curricula hold fourteen lessons")
+	_check(MagicLessons.get_total() == 22, "the curricula hold twenty-two lessons")
+	_check(
+		MagicLessons.get_lesson_title(&"thatch", 3) == "Smoke is a promise",
+		"Thatch's advanced lessons teach the smoker"
+	)
+	_check(
+		MagicLessons.get_lesson(&"seamstress", 6).has("relieve"),
+		"the Seamstress's advanced lesson quiets the Ledger"
+	)
 	_check(
 		MagicLessons.get_taught_total() == 0,
 		"a fresh log has no lessons learned"
@@ -623,7 +642,7 @@ func _check_other_teachers() -> void:
 	thatch.set_physics_process(false)
 	await get_tree().process_frame
 
-	_check(thatch.get_lesson_count() == 3, "Thatch teaches three lessons")
+	_check(thatch.get_lesson_count() == 5, "Thatch teaches five lessons")
 	stats.set_memory(0.0)
 	thatch.interact(_player)
 	_check(thatch.get_lesson_index() == 1, "Thatch teaches one lesson per conversation")

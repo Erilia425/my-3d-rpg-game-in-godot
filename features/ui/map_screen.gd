@@ -26,6 +26,8 @@ var _player: PlayerController
 var _cards: Dictionary = {}
 ## Village name -> its "Travel here" button.
 var _travel_buttons: Dictionary = {}
+var _travel_panel: PanelContainer
+var _travel_list: VBoxContainer
 
 
 func _ready() -> void:
@@ -64,16 +66,23 @@ func open() -> void:
 
 	_player = get_tree().get_first_node_in_group("player") as PlayerController
 	_put_inventory_away()
+	UiPause.push(self)
 	visible = true
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_record_visit()
+	_record_current_location()
+	_record_world_locations()
 	_build_cards()
+	_build_location_list()
 	_refresh_marker()
 
 
 func close() -> void:
+	if not visible:
+		return
+	UiPause.pop()
 	visible = false
 	if is_instance_valid(_player):
 		_player.set_ui_blocked(false)
@@ -130,6 +139,181 @@ func _build_cards() -> void:
 			_add_card(definition)
 	_layout_cards()
 	_refresh_travel()
+
+
+## A notebook panel lists places the player has actually found. The town's
+## smaller villages stay on their storybook cards; local landmarks, interiors,
+## and caves are listed here as they are discovered.
+func _build_location_list() -> void:
+	if _travel_panel == null:
+		_travel_panel = PanelContainer.new()
+		_travel_panel.name = "KnownPlaces"
+		_travel_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		_travel_panel.anchor_left = 1.0
+		_travel_panel.anchor_right = 1.0
+		_travel_panel.anchor_bottom = 1.0
+		_travel_panel.offset_left = -354.0
+		_travel_panel.offset_right = -18.0
+		_travel_panel.offset_top = 18.0
+		_travel_panel.offset_bottom = -78.0
+		_travel_panel.add_theme_stylebox_override("panel", _places_panel_style())
+		add_child(_travel_panel)
+
+		var stack := VBoxContainer.new()
+		stack.add_theme_constant_override("separation", 6)
+		_travel_panel.add_child(stack)
+
+		var title := Label.new()
+		title.text = "Map Destinations"
+		title.add_theme_font_size_override("font_size", 20)
+		title.add_theme_color_override("font_color", Color(0.96, 0.87, 0.66))
+		stack.add_child(title)
+
+		var note := Label.new()
+		note.text = "Find each place to unlock its travel marker."
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_font_size_override("font_size", 12)
+		note.add_theme_color_override("font_color", Color(0.72, 0.66, 0.55))
+		stack.add_child(note)
+
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		stack.add_child(scroll)
+
+		_travel_list = VBoxContainer.new()
+		_travel_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_travel_list.add_theme_constant_override("separation", 4)
+		scroll.add_child(_travel_list)
+
+	for child in _travel_list.get_children():
+		_travel_list.remove_child(child)
+		child.queue_free()
+
+	var added := 0
+	for definition in ExplorationLog.AREAS:
+		var id: StringName = definition["id"]
+		# These two towns already have larger cards on the map edge.
+		if id == &"place.ashfall" or id == &"place.thornridge":
+			continue
+		_add_location_button({
+			"kind": "area",
+			"id": id,
+			"title": String(definition["title"]),
+			"scene_path": TOWN_SCENE,
+			"centre": definition["centre"],
+			"unlocked": ExplorationLog.has(id),
+		})
+		added += 1
+
+	for destination in ExplorationLog.get_travel_destinations():
+		_add_location_button({
+			"kind": "scene",
+			"id": destination["id"],
+			"title": destination["title"],
+			"scene_path": destination["scene_path"],
+		})
+		added += 1
+
+	_add_world_location_groups()
+	added += 1
+
+	if added == 0:
+		var empty := Label.new()
+		empty.text = "Walk to a landmark or enter a place to add it here."
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.add_theme_color_override("font_color", Color(0.72, 0.66, 0.55))
+		_travel_list.add_child(empty)
+
+
+## All planned locations, grouped so the player is not given a single long
+## list. Undiscovered markers are question marks with no total revealed.
+func _add_world_location_groups() -> void:
+	for category in [
+		WorldLocations.Category.SETTLEMENT,
+		WorldLocations.Category.WILDERNESS,
+		WorldLocations.Category.LANDMARK,
+		WorldLocations.Category.CROSSING,
+		WorldLocations.Category.SPECIAL,
+		WorldLocations.Category.VILLAGE,
+	]:
+		var heading := Label.new()
+		heading.text = String(WorldLocations.CATEGORY_TITLES[category])
+		heading.add_theme_font_size_override("font_size", 13)
+		heading.add_theme_color_override("font_color", Color(0.86, 0.78, 0.6))
+		_travel_list.add_child(heading)
+
+		for entry in WorldLocations.get_by_category(category):
+			var id: StringName = entry["id"]
+			var known := WorldLocations.is_discovered(id)
+			var button := Button.new()
+			button.custom_minimum_size.y = 34.0
+			button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.add_theme_font_size_override("font_size", 13)
+			button.text = String(entry["title"]) if known else "???"
+			var scene_path := WorldLocations.travel_scene(id)
+			# Towns already have their own large cards; do not make a second
+			# travel button that would land at the wrong point in town.
+			if known and not scene_path.is_empty() and scene_path != TOWN_SCENE:
+				button.pressed.connect(_travel_to_location.bind({
+					"kind": "area",
+					"id": id,
+					"title": String(entry["title"]),
+					"scene_path": scene_path,
+					"centre": Vector2.ZERO,
+					"unlocked": true,
+				}))
+			else:
+				button.disabled = true
+				if known:
+					if scene_path == TOWN_SCENE:
+						button.text += "  ·  use village card"
+					else:
+						button.text += "  ·  story place"
+			_travel_list.add_child(button)
+
+
+func _add_location_button(destination: Dictionary) -> void:
+	var button := Button.new()
+	button.custom_minimum_size.y = 38.0
+	button.text = String(destination["title"])
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_font_size_override("font_size", 14)
+	button.pressed.connect(_travel_to_location.bind(destination))
+	var current_scene := get_tree().current_scene
+	if destination["kind"] == "area" and not bool(destination["unlocked"]):
+		button.text += "  ·  Find it first"
+		button.disabled = true
+	elif destination["kind"] == "scene" and current_scene != null \
+			and current_scene.scene_file_path == String(destination["scene_path"]):
+		button.text += "  ·  You are here"
+		button.disabled = true
+	elif destination["kind"] == "area" and current_scene != null \
+			and current_scene.scene_file_path == TOWN_SCENE and is_instance_valid(_player):
+		var centre: Vector2 = destination["centre"]
+		var radius := 0.0
+		for definition in ExplorationLog.AREAS:
+			if definition["id"] == destination["id"]:
+				radius = float(definition["radius"])
+				break
+		var here := Vector2(_player.global_position.x, _player.global_position.z)
+		if here.distance_to(centre) <= radius:
+			button.text += "  ·  You are here"
+			button.disabled = true
+	_travel_list.add_child(button)
+
+
+func _places_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.09, 0.07, 0.96)
+	style.border_color = Color(0.5, 0.4, 0.26, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 12.0
+	style.content_margin_right = 12.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	return style
 
 
 func _add_card(definition: Dictionary) -> void:
@@ -221,8 +405,8 @@ func _card_style(definition: Dictionary) -> StyleBoxFlat:
 	return made
 
 
-## Lights the card of the village the player is standing in, darkens the others,
-## and writes the name into the footer.
+## Lights the card of the village the player is standing in and writes the
+## name into the footer.
 func _highlight_nearest_village(here: Vector3) -> void:
 	var nearest := ""
 	var best := VILLAGE_REACH
@@ -237,7 +421,15 @@ func _highlight_nearest_village(here: Vector3) -> void:
 		var card := _cards[key] as Control
 		if card != null:
 			card.modulate = Color(1, 1, 1, 1) if key == nearest else Color(1, 1, 1, 0.72)
-	_set_location(nearest)
+	var area_name := ""
+	var area_distance := INF
+	for area in ExplorationLog.AREAS:
+		var centre: Vector2 = area["centre"]
+		var distance := Vector2(here.x, here.z).distance_to(centre)
+		if distance <= float(area["radius"]) and distance < area_distance:
+			area_distance = distance
+			area_name = String(area["title"])
+	_set_location(nearest if not nearest.is_empty() else area_name)
 
 
 func _set_location(village: String) -> void:
@@ -264,15 +456,66 @@ func _record_visit() -> void:
 			)
 
 
+## Reaching a village, landmark or interior also discovers its world marker.
+## Planned locations with no scene are discovered only by lore notes.
+func _record_world_locations() -> void:
+	var scene := get_tree().current_scene
+	if scene == null or not is_instance_valid(_player):
+		return
+	if scene.scene_file_path == TOWN_SCENE:
+		var here := Vector2(_player.global_position.x, _player.global_position.z)
+		for definition in TownRealm.VILLAGES:
+			if here.distance_to(Vector2(definition["centre"])) > VILLAGE_REACH:
+				continue
+			var kind := StringName(definition["kind"])
+			var id := StringName("loc.%s" % String(kind))
+			if not WorldLocations.find(id).is_empty():
+				WorldLocations.discover(id)
+		for area_id in ExplorationLog.check(_player.global_position):
+			var area := String(StringName(area_id))
+			if area.begins_with("place."):
+				_discover_village_marker(StringName("loc.village_%s" % area.trim_prefix("place.")))
+		return
+	var scene_id := ExplorationLog.note_scene(scene.scene_file_path, scene.name)
+	if not scene_id.is_empty():
+		WorldLocations.discover(StringName("loc.scene_%s" % String(scene_id)))
+
+
+func _discover_village_marker(id: StringName) -> void:
+	# Only the village markers that actually exist are revealed by walking.
+	if not WorldLocations.find(id).is_empty():
+		WorldLocations.discover(id)
+
+
+func _record_current_location() -> void:
+	if not is_instance_valid(_player):
+		return
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	if scene.scene_file_path == TOWN_SCENE:
+		for area_id in ExplorationLog.check(_player.global_position):
+			var title := ExplorationLog.get_title(area_id)
+			if not title.is_empty():
+				Events.notification_requested.emit("Map: %s added to fast travel" % title)
+		return
+	var scene_id := ExplorationLog.note_scene(scene.scene_file_path, scene.name)
+	if not scene_id.is_empty():
+		Events.notification_requested.emit(
+			"Map: %s added to fast travel" % ExplorationLog.get_room_title(scene_id)
+		)
+
+
 func _visit_flag(village_kind: StringName) -> StringName:
 	return StringName("visited.%s" % village_kind)
 
 
 ## Updates the three travel buttons from the current scene and the visited
-## flags. Only the town scene has a `TownRealm`, so travel is unavailable in
-## interiors and the mine.
+## flags. Travel between the continuous town and discovered scenes uses the
+## existing scene router, carrying the current saveable world state.
 func _refresh_travel() -> void:
-	var realm := _town_realm()
+	var scene := get_tree().current_scene
+	var in_town := scene != null and scene.scene_file_path == TOWN_SCENE
 	var here := Vector2.INF
 	if is_instance_valid(_player):
 		here = Vector2(_player.global_position.x, _player.global_position.z)
@@ -284,10 +527,10 @@ func _refresh_travel() -> void:
 
 		var centre: Vector2 = definition["centre"]
 		var visited := QuestLog.has_flag(_visit_flag(definition["kind"]))
-		var near := here != Vector2.INF \
+		var near := in_town and here != Vector2.INF \
 			and here.distance_to(centre) <= VILLAGE_REACH
 
-		button.visible = realm != null
+		button.visible = true
 		button.disabled = not visited or near
 		if near:
 			button.text = "You are here"
@@ -301,8 +544,6 @@ func _refresh_travel() -> void:
 ## moves the body through `PlayerController.teleport_to()` instead of loading
 ## anything. The map closes first so the player regains the mouse.
 func _travel_to(definition: Dictionary) -> void:
-	if _town_realm() == null:
-		return
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as PlayerController
 	if not is_instance_valid(_player):
@@ -314,9 +555,45 @@ func _travel_to(definition: Dictionary) -> void:
 		return
 
 	QuestLog.set_flag(_visit_flag(kind))
+	_travel_to_town_position(at, String(definition["name"]))
+
+
+func _travel_to_location(destination: Dictionary) -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as PlayerController
+	if not is_instance_valid(_player):
+		return
+	if String(destination["kind"]) == "area":
+		var centre: Vector2 = destination["centre"]
+		_travel_to_town_position(Vector3(centre.x, 0.2, centre.y), String(destination["title"]))
+		return
+	var path := String(destination["scene_path"])
+	if not ResourceLoader.exists(path):
+		return
+	var return_position := _player.global_position
+	var return_yaw := _player.rotation.y
 	close()
-	_player.teleport_to(at)
-	Events.notification_requested.emit("Travelled to %s" % definition["name"])
+	Game.enter_interior(path, return_position, return_yaw)
+	Events.notification_requested.emit("Travelling to %s" % String(destination["title"]))
+
+
+func _travel_to_town_position(at: Vector3, title: String) -> void:
+	if not is_instance_valid(_player):
+		return
+	close()
+	var scene := get_tree().current_scene
+	var town_loaded := scene != null and scene.scene_file_path == TOWN_SCENE
+	if not town_loaded:
+		# The town can also be embedded as a child of another scene (a tool
+		# scene or a smoke test). Replacing the current scene there would free
+		# the host mid-coroutine, so teleport inside the loaded town instead.
+		town_loaded = get_tree().get_first_node_in_group(&"town_realm") != null
+	if town_loaded:
+		_player.teleport_to(at)
+		Events.notification_requested.emit("Travelled to %s" % title)
+		return
+	Game.travel_to(TOWN_SCENE, at)
+	Events.notification_requested.emit("Travelling to %s" % title)
 
 
 func _town_realm() -> TownRealm:

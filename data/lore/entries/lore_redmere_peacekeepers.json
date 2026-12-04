@@ -1,0 +1,16 @@
+{
+  "id": "lore.redmere.peacekeepers",
+  "world_id": "redmere",
+  "timeline_id": "redmere_burial",
+  "status": "canon",
+  "kind": "record",
+  "title": "The boundary promise",
+  "author": "Redmere burial house",
+  "period": "older than the Hollow's road",
+  "found_at": "Redmere",
+  "reliability": "partial",
+  "text": "A Peacekeeper is a promise given weight, not permission to punish. Bone grows in Marrow Wood: the dead are not still here; they hold the edge. A boundary is a place to meet before it becomes a wall.",
+  "links": ["lore.redmere.burial", "mystery.first_child"],
+  "mystery_id": "",
+  "discovery_flag": "lore.redmere.peacekeepers"
+}

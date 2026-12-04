@@ -1,9 +1,18 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="5_note"]
+[ext_resource type="Script" path="res://features/lore/lore_reactive_mesh.gd" id="6_reactive"]
+
+[sub_resource type="BoxMesh" id="SilkMarkMesh"]
+size = Vector3(0.34, 0.5, 0.02)
+
+[sub_resource type="StandardMaterial3D" id="SilkMarkMaterial"]
+albedo_color = Color(0.86, 0.83, 0.88, 0.9)
+roughness = 0.4
 
 [node name="KeeperOfficeInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -17,3 +26,41 @@ position = Vector3(0, 0.2, 1.10)
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="WoldingNote" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 0.06, -1.3)
+script = ExtResource("5_note")
+note_title = "Woldings and Loose Shadows"
+note_role = "Forest bestiary"
+lines = PackedStringArray("Long-legged, dark-coated path-followers. Faces assembled from remembered animal features; eyes that reflect no light. Their howls sound like distant voices imitating animals.", "A Wolding's shadow may lag, lead, remain behind, or cast the shape of a person, spider or child. These are Loose Shadows. Some appear with no body at all; villagers call those Unbodied Woldings.", "When the Myceliad is cut, the shadows wander further. A shadow that points at empty earth may be showing where the forest's memory is thinnest. Do not interrupt the circle.")
+
+[node name="SilkMark" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 1.2, -2.69)
+script = ExtResource("6_reactive")
+fact = &"lore.reaction.first_child.resolved"
+mesh = SubResource("SilkMarkMesh")
+material_override = SubResource("SilkMarkMaterial")
+
+[node name="FirstChildLedgerNote" type="StaticBody3D" parent="."]
+position = Vector3(0.4, 0.06, -1.9)
+script = ExtResource("5_note")
+note_title = "A line in the oldest ledger"
+note_role = "Keeper's archive"
+lore_entry = &"lore.first_child.ledger_fragment"
+flat_paper = true
+lines = PackedStringArray("One unfinished child has returned. The account was opened before the first house and has never been closed.", "The entry after it is scratched through so hard the page nearly tore. Whoever did it wanted the word gone, not the account.")
+
+[node name="FirstCorrectionNote" type="StaticBody3D" parent="."]
+position = Vector3(1.6, 0.06, -1.9)
+script = ExtResource("5_note")
+note_title = "The First Correction"
+note_role = "Keeper's archive"
+lore_entry = &"lore.first_child.first_correction"
+lines = PackedStringArray("The Correction failed. Reality did not break; it developed the Margins — places where the old attempt still shows through.", "One account says the child survived. Another says there was never one child to correct. Both copies are filed here, and neither has been crossed out.")
+
+[node name="FailureStatesNote" type="StaticBody3D" parent="."]
+position = Vector3(2.1, 0.06, -1.3)
+script = ExtResource("5_note")
+note_title = "The three endings"
+note_role = "Keeper's office"
+lines = PackedStringArray("Freeze: when Silk wins. Nothing moves, and nothing is lost — the account simply stops.", "Bloom: when Honey wins. Memory spreads past every container until no name stays where it was put.", "Correction: when the Guest finishes accounting. The Ledger closes the book, and there is no one left to read it.", "The elders named the years that came closest: the Year the Queen Stalled, the Winter the Hive Went Quiet, the Bloom of Forgotten Names.")

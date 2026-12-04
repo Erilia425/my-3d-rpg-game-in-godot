@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://uycdjwgr8a3r"]
+
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cmnkrmpsmdg2k" path="res://assets/icons/items/boneguard_armor.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.boneguard_armor"
+display_name = "Boneguard Armour"
+icon = ExtResource("2_icon")
+description = "Overlapping plates of old bone bound in dark leather. It is heavier than it looks and older than the Hollow's oldest house."
+kind = 2
+value = 130
+equip_slot = 2
+armor = 7.0
+move_speed_bonus = -0.4
+set_id = &"set.bone"

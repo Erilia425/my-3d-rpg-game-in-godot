@@ -1,0 +1,16 @@
+{
+  "id": "lore.strawberry_ground.disaster",
+  "world_id": "briarbank",
+  "timeline_id": "briarbank_main",
+  "status": "canon",
+  "kind": "event",
+  "title": "The Strawberry Ground",
+  "author": "cemetery notice",
+  "period": "before the quarantine",
+  "found_at": "Mycelgrove Hollow cemetery",
+  "reliability": "partial",
+  "text": "There was a town beyond the orchards that baked until cake multiplied over its streets. The quarantine came after. The zone was never reclaimed. A gap between two cake piles was shaped like a doorway; by morning the cakes had filled it, and the footprints on the other side had not.",
+  "links": ["lore.briarbank.markets", "mystery.first_child"],
+  "mystery_id": "",
+  "discovery_flag": "lore.strawberry_ground.disaster"
+}

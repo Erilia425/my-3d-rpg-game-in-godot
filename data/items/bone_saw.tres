@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/bone_saw.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.bone_saw"
+display_name = "Bone Saw"
+icon = ExtResource("2_icon")
+description = "A saw of notched bone, set in a wooden frame. It cuts dead wood slowly and living things quickly."
+kind = 4
+stack_size = 1
+value = 80
+tags = PackedStringArray("tool", "axe", "bone")
+equip_slot = 3
+set_id = &"set.bone"

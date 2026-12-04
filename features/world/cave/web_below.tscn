@@ -1,0 +1,29 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://features/world/cave/web_below.gd" id="1_below"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://features/world/interiors/interior_exit.gd" id="5_exit"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
+size = Vector3(3.6, 2.2, 1.0)
+
+[node name="WebBelow" type="Node3D"]
+script = ExtResource("1_below")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 4.0)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="ExitDoor" type="Area3D" parent="."]
+position = Vector3(0, 1.2, 7.0)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_exit")
+
+[node name="Collision" type="CollisionShape3D" parent="ExitDoor"]
+shape = SubResource("BoxShape3D_exit")

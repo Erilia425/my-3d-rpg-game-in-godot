@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/from_2d/sprites/rowan_cut.png" id="9_rowan"]
 [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_player"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://features/combat/attack_component.gd" id="7_attack"]
 [ext_resource type="Script" path="res://features/player/player_combat.gd" id="8_combat"]
 [ext_resource type="Script" path="res://features/magic/spell_caster.gd" id="10_spell"]
+[ext_resource type="Script" path="res://features/player/player_ranged.gd" id="11_ranged"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.35
@@ -400,6 +401,9 @@ script = ExtResource("6_equipment")
 [node name="PlayerCombat" type="Node" parent="."]
 unique_name_in_owner = true
 script = ExtResource("8_combat")
+
+[node name="PlayerRanged" type="Node" parent="."]
+script = ExtResource("11_ranged")
 
 [node name="Visual" type="Node3D" parent="."]
 unique_name_in_owner = true

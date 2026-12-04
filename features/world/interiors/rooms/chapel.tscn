@@ -1,9 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://features/world/interiors/rooms/crypt_door.gd" id="5_cryptdoor"]
+[ext_resource type="Script" path="res://features/world/interiors/rooms/chapel_bell.gd" id="6_bell"]
+[ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="7_keeper"]
+[ext_resource type="Script" path="res://features/npc/chapel_keeper.gd" id="8_keeper_script"]
 
 [node name="ChapelInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -17,3 +21,32 @@ position = Vector3(0, 0.2, 2.60)
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+[node name="SisterHolloway" parent="." instance=ExtResource("7_keeper")]
+script = ExtResource("8_keeper_script")
+position = Vector3(0, 0.05, -1.9)
+npc_name = "Sister Holloway"
+role = "Chapel Keeper"
+greeting_lines = PackedStringArray("The candles here are for futures that never arrived.", "Ghost Spiders keep no grudges. Only finished lives.", "My shadow died years ago. It still walks behind me.")
+trust_high_lines = PackedStringArray("The candles lean toward you. They do that for the living.", "I will say your name tonight, and it will not be a prayer for the dead.")
+trust_low_lines = PackedStringArray("Some shadows are following you. I would not feed them.", "Light a candle. It need not be for yourself.")
+gift_item = &"item.flower"
+gift_amount = 1
+gift_lines = PackedStringArray("Take this bloom to someone who is still here.", "Say their name aloud once for me.")
+gift_after_lines = PackedStringArray("Light a candle before you go.", "The chapel remembers, even when we do not.")
+coat_color = Color(0.26, 0.28, 0.34, 1)
+trim_color = Color(0.6, 0.58, 0.5, 1)
+skin_color = Color(0.82, 0.7, 0.6, 1)
+hair_color = Color(0.36, 0.36, 0.38, 1)
+long_skirt = true
+facing_degrees = 180.0
+scheduled = true
+active_from_hour = 8
+active_to_hour = 18
+
+[node name="CryptDoor" type="Node3D" parent="."]
+position = Vector3(2.3, 0.05, -3.5)
+script = ExtResource("5_cryptdoor")
+
+[node name="ChapelBell" type="Node3D" parent="."]
+position = Vector3(-2.3, 0.05, -3.5)
+script = ExtResource("6_bell")

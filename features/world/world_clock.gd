@@ -49,6 +49,14 @@ static func rest_until(hour_of_day: float) -> void:
 	hour = target
 
 
+## Jumps to a specific day without touching the hour. Used by the F4 cheat
+## console so a notice board errand can be watched lapsing in a few seconds
+## instead of three real game days, and by tests. Ordinary play should never
+## need it: `advance()` and `rest_until()` are how a day actually passes.
+static func set_day(day_number: int) -> void:
+	day = maxi(day_number, 1)
+
+
 static func get_day() -> int:
 	return day
 

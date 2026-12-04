@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/heartspore.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.heartspore"
+display_name = "Heartspores"
+icon = ExtResource("2_icon")
+description = "Rare spores from the Guardian's central body. They hold a little of the Myceliad's attention, and they do not blow away."
+kind = 0
+stack_size = 30
+value = 40
+tags = PackedStringArray("ingredient", "rare", "spore", "myceliad")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/fallmemory.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.fallmemory"
+display_name = "Fallmemory"
+icon = ExtResource("2_icon")
+description = "A clear amber season pressed from apples and fallen leaves. It does not intoxicate; it gives memory a little warmth and mends torn silk for a moment."
+kind = 3
+stack_size = 5
+value = 40
+tags = PackedStringArray("memory", "autumn", "crafted")
+restore_mana = 28.0
+restore_silk = 10.0

@@ -17,6 +17,8 @@ extends CanvasLayer
 @onready var _silk_label: Label = %SilkLabel
 @onready var _anchor_label: Label = %AnchorLabel
 @onready var _ledger_label: Label = %LedgerLabel
+@onready var _town_label: Label = %TownLabel
+@onready var _player_name_label: Label = %PlayerName
 @onready var _weapon_label: Label = %WeaponLabel
 @onready var _tool_label: Label = %ToolLabel
 @onready var _time_label: Label = %TimeLabel
@@ -25,6 +27,10 @@ extends CanvasLayer
 @onready var _item_list: ItemList = %ItemList
 @onready var _action_button: Button = %EquipButton
 @onready var _close_button: Button = %CloseButton
+## Code-built so the shipped inventory layout keeps its unique names.
+var _drop_button: Button
+## Every item can be inspected; this is code-built beside Drop and Equip.
+var _inspect_button: Button
 @onready var _map_screen: Control = get_node_or_null("MapScreen") as Control
 @onready var _journal: Control = get_node_or_null("QuestJournal") as Control
 @onready var _ledger_shop: Control = get_node_or_null("LedgerShopPanel") as Control
@@ -36,6 +42,13 @@ var _interact_key := "E"
 var _inventory_key := "I"
 var _toast_tween: Tween
 var _damage_tween: Tween
+var _prompt_glyph: TextureRect
+var _prompt_second_panel: PanelContainer
+var _prompt_second_glyph: TextureRect
+var _prompt_second_label: Label
+## `InteractionComponent` joins the second verb with this separator, so the HUD
+## can render a glyph for each verb instead of printing both as one line.
+const SECOND_SEPARATOR := "  ·  "
 
 var _player: PlayerController
 var _health: HealthComponent
@@ -47,6 +60,8 @@ var _anchor_held := false
 ## Last escalation tier the HUD spoke about, so a rising Ledger says one line
 ## per tier instead of one per clock tick.
 var _ledger_tier := -1
+## Code-built charge bar for the heavy strike; hidden until combat charges.
+var _charge_bar: ProgressBar
 
 
 func _ready() -> void:
@@ -58,6 +73,8 @@ func _ready() -> void:
 	Events.notification_requested.connect(_on_notification_requested)
 	Events.game_state_changed.connect(_on_game_state_changed)
 	Events.camera_mode_changed.connect(_on_camera_mode_changed)
+	Events.town_state_changed.connect(_on_town_state_changed)
+	Events.charge_changed.connect(_on_charge_changed)
 
 	_prompt_panel.visible = false
 	_toast_label.modulate.a = 0.0
@@ -73,7 +90,180 @@ func _ready() -> void:
 	%LedgerButton.pressed.connect(_open_book_tab.bind("Ledger"))
 
 	_bind_player()
+	_build_boss_bar()
+	_build_boss_reward_panel()
+	_build_prompt_glyph()
+	_build_charge_bar()
+	_build_drop_button()
+	_build_inspect_button()
 	_refresh_clock()
+
+
+## Adds a Drop button beside Equip/Use in the existing Actions row.
+func _build_drop_button() -> void:
+	var actions := get_node_or_null("InventoryPanel/VBox/Actions") as HBoxContainer
+	if actions == null or actions.get_node_or_null("DropButton") != null:
+		return
+	_drop_button = Button.new()
+	_drop_button.name = "DropButton"
+	_drop_button.text = "Drop"
+	_drop_button.pressed.connect(_on_drop_pressed)
+	actions.add_child(_drop_button)
+	actions.move_child(_drop_button, maxi(actions.get_child_count() - 2, 0))
+
+
+func _on_drop_pressed() -> void:
+	var selected := _item_list.get_selected_items()
+	if selected.is_empty() or _player == null:
+		return
+	if _player.drop_item_at(selected[0]):
+		_refresh_inventory()
+
+
+func _build_inspect_button() -> void:
+	var actions := get_node_or_null("InventoryPanel/VBox/Actions") as HBoxContainer
+	if actions == null or actions.get_node_or_null("InspectButton") != null:
+		return
+	_inspect_button = Button.new()
+	_inspect_button.name = "InspectButton"
+	_inspect_button.text = "Inspect"
+	_inspect_button.pressed.connect(_on_inspect_pressed)
+	actions.add_child(_inspect_button)
+	actions.move_child(_inspect_button, maxi(actions.get_child_count() - 2, 0))
+
+
+func _on_inspect_pressed() -> void:
+	var id := _selected_item_id()
+	if id == &"":
+		return
+	var data := ItemDatabase.get_item(id)
+	if data == null:
+		return
+	var text := data.description if not data.description.is_empty() else "Nothing special about it."
+	Events.dialogue_requested.emit(
+		data.display_name, "Examining an item", PackedStringArray([text])
+	)
+
+
+## A small charge bar sits just under the crosshair. It is code-built so the
+## shipped HUD layout and its `%UniqueName` nodes stay untouched.
+func _build_charge_bar() -> void:
+	_charge_bar = ProgressBar.new()
+	_charge_bar.name = "ChargeBar"
+	_charge_bar.custom_minimum_size = Vector2(180.0, 10.0)
+	_charge_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_charge_bar.min_value = 0.0
+	_charge_bar.max_value = 1.0
+	_charge_bar.step = 0.01
+	_charge_bar.show_percentage = false
+	_charge_bar.anchor_left = 0.5
+	_charge_bar.anchor_right = 0.5
+	_charge_bar.anchor_top = 0.5
+	_charge_bar.anchor_bottom = 0.5
+	_charge_bar.offset_left = -90.0
+	_charge_bar.offset_right = 90.0
+	_charge_bar.offset_top = 34.0
+	_charge_bar.offset_bottom = 44.0
+	_charge_bar.visible = false
+	add_child(_charge_bar)
+
+
+func _on_charge_changed(fraction: float) -> void:
+	if _charge_bar == null:
+		return
+	_charge_bar.visible = fraction > 0.0
+	_charge_bar.value = clampf(fraction, 0.0, 1.0)
+
+
+## The boss bar is code-built and lives here rather than in `hud.tscn`, so the
+## shipped HUD layout and its `%UniqueName` nodes stay untouched. It stays
+## invisible until a boss announces itself.
+func _build_boss_bar() -> void:
+	if get_node_or_null("BossBar") != null:
+		return
+	var script := load("res://features/ui/boss_bar.gd") as Script
+	if script == null:
+		return
+	var bar := script.new() as Control
+	if bar == null:
+		return
+	bar.name = "BossBar"
+	add_child(bar)
+
+
+## The reward summary card, also code-built so `hud.tscn` stays untouched.
+## The prompt shows a controller glyph texture when a pad is connected, and the
+## key label otherwise. The label text keeps the rest of the prompt.
+func _build_prompt_glyph() -> void:
+	_prompt_glyph = TextureRect.new()
+	_prompt_glyph.name = "PromptGlyph"
+	_prompt_glyph.custom_minimum_size = Vector2(26, 26)
+	_prompt_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prompt_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prompt_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_glyph.visible = false
+	add_child(_prompt_glyph)
+
+	_prompt_second_panel = PanelContainer.new()
+	_prompt_second_panel.name = "SecondaryPromptPanel"
+	_prompt_second_panel.visible = false
+	_prompt_second_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_prompt_second_panel)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	_prompt_second_panel.add_child(row)
+
+	_prompt_second_glyph = TextureRect.new()
+	_prompt_second_glyph.name = "SecondaryPromptGlyph"
+	_prompt_second_glyph.custom_minimum_size = Vector2(22, 22)
+	_prompt_second_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_prompt_second_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_prompt_second_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_second_glyph.visible = false
+	row.add_child(_prompt_second_glyph)
+
+	_prompt_second_label = Label.new()
+	_prompt_second_label.name = "SecondaryPromptLabel"
+	_prompt_second_label.add_theme_font_size_override("font_size", 15)
+	_prompt_second_label.add_theme_color_override(
+		"font_color", Color(0.86, 0.82, 0.68, 1.0)
+	)
+	row.add_child(_prompt_second_label)
+
+
+func _place_secondary_prompt() -> void:
+	if _prompt_second_panel == null or not _prompt_second_panel.visible:
+		return
+	var at := _prompt_panel.global_position
+	var size := _prompt_panel.size
+	_prompt_second_panel.global_position = Vector2(
+		at.x + (size.x - _prompt_second_panel.size.x) * 0.5,
+		at.y + size.y + 6.0
+	)
+
+
+func _place_prompt_glyph() -> void:
+	if _prompt_glyph == null or not _prompt_glyph.visible:
+		return
+	var at := _prompt_panel.global_position
+	var size := _prompt_panel.size
+	_prompt_glyph.global_position = Vector2(
+		at.x - 32.0, at.y + (size.y - 26.0) * 0.5
+	)
+
+
+func _build_boss_reward_panel() -> void:
+	if get_node_or_null("BossRewardPanel") != null:
+		return
+	var script := load("res://features/ui/boss_reward_panel.gd") as Script
+	if script == null:
+		return
+	var panel := script.new() as Control
+	if panel == null:
+		return
+	panel.name = "BossRewardPanel"
+	add_child(panel)
 
 
 func _bind_player() -> void:
@@ -116,6 +306,32 @@ func _bind_player() -> void:
 	_refresh_inventory()
 
 
+## Number keys drive the four ToolBelt slots. They only work while the player
+## is in control, so a menu never consumes a potion behind its own panel.
+func _input(event: InputEvent) -> void:
+	if Game.state != Game.State.PLAYING:
+		return
+	if _inventory_panel.visible:
+		return
+	if _map_screen != null and _map_screen.visible:
+		return
+	if _journal != null and _journal.visible:
+		return
+	if _ledger_shop != null and _ledger_shop.visible:
+		return
+	if _field_notes != null and _field_notes.visible:
+		return
+	if _dialogue_window != null and _dialogue_window.visible:
+		return
+	for index in 4:
+		if not event.is_action_pressed("quick_slot_%d" % (index + 1)):
+			continue
+		if _player != null:
+			_player.call("use_quick_slot", index)
+		get_viewport().set_input_as_handled()
+		return
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Game.state != Game.State.PLAYING:
 		return
@@ -152,6 +368,7 @@ func open_inventory() -> void:
 	if _player == null:
 		return
 
+	UiPause.push(self)
 	_inventory_panel.visible = true
 	_refresh_inventory()
 	_player.set_ui_blocked(true)
@@ -159,6 +376,9 @@ func open_inventory() -> void:
 
 
 func close_inventory() -> void:
+	if not _inventory_panel.visible:
+		return
+	UiPause.pop()
 	_inventory_panel.visible = false
 	if _player != null:
 		_player.set_ui_blocked(false)
@@ -183,7 +403,10 @@ func _refresh_inventory() -> void:
 		if data == null:
 			continue
 		var amount := int(stack["amount"])
+		var level := int(stack.get("level", 0))
 		var suffix := "" if amount <= 1 else " x%d" % amount
+		if level > 0:
+			suffix += " +%d" % level
 		_item_list.add_item(data.display_name + suffix)
 		var row := _item_list.item_count - 1
 		if data.icon != null:
@@ -194,6 +417,10 @@ func _refresh_inventory() -> void:
 
 
 func _update_action_button() -> void:
+	if _drop_button != null:
+		_drop_button.disabled = _selected_item_id() == &""
+	if _inspect_button != null:
+		_inspect_button.disabled = _selected_item_id() == &""
 	var data := ItemDatabase.get_item(_selected_item_id())
 	if data == null:
 		_action_button.text = "Equip"
@@ -244,6 +471,10 @@ func _refresh_equipment() -> void:
 
 	var weapon := _equipment.get_weapon()
 	_weapon_label.text = "Unarmed" if weapon == null else weapon.display_name
+	if weapon != null:
+		var level := _equipment.get_equipped_level(ItemData.EquipSlot.MAIN_HAND)
+		if level > 0:
+			_weapon_label.text += " +%d" % level
 
 	# The tool belt is a separate slot, so an axe stays in hand while the sword
 	# is equipped. Both are shown so the player can see what E will allow.
@@ -255,11 +486,23 @@ func _refresh_equipment() -> void:
 ## The Ledger word rides along because it is also a slow, qualitative display.
 ## See the "no per-frame UI" rule in AGENTS.md section 10.2.
 func _refresh_clock() -> void:
+	# The chosen name is loaded with the save, which happens after the HUD is
+	# built, so it is refreshed on the same slow tick as the clock.
+	_player_name_label.text = CharacterProfile.get_display_name()
 	_time_label.text = WorldClock.get_time_string()
 	_ledger_label.text = "Ledger: %s" % Ledger.get_state_word()
+	_town_label.text = "Town: %s" % WorldState.get_mood_word()
 	_note_ledger_escalation()
 	_note_places()
 	_refresh_minimap()
+
+
+## The town's mood is a slow, qualitative line like the Ledger's, but it can
+## change between clock ticks (a villager's quest turns in), so the record asks
+## for a redraw rather than waiting half a second for one.
+func _on_town_state_changed() -> void:
+	if _town_label != null:
+		_town_label.text = "Town: %s" % WorldState.get_mood_word()
 
 
 ## The escalation is the one part of the Ledger the world acts on, so a rise is
@@ -349,27 +592,117 @@ func _get_action_key_label(action: StringName) -> String:
 	if events.is_empty():
 		return "?"
 
-	var key_event := events[0] as InputEventKey
-	if key_event == null:
-		return "?"
+	var event := events[0]
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		var code := key.physical_keycode
+		if code == 0:
+			code = key.keycode
+		return OS.get_keycode_string(code)
+	if event is InputEventJoypadButton:
+		return _joy_glyph((event as InputEventJoypadButton).button_index)
+	if event is InputEventMouseButton:
+		var index := (event as InputEventMouseButton).button_index
+		return "LMB" if index == MOUSE_BUTTON_LEFT else "RMB"
+	if event is InputEventJoypadMotion:
+		var axis := (event as InputEventJoypadMotion).axis
+		return "RT" if axis == JOY_AXIS_TRIGGER_RIGHT else "LT"
+	return "?"
 
-	var code := key_event.physical_keycode
-	if code == 0:
-		code = key_event.keycode
-	return OS.get_keycode_string(code)
+
+## Short controller glyph names, so prompts read "X" or "RT" instead of "?".
+func _joy_glyph(index: int) -> String:
+	match index:
+		JOY_BUTTON_A:
+			return "A"
+		JOY_BUTTON_B:
+			return "B"
+		JOY_BUTTON_X:
+			return "X"
+		JOY_BUTTON_Y:
+			return "Y"
+		JOY_BUTTON_START:
+			return "Menu"
+		JOY_BUTTON_BACK:
+			return "View"
+		JOY_BUTTON_LEFT_SHOULDER:
+			return "LB"
+		JOY_BUTTON_RIGHT_SHOULDER:
+			return "RB"
+	return "Pad"
 
 
 func _on_interaction_prompt_changed(text: String) -> void:
 	if text.is_empty():
 		_prompt_panel.visible = false
+		if _prompt_glyph != null:
+			_prompt_glyph.visible = false
+		if _prompt_second_panel != null:
+			_prompt_second_panel.visible = false
 		return
 
-	_prompt_label.text = "[%s] %s" % [_interact_key, text]
+	# The target joins its second verb with a separator; show each verb with its
+	# own key or glyph.
+	var primary := text
+	var second := ""
+	var split := text.find(SECOND_SEPARATOR)
+	if split >= 0:
+		primary = text.substr(0, split)
+		second = text.substr(split + SECOND_SEPARATOR.length()).strip_edges()
+
+	var glyph: Texture2D = null
+	if not Input.get_connected_joypads().is_empty():
+		glyph = ControllerGlyphs.for_action(&"interact")
+
+	if glyph != null and _prompt_glyph != null:
+		_prompt_label.text = primary
+		_prompt_glyph.texture = glyph
+		_prompt_glyph.visible = true
+		call_deferred("_place_prompt_glyph")
+	else:
+		_prompt_label.text = "[%s] %s" % [_interact_key, primary]
+		if _prompt_glyph != null:
+			_prompt_glyph.visible = false
+
 	_prompt_panel.visible = true
+	_show_secondary_prompt(second)
+
+
+## Renders the second verb (right-click / the `block` action) with its own glyph
+## when a pad is connected. Without a pad the bracketed key name from the
+## interaction component is already correct, so it is shown unchanged.
+func _show_secondary_prompt(second: String) -> void:
+	if _prompt_second_panel == null:
+		return
+	if second.is_empty():
+		_prompt_second_panel.visible = false
+		return
+
+	var glyph: Texture2D = null
+	if not Input.get_connected_joypads().is_empty():
+		glyph = ControllerGlyphs.for_action(&"block")
+
+	var body := second
+	if glyph != null:
+		# Strip the "[Right Click] " prefix; the glyph replaces it.
+		if body.begins_with("["):
+			var close := body.find("]")
+			if close > 0:
+				body = body.substr(close + 1).strip_edges()
+		_prompt_second_glyph.texture = glyph
+		_prompt_second_glyph.visible = true
+	else:
+		_prompt_second_glyph.visible = false
+
+	_prompt_second_label.text = body
+	_prompt_second_panel.visible = true
+	call_deferred("_place_secondary_prompt")
 
 
 func _on_notification_requested(text: String) -> void:
-	_toast_label.text = text
+	# Toasts carry most quest, combat and exploration prose. One lookup here
+	# covers every producer without changing the Events signal.
+	_toast_label.text = LocaleText.translate(text)
 	_toast_label.modulate.a = 1.0
 
 	if _toast_tween != null and _toast_tween.is_valid():
@@ -435,6 +768,8 @@ func _on_player_damaged(_amount: float) -> void:
 func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 	if current_state != Game.State.PLAYING:
 		_prompt_panel.visible = false
+		if _prompt_second_panel != null:
+			_prompt_second_panel.visible = false
 		if _inventory_panel.visible:
 			close_inventory()
 

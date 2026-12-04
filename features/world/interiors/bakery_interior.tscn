@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -11,6 +11,7 @@
 [ext_resource type="SpriteFrames" path="res://assets/from_2d/frames/little_eli.tres" id="9_eli"]
 [ext_resource type="PackedScene" path="res://features/interaction/locked_door.tscn" id="10_door"]
 [ext_resource type="PackedScene" path="res://features/interaction/vendor_counter.tscn" id="11_vendor"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="12_note"]
 
 [node name="BakeryInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -30,6 +31,9 @@ npc_name = "Auntie Bell"
 role = "Baker"
 sprite_frames = ExtResource("6_frames")
 greeting_lines = PackedStringArray("Thank you again for the Sporebread, dear.", "It was just what I needed!")
+trust_high_lines = PackedStringArray("There you are. Sit down - the good loaf is still warm.")
+trust_low_lines = PackedStringArray("The counter's open. That's all that's open to you just now.")
+trust_high_at = 1
 offers_quest = &"quest.sporebread"
 deliver_item = &"item.sporebread"
 deliver_amount = 1
@@ -54,7 +58,7 @@ active_to_hour = 18
 
 [node name="MorningCustomer" parent="." instance=ExtResource("7_customer")]
 position = Vector3(-3.5, 0.05, 0.9)
-npc_name = "Mossy Villager"
+npc_name = "Bell's Helper"
 role = "Café regular"
 sprite_frames = ExtResource("8_mossy")
 greeting_lines = PackedStringArray("The morning loaf is always the best one.", "Auntie Bell saves me the crusty end.")
@@ -83,6 +87,13 @@ open_angle_degrees = 90.0
 required_item = &"item.bakery_key"
 locked_message = "Locked. Auntie Bell keeps this key."
 unlock_message = "Auntie Bell's key fits. The back room is open."
+
+[node name="DesirecapPantry" type="StaticBody3D" parent="."]
+position = Vector3(4.6, 0.06, -4.6)
+script = ExtResource("12_note")
+note_title = "The locked pantry"
+note_role = "Auntie Bell"
+lines = PackedStringArray("Desirecaps wake magic that is already in you, and a want you cannot argue with. Resist them and the magic stays asleep. Give in and they grow through the skull.", "Bell keeps a locked section of the pantry for them and will not cook with them. Not for customers. Not for family.", "The jars are labelled in her own hand, but the labels are turned to the wall. She says a name spoken over a Desirecap is half the problem.")
 
 [node name="BellCounter" parent="." instance=ExtResource("11_vendor")]
 position = Vector3(1.6, 0, -1.45)

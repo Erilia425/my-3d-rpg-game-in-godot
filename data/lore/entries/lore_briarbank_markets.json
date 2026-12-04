@@ -1,0 +1,16 @@
+{
+  "id": "lore.briarbank.markets",
+  "world_id": "briarbank",
+  "timeline_id": "briarbank_main",
+  "status": "canon",
+  "kind": "record",
+  "title": "Traders from Briarbank",
+  "author": "market notice",
+  "period": "current",
+  "found_at": "Mycelgrove Hollow market",
+  "reliability": "partial",
+  "text": "Briarbank trades in animals, guild work and cake. Its animal markets are older than the road to the Hollow. A trader who brings a beast also brings a debt attached to it; read both halves of the paper.",
+  "links": ["lore.strawberry_ground.disaster", "place.market"],
+  "mystery_id": "",
+  "discovery_flag": "lore.briarbank.markets"
+}

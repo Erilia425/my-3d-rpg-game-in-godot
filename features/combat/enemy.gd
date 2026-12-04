@@ -27,14 +27,26 @@ enum State {
 @export var drop_item: StringName = &""
 @export var drop_amount: int = 1
 @export_range(0.0, 1.0) var drop_chance: float = 1.0
+## True for the Spider Mother's offspring. Only cave spiders count toward the
+## hunt that wakes her; the town's forest-edge ghosts leave this false, so
+## ordinary surface hunting never starts a boss fight.
+@export var counts_for_hunt: bool = false
+## Armour this creature brings to a fight. Piercing Strike checks this value.
+@export var armor: float = 0.0
+## The clue Weakness Observation shows on first sight of this creature.
+@export_multiline var weakness_hint: String = "Its guard drops between attacks."
 
 const DROP_SCENE := preload("res://features/interaction/world_pickup.tscn")
+const HURT := preload("res://assets/audio/sfx/enemy_hurt.wav")
+const DEATH := preload("res://assets/audio/sfx/enemy_death.wav")
 
 var state: State = State.IDLE
 
 var _target: Node3D
 var _cooldown := 0.0
 var _health: HealthComponent
+var _was_chasing := false
+var _stagger_time := 0.0
 
 @onready var _visual: Node3D = %Visual
 @onready var _collision: CollisionShape3D = $CollisionShape3D
@@ -44,6 +56,7 @@ func _ready() -> void:
 	_health = $HealthComponent as HealthComponent
 	if _health != null:
 		_health.died.connect(_on_died)
+		_health.damaged.connect(_on_damaged)
 	_target = get_tree().get_first_node_in_group("player") as Node3D
 	if not save_id.is_empty():
 		add_to_group(&"saveable")
@@ -51,6 +64,16 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
+		return
+
+	# Staggering Blow interrupts the creature for a moment. It never damages
+	# or kills: it only buys Rowan a beat to move or swing again.
+	if _stagger_time > 0.0:
+		_stagger_time = maxf(_stagger_time - delta, 0.0)
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity.y -= gravity * delta
+		move_and_slide()
 		return
 	if Game.state != Game.State.PLAYING:
 		velocity = Vector3.ZERO
@@ -68,7 +91,19 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target):
 		distance = global_position.distance_to(_target.global_position)
 
-	if distance > aggro_range:
+	# Quiet Presence shortens the distance at which this creature notices
+	# Rowan. It never makes an enemy blind: a close approach still aggroes.
+	var aggro := aggro_range
+	if Progression.has_skill(Progression.SKILL_QUIET_PRESENCE):
+		aggro *= 1.0 - 0.15 * float(
+			Progression.get_skill_level(Progression.SKILL_QUIET_PRESENCE)
+		)
+	if is_instance_valid(_target) and _target.has_method(&"get_noise_level"):
+		aggro *= clampf(float(_target.call(&"get_noise_level")), 0.2, 1.0)
+	if is_instance_valid(_target) and _target.has_method(&"get_scent_level"):
+		aggro *= clampf(float(_target.call(&"get_scent_level")), 0.2, 1.0)
+
+	if distance > aggro:
 		state = State.IDLE
 		velocity.x = 0.0
 		velocity.z = 0.0
@@ -81,7 +116,26 @@ func _physics_process(delta: float) -> void:
 		state = State.CHASE
 		_move_towards(_target.global_position)
 
+	if state == State.CHASE and not _was_chasing:
+		Progression.record_practice(Progression.PRACTICE_DETECTION)
+		Progression.record_practice(Progression.PRACTICE_OBSERVE)
+		Progression.record_practice(Progression.PRACTICE_SCENT)
+		if Progression.has_skill(Progression.SKILL_ENEMY_AWARENESS):
+			Events.notification_requested.emit("%s has noticed you" % String(name))
+		if Progression.has_skill(Progression.SKILL_WEAKNESS_OBSERVATION):
+			var clue := (
+				weakness_hint if not weakness_hint.is_empty()
+				else "Its guard drops between attacks."
+			)
+			Events.notification_requested.emit("Weakness: %s" % clue)
+	_was_chasing = state == State.CHASE
+
 	move_and_slide()
+
+
+## Staggering Blow calls this through the player's hit handler.
+func apply_stagger(seconds: float) -> void:
+	_stagger_time = maxf(_stagger_time, maxf(seconds, 0.0))
 
 
 func get_state_name() -> StringName:
@@ -134,7 +188,12 @@ func _try_attack() -> void:
 
 
 func _on_died() -> void:
+	CombatAudio.play_at(DEATH, global_position)
 	_apply_dead(true, true)
+
+
+func _on_damaged(_amount: float) -> void:
+	CombatAudio.play_at(HURT, global_position, -7.0)
 
 
 ## Puts the enemy in its defeated state. Loading a save passes `animated` and
@@ -152,6 +211,7 @@ func _apply_dead(animated: bool, notify: bool) -> void:
 	if notify:
 		Events.notification_requested.emit("Enemy defeated")
 		_award_rewards()
+		_record_hunt_kill()
 
 	if _visual == null:
 		return
@@ -167,7 +227,7 @@ func _apply_dead(animated: bool, notify: bool) -> void:
 
 ## Grants XP, coins, and a loot drop exactly once, on a genuine kill.
 func _award_rewards() -> void:
-	Progression.add_xp(xp_reward)
+	Progression.award_kill_xp(xp_reward, &"enemy.placeholder")
 	if coin_reward > 0:
 		Progression.add_coins(coin_reward)
 
@@ -187,6 +247,20 @@ func _award_rewards() -> void:
 		drop.set("save_id", StringName("%s.drop" % save_id))
 	scene.add_child(drop)
 	drop.global_position = global_position + Vector3(0.35, 0.0, 0.35)
+
+
+## A cave spider's death is one of the Mother's children going quiet. The count
+## is saved, so it carries across visits and survives a reload.
+func _record_hunt_kill() -> void:
+	if not counts_for_hunt:
+		return
+
+	var before := CaveHunt.get_kill_count()
+	CaveHunt.record_spider_kill()
+	if before + 1 == CaveHunt.get_threshold():
+		Events.notification_requested.emit(
+			"Somewhere deeper, something very large shifts in the silk."
+		)
 
 
 ## Reverses `_apply_dead`. Used when a save says the enemy is still alive.

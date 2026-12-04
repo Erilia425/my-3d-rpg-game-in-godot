@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/iron_spear.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.iron_spear"
+display_name = "Iron Spear"
+icon = ExtResource("2_icon")
+description = "A long iron head on an ash shaft. Less damage than a sword, but it keeps spiders at the end of the shaft where they belong."
+kind = 1
+stack_size = 1
+value = 55
+tags = PackedStringArray("weapon", "spear", "reach")
+equip_slot = 1
+damage = 9.0
+attack_reach = 1.2
+stamina_multiplier = 1.0

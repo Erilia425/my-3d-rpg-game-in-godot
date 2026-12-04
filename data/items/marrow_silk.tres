@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/marrow_silk.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.marrow_silk"
+display_name = "Marrow Silk"
+icon = ExtResource("2_icon")
+description = "Thread taken from the deep web, pale as a bone and twice as patient. It holds a light without burning it."
+kind = 0
+stack_size = 20
+value = 30
+tags = PackedStringArray("ingredient", "rare", "silk")

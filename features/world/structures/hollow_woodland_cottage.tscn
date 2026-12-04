@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/hollow_woodland_cottage.glb" id="1_cottage"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_walls"]
+size = Vector3(3.8, 6.0, 3.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_steps"]
+size = Vector3(2.2, 0.2, 1.8)
+
+[node name="HollowWoodlandCottage" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_cottage")]
+scale = Vector3(0.7, 0.7, 0.7)
+
+[node name="Collision" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Walls" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0, 3.0, 0)
+shape = SubResource("BoxShape3D_walls")
+
+[node name="Steps" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0, 0.1, 2.1)
+shape = SubResource("BoxShape3D_steps")
+
+[node name="DoorAnchor" type="Node3D" parent="."]
+position = Vector3(0, 1.0, 1.9)

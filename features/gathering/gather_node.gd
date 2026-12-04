@@ -29,6 +29,10 @@ enum Kind {
 ## Tool tag the player must have equipped, e.g. `axe` or `pickaxe`. Leave empty
 ## for a crop that is picked by hand.
 @export var required_tool_tag: StringName = &"axe"
+## When true a player without the tool can still gather, more slowly. This
+## keeps roadside trees solid and usable before an axe is found.
+@export var allow_bare_hands: bool = false
+@export var bare_hits_required: int = 5
 ## Swings needed before the node gives up its drops.
 @export var hits_required: int = 3
 @export var drop_item: StringName = &"item.wood"
@@ -105,15 +109,19 @@ func interact(interactor: Node) -> void:
 		return
 
 	var by_hand := required_tool_tag.is_empty()
+	var bare := false
 	if not by_hand:
 		var tool := _held_tool(interactor)
 		if tool == null or not tool.tags.has(String(required_tool_tag)):
-			Events.notification_requested.emit(missing_tool_hint)
-			return
+			if not allow_bare_hands:
+				Events.notification_requested.emit(missing_tool_hint)
+				return
+			bare = true
 
 	hits += 1
 	_play_hit()
-	if hits < hits_required:
+	var needed := bare_hits_required if bare else hits_required
+	if hits < needed:
 		return
 
 	_harvest(interactor)
@@ -129,14 +137,29 @@ func _harvest(interactor: Node) -> void:
 		push_warning("GatherNode %s has unknown drop %s" % [name, drop_item])
 		return
 
-	var granted := drop_amount
+	# Gathering is the practice for the Hollow-knowledge branch, and Forager's
+	# Knowledge pays one extra of the main drop per rank.
+	Progression.record_practice(Progression.PRACTICE_GATHER)
+	Progression.record_practice(Progression.PRACTICE_GATHER_VARIETY)
+	var amount := drop_amount + Progression.get_skill_level(
+		Progression.SKILL_FORAGERS_KNOWLEDGE
+	)
+	var granted := amount
 	if interactor != null and interactor.has_method("add_item"):
-		granted = int(interactor.call("add_item", data, drop_amount))
+		granted = int(interactor.call("add_item", data, amount))
 	if granted <= 0:
 		Events.notification_requested.emit("Your inventory is full")
 		return
 
 	Events.notification_requested.emit("%s x%d" % [data.display_name, granted])
+
+	var careful := Progression.get_skill_level(Progression.SKILL_CAREFUL_HANDS)
+	if careful > 0 and randf() < 0.2 * float(careful):
+		var bonus := int(interactor.call("add_item", data, 1))
+		if bonus > 0:
+			Events.notification_requested.emit(
+				"Careful Hands: %s x1" % data.display_name
+			)
 
 	if not extra_drop_item.is_empty():
 		var extra := ItemDatabase.get_item(extra_drop_item)

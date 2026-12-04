@@ -1,0 +1,39 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="5_note"]
+[ext_resource type="Script" path="res://features/world/interiors/kansas_threshold.gd" id="6_threshold"]
+
+[node name="KansasDoorwayInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"abandoned"
+room_size = Vector2(8, 6)
+accent = 2
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 2.4)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="KansasThreshold" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.05, -1.9)
+script = ExtResource("6_threshold")
+
+[node name="DoorwayNote" type="StaticBody3D" parent="."]
+position = Vector3(-2.3, 0.06, 0.5)
+script = ExtResource("5_note")
+note_title = "The Kansas Door"
+note_role = "Threshold record"
+lines = PackedStringArray("This is not the Hollow's Fog Surge. The fog here is a condition that reveals a door; the door is not the Hollow itself.", "The first surviving description said the passage opened onto a forest that did not resemble this country. The keepers performed a ritual to keep it stable and, later, to keep it shut.", "Lavender returned to the field and stayed. The cult is called defunct now, but the Keepers never stopped. Nobody has written down who holds the ritual now.", "The office studied the wrong side of the doorway. It thought it was watching the door; the door was watching it.")
+
+[node name="ObservationLog" type="StaticBody3D" parent="."]
+position = Vector3(2.3, 0.06, 0.5)
+script = ExtResource("5_note")
+note_title = "Observation team — last entry"
+note_role = "Lantern field log"
+lines = PackedStringArray("A team went through the Door. Only one person came back, and their report is filed under a name we are not allowed to write here.", "Before the loss: the fog opened a passage and the surveyor crossed it. No one can establish where the passage began or whether it closed afterward.", "After the loss: the office lost contact with the primary Kansas observation team. The lavender kept growing.", "The final line is a reminder, not a conclusion: the ritual was containment. We misread it as instructions for opening.")

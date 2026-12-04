@@ -19,8 +19,9 @@ extends Node3D
 @export var roughness: float = 0.9
 ## Alpha below 1 makes it translucent water instead of packed earth.
 @export var transparent: bool = false
-## Small lighter cross-strips, for a river's current. Only used when transparent.
-@export var ripples: bool = true
+## Small lighter cross-strips, for a river's current. Disabled by default: the
+## water shader draws moving highlights and foam instead of painted bars.
+@export var ripples: bool = false
 @export var ripple_spacing: float = 5.5
 @export var seed_value: int = 0
 ## Optional pixel-art texture for the strip (water, dirt bank, gravel lane).
@@ -32,8 +33,8 @@ extends Node3D
 ## Optional art for the small cross-strips that show a river's current.
 @export var ripple_texture: Texture2D = null
 
-var _material: StandardMaterial3D
-var _ripple_material: StandardMaterial3D
+var _material: Material
+var _ripple_material: Material
 var _rng := RandomNumberGenerator.new()
 
 
@@ -203,24 +204,21 @@ func _place(at: Vector3, mesh: Mesh, mat: Material, angle: float) -> void:
 	add_child(instance)
 
 
-func _make_material(base: Color, mattness: float, clear: bool, texture: Texture2D) -> StandardMaterial3D:
+func _make_material(base: Color, mattness: float, clear: bool, texture: Texture2D) -> Material:
+	# Water uses the shared shader: animated waves, refraction, reflections and
+	# a shallow-to-deep bank profile. Only dry lanes keep the old tiled material.
+	if clear:
+		return WaterMaterial.make(base, true, base.a)
 	var made := StandardMaterial3D.new()
 	made.albedo_color = base
 	made.roughness = mattness
 	if texture != null:
 		made.albedo_texture = texture
-		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		# The ribbon is built from plain boxes with no hand-made UVs, so the
-		# texture is projected from world space instead. Triplanar keeps the
-		# pixel art the same size on every segment, whatever its length.
+		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		# Triplanar projection keeps the texture the same size on every
+		# segment. A smaller scale than the old 0.5 makes a lane read as one
+		# worn strip of ground rather than a row of tiny stamped tiles.
 		made.uv1_triplanar = true
-		made.uv1_scale = uv_scale
+		made.uv1_scale = uv_scale * 0.62
 		made.uv1_world_triplanar = true
-	if clear:
-		made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		made.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# A whisper of sheen so the water catches the sun.
-		made.emission_enabled = true
-		made.emission = Color(base.r, base.g, base.b, 1.0)
-		made.emission_energy_multiplier = 0.16
 	return made

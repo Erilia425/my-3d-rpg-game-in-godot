@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/world/cave/bone_meadow.gd" id="1_meadow"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="5_warden"]
+
+[node name="BoneMeadow" type="Node3D"]
+script = ExtResource("1_meadow")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 6.0)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="BoneWarden" parent="." instance=ExtResource("5_warden")]
+position = Vector3(4.5, 0.05, 2.0)
+npc_name = "The Bone Warden"
+role = "Keeper of the Meadow"
+greeting_lines = PackedStringArray("The meadow keeps what the village forgets.", "Walk softly. The hounds are the least of what is buried here.")
+coat_color = Color(0.72, 0.7, 0.62, 1)
+trim_color = Color(0.45, 0.42, 0.36, 1)
+skin_color = Color(0.66, 0.6, 0.52, 1)
+hair_color = Color(0.8, 0.78, 0.7, 1)
+facing_degrees = 180.0
+offers_quest = &"quest.bone_warden"
+deliver_item = &"item.heartstone"
+deliver_amount = 1
+reward_item = &"item.marrow_blade"
+reward_amount = 1
+reward_coins = 30
+offer_lines = PackedStringArray("One Heartstone, still warm. The meadow has been keeping it for someone who could carry it.", "Bring it to me and I will cut you a blade from the quiet bone.")
+waiting_lines = PackedStringArray("A Heartstone. Not a gemstone, not an opal. The warm one.")
+turn_in_lines = PackedStringArray("Here. Bone remembers being a blade, if you ask it kindly.", "Carry it well. The meadow will not ask for it back.")

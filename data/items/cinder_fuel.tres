@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/cinder_fuel.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.cinder_fuel"
+display_name = "Charcoal Fuel"
+description = "A twist of dried peat and charcoal for the Cinder Wand. One charge, one short flame."
+icon = ExtResource("2_icon")
+kind = 3
+stack_size = 10
+value = 1
+tags = PackedStringArray("fuel", "cave")

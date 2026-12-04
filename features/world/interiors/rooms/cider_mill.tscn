@@ -1,0 +1,62 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="5_npc"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="6_note"]
+[ext_resource type="PackedScene" path="res://features/interaction/world_pickup.tscn" id="7_pickup"]
+
+[node name="CiderMillInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"cider_mill"
+room_size = Vector2(9.2, 8.0)
+accent = 0
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 2.7)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="SealedCellarNote" type="StaticBody3D" parent="."]
+position = Vector3(-2.6, 0.06, -1.9)
+script = ExtResource("6_note")
+note_title = "The sealed cellar"
+note_role = "The Keeping"
+lines = PackedStringArray("Cider-Dew affects memory and shedding. The Asp family knew it before they understood what it was for, and they kept serpents as part of the Keeping rather than as pets.", "An Asp was lost beneath the mill; a serpent came back alone. The family sealed part of the underground structure soon afterwards. Nobody wrote down which year it was, and nobody has opened it since.", "They never settled what the serpent was doing below. Guarding something, living there, or consuming something that should have stayed unfinished — the Keeping allowed all three answers.", "The modern office calls the cuts in the root network an opportunity. The family would have called them a warning. The thing beneath the mill reaches for something, and the mill was sealed to keep the Myceliad away from it.")
+
+[node name="FallmemoryLedger" type="StaticBody3D" parent="."]
+position = Vector3(0.5, 0.9, -3.0)
+script = ExtResource("6_note")
+note_title = "The Fallmemory ledger"
+note_role = "Cider Mill"
+flat_paper = true
+lines = PackedStringArray("Fallmemory is not a drink. It is a season made portable. The press turns the orchard's impressions into a clear amber liquid that smells of apples, leaves and chimney smoke.", "It is never served in a cup. It is kept in barrels beneath the mill, where it slowly thickens. A worker who remembers a childhood autumn gives the mill warmth; one who misses the dead gives it a smell, a voice, a walk through fallen leaves.", "The mill's roots have grown into the fungal network and draw up memories the Ledger calls settled. In return the fallen leaves feed the soil and encourage the Myceliad to spread.", "The oldest tree must never be picked. The ledger does not say why, and nobody has crossed that row in living memory.")
+
+[node name="FirstCiderLabel" type="StaticBody3D" parent="."]
+position = Vector3(-2.5, 1.04, -0.8)
+script = ExtResource("6_note")
+note_title = "A barrel label, unlabelled"
+note_role = "Cider Mill"
+flat_paper = true
+lines = PackedStringArray("Some barrels are labelled with apple varieties, harvest dates, or the names of customers. A few have no label at all. The ones without labels are not stored with the others.", "Fallmemory preserves an impression of autumn. The First Cider does something far more dangerous: it can make a preserved moment begin happening again.", "It was sealed away in Hearth-Silk. The workers still argue about whether the silk is holding the substance in, or keeping the mill from reaching it.", "A room beneath the press holds the place where it was sealed. Nobody writes down what is in that room. They only agree that an invented memory becoming true is not the same thing as remembering.")
+
+[node name="FallmemoryFlask" parent="." instance=ExtResource("7_pickup")]
+position = Vector3(1.6, 0.06, 1.8)
+save_id = &"pickup.cider_mill.fallmemory"
+item_id = &"item.fallmemory"
+
+[node name="OrenVale" parent="." instance=ExtResource("5_npc")]
+position = Vector3(2.9, 0.05, -1.4)
+npc_name = "Oren Vale"
+role = "Cider Miller"
+greeting_lines = PackedStringArray("The press is older than the track. It still knows the weight of a good apple.", "Keep the mill door clear. The west road takes the farm's share to market.")
+coat_color = Color(0.39, 0.3, 0.2, 1)
+trim_color = Color(0.62, 0.43, 0.25, 1)
+hair_color = Color(0.3, 0.23, 0.16, 1)
+scheduled = true
+active_from_hour = 8
+active_to_hour = 18

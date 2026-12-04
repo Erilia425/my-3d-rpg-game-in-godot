@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/hollowglass_spear.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.hollowglass_spear"
+display_name = "Hollowglass Spear"
+description = "A long thrusting spear with a stinger-shaped point. It reaches further than a sword and bites through small gaps in armour."
+icon = ExtResource("2_icon")
+kind = 1
+stack_size = 1
+value = 32
+equip_slot = 1
+damage = 14.0
+attack_reach = 1.4
+stamina_multiplier = 1.1
+tags = PackedStringArray("weapon", "bee")

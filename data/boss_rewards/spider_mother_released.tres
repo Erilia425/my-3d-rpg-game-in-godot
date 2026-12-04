@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossRewardData" format=3 uid="uid://ck1mt4k7cju1q"]
+
+[ext_resource type="Script" uid="uid://wp5fh6y2evmd" path="res://data/boss_rewards/boss_reward_data.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+boss_id = &"spider_mother"
+outcome_id = &"released"
+title = "The Open Spindle"
+items = Array[StringName]([&"item.open_spindle", &"item.marrow_silk", &"item.memory_honey"])
+item_amounts = Array[int]([1, 3, 2])
+xp = 150
+coins = 40
+abilities = Array[StringName]([&"thread_sight"])
+recipes = Array[StringName]([&"recipe.memory_lantern"])
+world_flags = Array[StringName]([&"world.spider_mother.released", &"world.spider_mother.memory_nests"])
+discovery_id = &"discovery.mothers_memories"
+outcome_line = "You gave the memories back. The web is empty and the Hollow is lighter for it."
+summary = "The spindle is open and empty. What she carried now lives where it is put on purpose, and the web under the Hollow has stopped pulling at its own knots."

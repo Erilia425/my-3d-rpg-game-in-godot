@@ -45,6 +45,13 @@ const SCHEDULE_CHECK_INTERVAL := 0.5
 ## the 2D game's character art appears in the 3D street unchanged. Ignored when
 ## `sprite_frames` is set.
 @export var sprite_texture: Texture2D
+## Tint applied to a plain sprite portrait. Lets two villagers share one cut
+## from the source sheet and still read as different people.
+@export var sprite_tint: Color = Color.WHITE
+## One natural eye and one glass lens, for characters such as Glass-Eyed June.
+@export var glass_eye: bool = false
+## A slow, unsettling sway for characters who never quite stand still.
+@export var dance_idle: bool = false
 @export var coat_color: Color = Color(0.42, 0.35, 0.26, 1)
 @export var trim_color: Color = Color(0.72, 0.6, 0.38, 1)
 @export var skin_color: Color = Color(0.83, 0.67, 0.51, 1)
@@ -90,8 +97,26 @@ var _schedule_check := 0.0
 var _label: Label3D
 var _role_label: Label3D
 var _model: Node3D
+## Limbs collected once so walking is a cheap per-frame transform edit rather
+## than a tree scan. Billboard villagers get a gentle bob instead of legs.
+var _walk_parts: Array[Dictionary] = []
+var _walk_phase := 0.0
 var _anim_sprite: AnimatedSprite3D
 var _playing_walk := false
+
+const GLB_ART := preload("res://features/world/glb_art.gd")
+
+## Blender GLBs for the villagers whose 2D portraits are being preserved as
+## 3D art. Keyed by authored node name so every placement in town and in the
+## interiors is covered without changing scene files or save IDs.
+const GLB_BY_NAME: Dictionary = {
+	&"Thatch": preload("res://assets/models/characters/thatch_art.glb"),
+	&"AuntieBell": preload("res://assets/models/characters/auntie_bell_art.glb"),
+	&"LittleEli": preload("res://assets/models/characters/little_eli_art.glb"),
+	&"LittleEliMarket": preload("res://assets/models/characters/little_eli_art.glb"),
+	&"LittleEliEvening": preload("res://assets/models/characters/little_eli_art.glb"),
+	&"AfternoonCustomer": preload("res://assets/models/characters/little_eli_art.glb"),
+}
 
 
 func _ready() -> void:
@@ -100,6 +125,8 @@ func _ready() -> void:
 	rotation.y = deg_to_rad(facing_degrees)
 	_prepare_wander()
 	_build_model()
+	_apply_glb_art()
+	_collect_walk_parts()
 	_build_labels()
 	_update_schedule(true)
 
@@ -139,6 +166,12 @@ func _prepare_wander() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if dance_idle and _model != null:
+		var t := float(Time.get_ticks_msec()) * 0.0016
+		_model.rotation.z = sin(t) * 0.07
+		_model.position.y = sin(t * 1.7) * 0.035
+	else:
+		_animate_walk(delta)
 	if scheduled:
 		_schedule_check -= delta
 		if _schedule_check <= 0.0:
@@ -210,10 +243,19 @@ func interact(interactor: Node) -> void:
 	if interactor is Node3D:
 		_face(interactor as Node3D)
 
-	if greeting_lines.is_empty():
+	var lines := greeting_lines.duplicate()
+	# A person speaks only about lore Rowan has actually found, and only about
+	# the small set of entries they could plausibly know.
+	var lore := CharacterKnowledge.take_lines(get_person_id())
+	lines.append_array(lore)
+	if lines.is_empty():
 		return
 
-	Events.dialogue_requested.emit(npc_name, role, greeting_lines)
+	Events.dialogue_requested.emit(npc_name, role, lines)
+
+
+func get_person_id() -> StringName:
+	return StringName("npc.%s" % npc_name.to_snake_case())
 
 
 func _face(target: Node3D) -> void:
@@ -254,6 +296,59 @@ func _wander(delta: float) -> void:
 
 
 # --- look ------------------------------------------------------------------
+
+
+## Reads the limb names once. Godot renames the second of each pair (Leg2,
+## Arm2...), so parity of the collected order gives the left/right offset.
+func _collect_walk_parts() -> void:
+	_walk_parts.clear()
+	if _model == null:
+		return
+	var seen := {"leg": 0, "arm": 0, "boot": 0, "hand": 0}
+	for child in _model.get_children():
+		if not child is Node3D:
+			continue
+		var n := String(child.name)
+		var kind := ""
+		if n.begins_with("Leg"):
+			kind = "leg"
+		elif n.begins_with("Arm"):
+			kind = "arm"
+		elif n.begins_with("Boot"):
+			kind = "boot"
+		elif n.begins_with("Hand"):
+			kind = "hand"
+		if kind.is_empty():
+			continue
+		var count := int(seen[kind])
+		_walk_parts.append({
+			"node": child,
+			"kind": kind,
+			"offset": float(count) * PI,
+		})
+		seen[kind] = count + 1
+
+
+## Swings legs and arms in opposition and bobs the body while moving. When the
+## villager stops, everything eases back to rest — no more gliding.
+func _animate_walk(delta: float) -> void:
+	if _model == null:
+		return
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var walking := speed > 0.15 and Game.state == Game.State.PLAYING
+	if walking:
+		_walk_phase += delta * clampf(speed / maxf(walk_speed, 0.1), 0.0, 2.0) * 7.0
+	for part in _walk_parts:
+		var node: Node3D = part["node"]
+		var target := 0.0
+		if walking:
+			var swing := sin(_walk_phase + float(part["offset"]))
+			target = swing * (0.5 if String(part["kind"]) == "leg" else 0.34)
+		node.rotation.x = move_toward(node.rotation.x, target, delta * 12.0)
+	var bob := 0.0
+	if walking:
+		bob = absf(sin(_walk_phase)) * 0.04
+	_model.position.y = move_toward(_model.position.y, bob, delta * 6.0)
 
 
 func _build_model() -> void:
@@ -328,6 +423,7 @@ func _build_sprite() -> void:
 	var sprite := Sprite3D.new()
 	sprite.name = "Sprite"
 	sprite.texture = sprite_texture
+	sprite.modulate = sprite_tint
 	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -337,10 +433,47 @@ func _build_sprite() -> void:
 	sprite.position = Vector3(0, 0.95, 0)
 	_model.add_child(sprite)
 
+	if glass_eye:
+		var lens := MeshInstance3D.new()
+		lens.name = "GlassEye"
+		var glass := SphereMesh.new()
+		glass.radius = 0.055
+		glass.height = 0.11
+		glass.radial_segments = 12
+		lens.mesh = glass
+		lens.scale = Vector3(1.0, 0.25, 1.0)
+		var shine := StandardMaterial3D.new()
+		shine.albedo_color = Color(0.72, 0.88, 1.0, 0.85)
+		shine.metallic = 0.6
+		shine.emission_enabled = true
+		shine.emission = Color(0.35, 0.6, 0.8)
+		shine.emission_energy_multiplier = 0.4
+		lens.material_override = shine
+		lens.position = Vector3(0.13, 1.28, 0.08)
+		_model.add_child(lens)
+
 
 ## Same billboard look as `_build_sprite`, driven by a `SpriteFrames` resource so
 ## animated characters have a real frame pipeline. Frame height sets the scale so
 ## every villager stays about 1.9 m tall whatever the source art size.
+## The GLB sits on the same model pivot as the 2D portrait; the old billboard
+## is hidden, never deleted, so dialogue, schedules and collision are intact.
+func _apply_glb_art() -> void:
+	var packed: PackedScene = GLB_BY_NAME.get(StringName(name)) as PackedScene
+	if packed == null or _model == null:
+		return
+	var art := packed.instantiate()
+	art.name = "GlbArt"
+	_model.add_child(art)
+	var portrait := sprite_texture
+	if portrait == null and sprite_frames != null and sprite_frames.has_animation(&"idle"):
+		portrait = sprite_frames.get_frame_texture(&"idle", 0)
+	GLB_ART.apply_texture(art, portrait)
+	for child in _model.get_children():
+		if child != art and (child is Sprite3D or child is AnimatedSprite3D):
+			child.visible = false
+
+
 func _build_animated_sprite() -> void:
 	var start_animation := _first_animation()
 	if start_animation == &"":

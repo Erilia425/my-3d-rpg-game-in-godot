@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/stonebreaker_hammer.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.stonebreaker_hammer"
+display_name = "Stonebreaker Hammer"
+icon = ExtResource("2_icon")
+description = "A quarry hammer with a head like a closed fist. It is slow, it is tiring, and it makes armour feel like an opinion."
+kind = 1
+stack_size = 1
+value = 80
+tags = PackedStringArray("weapon", "hammer", "heavy")
+equip_slot = 1
+damage = 20.0
+attack_reach = 0.2
+stamina_multiplier = 1.8

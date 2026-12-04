@@ -23,8 +23,42 @@ const ASHFALL_MUSHROOMS := &"quest.ashfall_mushrooms"
 const ASHFALL_SNAGS := &"quest.ashfall_snags"
 const THORNRIDGE_STONE := &"quest.thornridge_stone"
 const THORNRIDGE_ORE := &"quest.thornridge_ore"
+## The first multi-outcome notice-board story: Sister Holloway's bell rope.
+const CHAPEL_BELL := &"quest.chapel_bell"
+## Master Orrin's bone errand: six shards from the Bone Meadow for Boneguard.
+const BONE_FORGE := &"quest.bone_forge"
+## The Bone Warden's follow-up: a Heartstone for the Marrow Blade.
+const BONE_WARDEN := &"quest.bone_warden"
+## The First Child investigation. Its summary changes as clues are discovered.
+const FIRST_CHILD := &"quest.first_child"
+
+const LEDGER_IMPOSSIBLE := &"quest.ledger_impossible_entry"
+## Boss errands from the two teachers who understand the materials.
+const SEAMSTRESS_SPIDERS := &"quest.seamstress_spiders"
+const THATCH_BEES := &"quest.thatch_bees"
 
 const DEFS: Dictionary = {
+	LEDGER_IMPOSSIBLE: {
+		"title": "The Ledger's Impossible Entry",
+		"summary": (
+			"Four pieces of evidence contradict one debt in the Ledger. "
+			+ "Arrange them on the investigation board and name what is wrong."
+		),
+	},
+	SEAMSTRESS_SPIDERS: {
+		"title": "The Web's Old Mother",
+		"summary": (
+			"Take the Webbed Stair south of the old cottages and settle the "
+			+ "Spider Mother, then return to the Blind Seamstress."
+		),
+	},
+	THATCH_BEES: {
+		"title": "The Two Hives",
+		"summary": (
+			"Go through the apiary gate east of the Hive Tower and settle both "
+			+ "bee bosses, then return to Thatch."
+		),
+	},
 	SPOREBREAD: {
 		"title": "Sporebread for Auntie Bell",
 		"summary": "Bring Auntie Bell one Sporebread.",
@@ -57,6 +91,22 @@ const DEFS: Dictionary = {
 		"title": "Ore for the Quarry",
 		"summary": "Bring Sable two Iron Ore from the hills.",
 	},
+	CHAPEL_BELL: {
+		"title": "The Bell Rope",
+		"summary": "Bring Sister Holloway two Hearth-Silk Thread for the chapel bell rope.",
+	},
+	BONE_FORGE: {
+		"title": "Bone for the Forge",
+		"summary": "Bring Master Orrin six Bone Shards from the Bone Meadow.",
+	},
+	BONE_WARDEN: {
+		"title": "The Warden's Heart",
+		"summary": "Bring the Bone Warden a Heartstone from the meadow.",
+	},
+	FIRST_CHILD: {
+		"title": "The First Child",
+		"summary": "An old account is still open. Follow the records the Hollow left behind.",
+	},
 }
 
 ## IDs currently in progress, mapped to `true`. A dictionary rather than an
@@ -66,6 +116,17 @@ static var _completed: Dictionary = {}
 ## Named one-shot world events (gifts given, places visited). Kept here so they
 ## ride along in the same save block as quest progress without new autoloads.
 static var _flags: Dictionary = {}
+## Investigations replace their summary as clues arrive. Not saved: the mystery
+## service re-applies it after a load.
+static var _dynamic_summaries: Dictionary = {}
+
+
+static func set_dynamic_summary(id: StringName, text: String) -> void:
+	_dynamic_summaries[id] = text
+
+
+static func clear_dynamic_summaries() -> void:
+	_dynamic_summaries.clear()
 
 
 static func reset() -> void:
@@ -132,14 +193,27 @@ static func complete(id: StringName) -> bool:
 	return true
 
 
+## Gives up on an active quest on purpose. Unlike `complete()` this does not mark
+## it finished, because the player did not do it: the quest simply leaves the
+## journal. Returns true only when the quest was actually in progress, so a
+## caller can refuse to record a refusal for a quest nobody asked for.
+static func abandon(id: StringName) -> bool:
+	if id == &"" or not _active.has(id):
+		return false
+	_active.erase(id)
+	return true
+
+
 static func get_title(id: StringName) -> String:
 	var def: Dictionary = DEFS.get(id, {})
-	return String(def.get("title", ""))
+	return LocaleText.translate(String(def.get("title", "")))
 
 
 static func get_summary(id: StringName) -> String:
+	if _dynamic_summaries.has(id):
+		return LocaleText.translate(String(_dynamic_summaries[id]))
 	var def: Dictionary = DEFS.get(id, {})
-	return String(def.get("summary", ""))
+	return LocaleText.translate(String(def.get("summary", "")))
 
 
 ## One line per active quest for the HUD tracker. Empty when nothing is active,

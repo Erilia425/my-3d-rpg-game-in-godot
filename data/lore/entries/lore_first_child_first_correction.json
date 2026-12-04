@@ -1,0 +1,16 @@
+{
+  "id": "lore.first_child.first_correction",
+  "world_id": "hollow",
+  "timeline_id": "ancient",
+  "status": "canon",
+  "kind": "record",
+  "title": "The First Correction",
+  "author": "keeper's office archive",
+  "period": "before the Hollow had a name",
+  "found_at": "The Keeper's Office",
+  "reliability": "contradictory",
+  "text": "The Correction failed. Reality did not break; it developed the Margins — places where the old attempt still shows through. One account says the child survived. Another says there was never one child to correct.",
+  "links": ["mystery.first_child", "lore.first_child.bone_accountants", "lore.first_child.margins", "lore.first_child.delay_protocol"],
+  "mystery_id": "mystery.first_child",
+  "discovery_flag": "lore.first_child.first_correction"
+}

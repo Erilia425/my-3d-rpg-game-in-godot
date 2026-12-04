@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.myceliad_trowel"
+display_name = "Myceliad Trowel"
+output_id = &"item.myceliad_trowel"
+output_amount = 1
+ingredient_ids = Array[StringName]([&"item.guardians_cap", &"item.living_mycelium"])
+ingredient_amounts = Array[int]([1, 1])

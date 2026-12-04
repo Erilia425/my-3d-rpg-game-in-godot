@@ -160,6 +160,25 @@ text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="PlayerName" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -300.0
+offset_right = 316.0
+offset_bottom = -276.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.86, 0.62, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 18
+text = "Rowan"
+
 [node name="ToolBelt" parent="." instance=ExtResource("6_belt")]
 layout_mode = 3
 anchors_preset = 2
@@ -167,7 +186,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 28.0
 offset_top = -270.0
-offset_right = 244.0
+offset_right = 316.0
 offset_bottom = -206.0
 grow_vertical = 0
 
@@ -275,6 +294,17 @@ theme_override_constants/shadow_offset_x = 2
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 12
 text = "Ledger: Balanced"
+
+[node name="TownLabel" type="Label" parent="Vitals/HollowSymbols"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.82, 0.7, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 12
+text = "Town: Quiet"
 
 [node name="WeaponLabel" type="Label" parent="Vitals"]
 unique_name_in_owner = true

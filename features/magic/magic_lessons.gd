@@ -73,6 +73,24 @@ const SEAMSTRESS_LESSONS: Array = [
 			"Perhaps the First Child was never only one child. That is the question I would ask, if I still asked questions.",
 		],
 	},
+	{
+		"title": "A held thing has a time",
+		"lines": [
+			"A tooth does not buy a permanent favour. It buys a moment in which the silk can hold what it could not hold alone.",
+			"When the moment ends, the account is exactly where it was. Do not mistake a held breath for a changed life.",
+			"Here is thread for the next time you need to hold something steady.",
+		],
+		"silk": 20.0,
+	},
+	{
+		"title": "Why the book keeps her names",
+		"lines": [
+			"Thimble. Fern. Thistlewind. Between. Patch. The Ledger does not choose between them; that is what an open account means.",
+			"A name filed is a name kept. If they were ever to ask which one was true, the book would have to answer all of them.",
+			"Quiet one small entry for me. Not hers. Yours.",
+		],
+		"relieve": 10.0,
+	},
 ]
 
 ## Thatch, the beekeeper: the hive is where memory fuel comes from. He teaches
@@ -106,6 +124,25 @@ const THATCH_LESSONS: Array = [
 		],
 		"silk": 20.0,
 	},
+	{
+		"title": "Smoke is a promise",
+		"lines": [
+			"A puff of smoke is not a weapon. It is a promise to the hive that nothing here means harm.",
+			"A swarm that believes the promise stops fighting long enough for you to act. Keep that window short and use it well.",
+			"Take a fresh smoker. I will not hand you a promise you cannot keep.",
+		],
+		"item": &"item.bee_smoker",
+		"amount": 1,
+	},
+	{
+		"title": "The hive keeps no ledger",
+		"lines": [
+			"Ask the Ledger what a bee owes and it will give you a blank page. Bees do not owe. They answer.",
+			"That is a kind of freedom, and a kind of danger. Anything that answers without keeping count can be asked to answer twice.",
+			"Let me settle a little of what your own account is carrying.",
+		],
+		"relieve": 5.0,
+	},
 ]
 
 ## Corin Vale, the Toothkeeper: teeth are anchors and names, never currency.
@@ -137,6 +174,24 @@ const CORIN_LESSONS: Array = [
 		],
 		"anchors": 1,
 	},
+	{
+		"title": "The fourth conversation",
+		"lines": [
+			"Three anchors are what a person can carry. A fourth is not a bigger pocket; it is a question you must ask the book yourself.",
+			"I can file what you bring me. I cannot decide you are owed more than you are.",
+			"Take the thread instead. It mends what an extra weight would tear.",
+		],
+		"silk": 15.0,
+	},
+	{
+		"title": "Names kept for the missing",
+		"lines": [
+			"Some entries are filed for people who never came back. We do not close them, because closing them would be a decision about them.",
+			"The scout's line in the margin is still there. The book has not accepted it, and it has not erased it either.",
+			"That is how you keep a name without claiming to know what happened to it.",
+		],
+		"relieve": 5.0,
+	},
 ]
 
 ## Silas Graye, the debt enforcer: the Ledger records, it does not punish.
@@ -167,6 +222,24 @@ const SILAS_LESSONS: Array = [
 			"I keep the village's entries straight. I do not keep the book, and I would not want to. Take this, and stop asking me to close your account for you.",
 		],
 		"relieve": 10.0,
+	},
+	{
+		"title": "A debt paid late",
+		"lines": [
+			"A favour paid after the day it was owed still counts. It simply counts in a different column.",
+			"Do not let that column grow. The book is patient, but patience is not the same as forgetting.",
+			"One more entry quieted. You are learning to read the shape of your own account.",
+		],
+		"relieve": 10.0,
+	},
+	{
+		"title": "What the margin says",
+		"lines": [
+			"There is a line in the margin the book never accepted. I have read it a hundred times and it has never changed.",
+			"It does not tell us what happened. It tells us someone was here to write it down.",
+			"Memory is the same shape. Take some and decide for yourself what to do with it.",
+		],
+		"memory": 20.0,
 	},
 ]
 
@@ -221,7 +294,7 @@ static func has_curriculum(curriculum_id: StringName) -> bool:
 
 
 static func get_teacher_name(curriculum_id: StringName) -> String:
-	return String(get_entry(curriculum_id).get("name", ""))
+	return LocaleText.translate(String(get_entry(curriculum_id).get("name", "")))
 
 
 static func get_lessons(curriculum_id: StringName) -> Array:
@@ -244,11 +317,22 @@ static func get_lesson(curriculum_id: StringName, index: int) -> Dictionary:
 
 
 static func get_lesson_title(curriculum_id: StringName, index: int) -> String:
-	return String(get_lesson(curriculum_id, index).get("title", ""))
+	return LocaleText.translate(String(get_lesson(curriculum_id, index).get("title", "")))
+
+
+static func get_lesson_lines(curriculum_id: StringName, index: int) -> PackedStringArray:
+	var source: Variant = get_lesson(curriculum_id, index).get("lines", [])
+	var result := PackedStringArray()
+	for line in source:
+		result.append(LocaleText.translate(String(line)))
+	return result
 
 
 static func get_repeat_lines(curriculum_id: StringName) -> PackedStringArray:
-	return PackedStringArray(get_entry(curriculum_id).get("repeat", []))
+	var result := PackedStringArray()
+	for line in get_entry(curriculum_id).get("repeat", []):
+		result.append(LocaleText.translate(String(line)))
+	return result
 
 
 ## Discovery unlocked at the end of a curriculum. Empty means the teacher has

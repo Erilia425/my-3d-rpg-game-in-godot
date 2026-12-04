@@ -20,6 +20,8 @@ const RIVER_LOOP: AudioStream = preload("res://assets/audio/ambience/river_flow.
 const MARSH_LOOP: AudioStream = preload("res://assets/audio/ambience/marsh_insects.wav")
 const SNOW_LOOP: AudioStream = preload("res://assets/audio/ambience/snow_hush.wav")
 const CAVE_LOOP: AudioStream = preload("res://assets/audio/ambience/cave_drips.wav")
+const RAIN_LAYER: AudioStream = preload("res://assets/audio/ambience/rain_layer.wav")
+const WIND_GUST: AudioStream = preload("res://assets/audio/ambience/wind_gust.wav")
 
 @export var day_volume_db: float = -21.0
 @export var night_volume_db: float = -23.0
@@ -38,6 +40,9 @@ const EAST := 170.0
 var _weather: AudioStreamPlayer
 var _bell: AudioStreamPlayer
 var _region: AudioStreamPlayer
+var _rain_layer: AudioStreamPlayer
+var _gust: AudioStreamPlayer
+var _gust_wait := 24.0
 var _night := false
 var _region_kind := &""
 var _raining := false
@@ -65,6 +70,20 @@ func _ready() -> void:
 	_region.volume_db = -25.0
 	add_child(_region)
 
+	_rain_layer = AudioStreamPlayer.new()
+	_rain_layer.name = "RainLayer"
+	_rain_layer.bus = &"Ambience"
+	_rain_layer.volume_db = -16.0
+	add_child(_rain_layer)
+
+	_gust = AudioStreamPlayer.new()
+	_gust.name = "WindGust"
+	_gust.bus = &"Ambience"
+	_gust.stream = AudioLibrary.resolve("wind_gust", WIND_GUST)
+	_gust.volume_db = -15.0
+	add_child(_gust)
+	_gust_wait = randf_range(18.0, 38.0)
+
 	_bell_wait = bell_interval
 	refresh_now()
 
@@ -83,6 +102,14 @@ func _process(delta: float) -> void:
 	_set_night(_is_night())
 	_set_region(_region_for_player())
 	refresh_weather()
+
+	# A gust is a day layer, independent of the night bell.
+	_gust_wait -= 1.0
+	if _gust_wait <= 0.0:
+		_gust_wait = randf_range(18.0, 38.0)
+		if not _night:
+			_gust.play()
+
 	if not _night:
 		return
 	_bell_wait -= 1.0
@@ -144,7 +171,20 @@ func refresh_weather() -> void:
 	if raining == _raining:
 		return
 	_raining = raining
+	if _raining:
+		if not _rain_layer.playing:
+			_rain_layer.stream = looped_wav(
+				AudioLibrary.resolve("rain_layer", RAIN_LAYER)
+			)
+			_rain_layer.play()
+	else:
+		_rain_layer.stop()
 	_weather.volume_db = (night_volume_db if _night else day_volume_db) + (rain_trim_db if _raining else 0.0)
+
+
+## True while the rain bed is playing. Used by tests.
+func is_rain_playing() -> bool:
+	return _rain_layer != null and _rain_layer.playing
 
 
 func _is_night() -> bool:

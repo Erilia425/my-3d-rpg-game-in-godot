@@ -1,9 +1,12 @@
+﻿
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "ollama/qwen2.5-coder:3b",
   "mcp": {
     "servers": {
       "godot": {
         "type": "local",
+        "protocol": "legacy",
         "command": [
           "C:\\Users\\summe\\AppData\\Roaming\\Python\\Python315\\Scripts\\godot-editor-mcp.exe"
         ],
@@ -11,6 +14,14 @@
           "GODOT_MCP_DEFAULT_TOOLSETS": "all",
           "GODOT_MCP_PROJECT_DIR": "C:\\Users\\summe\\Documents\\The Hollow\\Hollow_3D"
         }
+      },
+      "godot-ai-workbench": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\summe\\Documents\\GodotTools\\gaw-0.1.0-rc1-windows-amd64\\bin\\gaw.exe",
+          "--tool-mode",
+          "lite"
+        ]
       }
     }
   }

@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/npc.tscn" id="5_npc"]
+
+[node name="ThornridgeChapelInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"chapel"
+room_size = Vector2(8.2, 10.0)
+accent = 2
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 3.6)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="Tamsin" parent="." instance=ExtResource("5_npc")]
+position = Vector3(0, 0.05, -2.5)
+npc_name = "Tamsin Vale"
+role = "Passage Warden"
+greeting_lines = PackedStringArray("The chapel door is open by day. The crossing must remain open too.", "The Peacekeepers are promises given weight, not permission to punish.", "A boundary is a place to meet before it is a wall.")
+coat_color = Color(0.32, 0.34, 0.38, 1)
+trim_color = Color(0.62, 0.34, 0.18, 1)
+skin_color = Color(0.77, 0.64, 0.52, 1)
+hair_color = Color(0.2, 0.18, 0.16, 1)
+facing_degrees = 180.0
+scheduled = true
+active_from_hour = 8
+active_to_hour = 18

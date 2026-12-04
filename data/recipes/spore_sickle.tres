@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/recipes/recipe_data.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"recipe.spore_sickle"
+display_name = "Spore Sickle"
+output_id = &"item.spore_sickle"
+output_amount = 1
+ingredient_ids = Array[StringName]([&"item.living_mycelium", &"item.heartspore"])
+ingredient_amounts = Array[int]([2, 1])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/root_slip.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.root_slip"
+display_name = "Root-Slip"
+icon = ExtResource("2_icon")
+description = "A freshwater eel of deep mud and submerged roots. It pulls toward obstacles and slips out of a loose line."
+kind = 3
+stack_size = 5
+value = 16
+tags = PackedStringArray("fish", "food", "night", "deep")
+restore_stamina = 24.0

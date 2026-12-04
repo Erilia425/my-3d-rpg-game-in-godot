@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/living_spindle.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.living_spindle"
+display_name = "Living Spindle"
+icon = ExtResource("2_icon")
+description = "Lirael's spindle, still warm. The thread on it is hers, and it will keep turning as long as she does. Through it you can see silk that was meant to stay hidden."
+kind = 0
+stack_size = 1
+value = 0
+tags = PackedStringArray("boss_reward", "spindle", "thread_sight")

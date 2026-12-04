@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/hearth_silk_thread.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.spider_silk_bundle"
+display_name = "Spider Silk Bundle"
+description = "A knot of strong cave silk, gathered from the old nests. Crafting material."
+icon = ExtResource("2_icon")
+kind = 0
+stack_size = 10
+value = 3
+tags = PackedStringArray("craft", "cave", "silk")

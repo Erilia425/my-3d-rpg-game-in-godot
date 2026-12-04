@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/sapphire.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.sapphire"
+display_name = "Sapphire"
+icon = ExtResource("2_icon")
+description = "Blue stone from underground water. It holds light the way a cup holds wine, and some tools are made to drink it."
+kind = 0
+stack_size = 50
+value = 35
+tags = PackedStringArray("gem", "currency", "water")

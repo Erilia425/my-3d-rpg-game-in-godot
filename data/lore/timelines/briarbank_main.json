@@ -1,0 +1,32 @@
+{
+  "id": "timeline.briarbank_main",
+  "world_id": "briarbank",
+  "title": "Briarbank, on its own terms",
+  "note": "A separate world with its own order. It is not folded into the Hollow's chronology; a shared name or a traded debt is not a shared date.",
+  "events": [
+    {
+      "id": "event.briarbank.guilds",
+      "order": 3,
+      "outside": "Briarbank's guilds attach a debt to every animal sale; the two marks are inseparable.",
+      "village": "Read both halves of the paper. The cake was generous past the point of safety, and the quarantine came after.",
+      "source": "lore.briarbank.guilds",
+      "contradiction": false
+    },
+    {
+      "id": "event.briarbank.markets",
+      "order": 1,
+      "outside": "Briarbank's animal markets and guilds predate the road that reaches the Hollow.",
+      "village": "Traders bring beasts and debts in equal measure. Read both halves of the paper.",
+      "source": "lore.briarbank.markets",
+      "contradiction": false
+    },
+    {
+      "id": "event.strawberry_ground",
+      "order": 2,
+      "outside": "A settlement was buried by multiplying cake; quarantine followed and the zone was never reclaimed.",
+      "village": "It happened. The gap between the cake piles was shaped like a doorway, and the footprints on the other side were not explained.",
+      "source": "lore.strawberry_ground.disaster",
+      "contradiction": false
+    }
+  ]
+}

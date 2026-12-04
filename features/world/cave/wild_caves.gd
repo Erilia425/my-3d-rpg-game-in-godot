@@ -35,12 +35,21 @@ const WALL_BLOCK := Vector3(2.6, HEIGHT, 1.9)
 ## The lair is a fixed, dressed version of the same generator: violet web light,
 ## strands, sacs, and no random seams to distract from the Mother.
 @export var is_lair: bool = false
+## Keep the painted cave tileset to the Spider Mother's lair. Wild caves and
+## the Web Below use the plain rock materials and never see these textures.
+@export var lair_tileset: bool = false
+
+const CAVE_TILES := preload("res://assets/from_2d/source/cave_tileset.png")
 
 var _rng := RandomNumberGenerator.new()
 var _chambers: Array[Dictionary] = []
 ## The lair's arena: the far chamber, kept clear of boulders, where the Mother
 ## waits. Empty in a wild cave.
 var _arena: Dictionary = {}
+## The ring of strands around the arena. It is a `Node3D` holding meshes rather
+## than direct children, so `merge_children()` leaves it alone and the boss can
+## still tighten it when she wakes.
+var _web_curtain: Node3D = null
 var _spawn := Vector3.ZERO
 var _cave_seed := 0
 var _wall_blocks := 0
@@ -75,6 +84,8 @@ func _ready() -> void:
 	if is_lair:
 		_web_dressing()
 		_lair_dressing()
+		if lair_tileset:
+			_lair_tileset_dressing()
 	_exit_portal()
 	_place_player()
 
@@ -82,6 +93,7 @@ func _ready() -> void:
 	# The Mother is a node, not geometry, so she is positioned after the merge.
 	if is_lair:
 		_lair_stage()
+		_lair_aftermath()
 
 
 ## Unix time mixed with a frame-time-based integer, so two entries in the same
@@ -110,10 +122,39 @@ func get_wall_count() -> int:
 	return _wall_blocks
 
 
+## Where the Mother waits, as `{"index", "centre": Vector3, "radius": float}`.
+## Empty in a wild cave. `SpiderMotherBoss` reads it to stage the fight.
+func get_lair_arena() -> Dictionary:
+	return _arena.duplicate()
+
+
 # --- materials -------------------------------------------------------------
 
 
+func _tile_region(x: float, y: float, width: float, height: float) -> AtlasTexture:
+	var tile := AtlasTexture.new()
+	tile.atlas = CAVE_TILES
+	tile.region = Rect2(x, y, width, height)
+	return tile
+
+
 func _materials() -> void:
+	if lair_tileset:
+		# Solid rock only. The painted atlas has transparent pixels, so using it
+		# as a world-triplanar albedo tore holes in the walls and stretched a
+		# single tile across a whole chamber. The art belongs in placed props.
+		_rock = TownParts.material(Color(0.3, 0.2, 0.19, 1), 0.99)
+		_rock_dark = TownParts.material(Color(0.19, 0.12, 0.13, 1), 1.0)
+		_floor = TownParts.material(Color(0.24, 0.16, 0.16, 1), 1.0)
+		_iron = TownParts.material(Color(0.7, 0.42, 0.2, 1), 0.7)
+		_gem = TownParts.material(Color(0.55, 0.78, 0.9, 1), 0.3, 1.2)
+		_glow = TownParts.material(Color(0.72, 0.66, 1.0, 1), 0.5, 2.4)
+		_web = TownParts.material(Color(0.82, 0.8, 0.86, 0.72), 0.95)
+		_web.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_web.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_daylight = TownParts.material(Color(1.0, 0.93, 0.74, 1), 0.6, 2.2)
+		return
+
 	var tint := Color(0.2, 0.18, 0.24, 1) if is_lair else Color(0.26, 0.25, 0.23, 1)
 	_rock = TownParts.material(tint, 0.99)
 	_rock_dark = TownParts.material(tint.darkened(0.45), 1.0)
@@ -263,6 +304,9 @@ func _details() -> void:
 		# Stalagmites on the floor and their mirrors overhead.
 		for i in 4:
 			var point := _spot(index, _rng.randf_range(0.3, 0.9))
+			# The arena floor belongs to the fight: no spikes under her feet.
+			if is_lair and _in_arena(point, 0.6):
+				continue
 			var height := _rng.randf_range(0.5, 1.6)
 			TownParts.cone(
 				self, "Stalagmite%d" % spikes,
@@ -296,6 +340,241 @@ func _add_cocoon(index: int, radius: float) -> void:
 	var at := Vector3(point.x, 1.6, point.y)
 	TownParts.sphere(self, "Cocoon%d" % index, at, 0.55, 1.9, _web)
 	TownParts.sphere(self, "CocoonTip%d" % index, at + Vector3(0, 0.9, 0), 0.22, 0.4, _web)
+
+
+## --- the lair -------------------------------------------------------------
+
+
+## The arena is the chamber furthest from the entrance, so the player walks the
+## whole cave to reach her. Choosing by distance rather than by index means the
+## random walk can bend any way it likes and the far room is still the far room.
+func _plan_lair_arena() -> void:
+	var entrance: Vector2 = _chambers[0]["centre"]
+	var best := 0
+	var best_distance := -1.0
+
+	for index in _chambers.size():
+		var centre: Vector2 = _chambers[index]["centre"]
+		var distance := centre.distance_to(entrance)
+		if distance > best_distance:
+			best_distance = distance
+			best = index
+
+	var chamber := _chambers[best]
+	_arena = {
+		"index": best,
+		"centre": Vector3(float(chamber["centre"].x), 0.0, float(chamber["centre"].y)),
+		"radius": float(chamber["radius"]),
+	}
+
+
+## True when a floor point sits inside the arena's clear middle. `fraction` 0.6
+## means the inner 60% of the chamber.
+func _in_arena(point: Vector2, fraction: float) -> bool:
+	if _arena.is_empty():
+		return false
+	var centre: Vector3 = _arena["centre"]
+	var radius: float = float(_arena["radius"])
+	return Vector2(point.x - centre.x, point.y - centre.z).length() < radius * fraction
+
+
+## Silk around the arena and a funnel in the ceiling above it, so the Mother has
+## somewhere to come down from. Built under child nodes so `merge_children()`
+## cannot bake the curtain away before it performs.
+## Painted barrels, torches and a column from the cave tileset. They stand at
+## chamber edges against the rock, never in the arena or in a passage.
+func _lair_tileset_dressing() -> void:
+	var props := Node3D.new()
+	props.name = "LairTiledProps"
+	add_child(props)
+	var barrel := _tile_region(190, 108, 44, 72)
+	var torch := _tile_region(238, 84, 24, 40)
+	var column := _tile_region(166, 100, 22, 86)
+	var rock_big := _tile_region(4, 14, 92, 74)
+	var rock_small := _tile_region(108, 20, 64, 62)
+
+	for i in _chambers.size():
+		for j in 4:
+			var rp := _spot(i, 0.9)
+			var big := j % 2 == 0
+			var tile := rock_big if big else rock_small
+			var height := 74.0 if big else 62.0
+			_tile_sprite(
+				props, "LairRockCluster", tile,
+				Vector3(rp.x, height * 0.008, rp.y), 0.016
+			)
+
+		for j in 3:
+			var p := _spot(i, 0.84 + float(j) * 0.02)
+			_tile_sprite(props, "LairBarrel", barrel, Vector3(p.x, 0.8, p.y), 0.022)
+		var tp := _spot(i, 0.9)
+		_tile_sprite(props, "LairTorch", torch, Vector3(tp.x, 1.5, tp.y), 0.022)
+		var light := OmniLight3D.new()
+		light.name = "LairTorchLight"
+		light.light_color = Color(1.0, 0.66, 0.32, 1)
+		light.light_energy = 0.55
+		light.omni_range = 5.0
+		light.shadow_enabled = false
+		light.position = Vector3(tp.x, 1.7, tp.y)
+		props.add_child(light)
+
+	if not _arena.is_empty():
+		var centre: Vector3 = _arena["centre"]
+		var radius: float = float(_arena["radius"])
+		var cp := Vector2(centre.x - radius * 0.8, centre.z)
+		_tile_sprite(props, "LairColumn", column, Vector3(cp.x, 1.0, cp.y), 0.024)
+
+
+func _tile_sprite(parent: Node3D, node_name: String, tile: Texture2D, at: Vector3, pixel_size: float) -> void:
+	var sprite := Sprite3D.new()
+	sprite.name = node_name
+	sprite.texture = tile
+	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sprite.double_sided = true
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.shaded = false
+	sprite.pixel_size = pixel_size
+	sprite.position = at
+	parent.add_child(sprite)
+
+
+func _lair_dressing() -> void:
+	if _arena.is_empty():
+		return
+
+	var centre: Vector3 = _arena["centre"]
+	var radius: float = float(_arena["radius"])
+
+	_web_curtain = Node3D.new()
+	_web_curtain.name = "LairCurtain"
+	add_child(_web_curtain)
+
+	for i in 18:
+		var angle := TAU * float(i) / 18.0
+		var at := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius * 0.8
+		var height := _rng.randf_range(HEIGHT * 0.5, HEIGHT - 0.2)
+		var strand := TownParts.box(
+			_web_curtain, "Curtain%d" % i,
+			Vector3(at.x, height * 0.5, at.z),
+			Vector3(0.07, height, 0.07), _web
+		)
+		strand.rotation = Vector3(
+			_rng.randf_range(-0.06, 0.06), _rng.randf_range(0.0, TAU),
+			_rng.randf_range(-0.06, 0.06)
+		)
+
+	# Egg sacs against the curtain, close enough to read as hers.
+	for i in 6:
+		var angle := TAU * float(i) / 6.0 + 0.3
+		var at := centre + Vector3(cos(angle), 0.0, sin(angle)) * radius * 0.72
+		TownParts.sphere(
+			_web_curtain, "EggSac%d" % i,
+			Vector3(at.x, 0.55, at.z), 0.34, 1.1, _web
+		)
+
+	# A silk funnel at the ceiling. It hides where she comes through and gives
+	# the eye a reason for her to be up there.
+	var funnel := TownParts.cone(
+		_web_curtain, "CeilingFunnel",
+		centre + Vector3(0, HEIGHT - 0.45, 0),
+		radius * 0.5, 1.3, _web, 10
+	)
+	funnel.rotation.x = PI
+
+
+## The Mother's body is placed after the merge, in the arena, facing the way in.
+func _lair_stage() -> void:
+	if _arena.is_empty():
+		return
+
+	var mother := get_node_or_null("SpiderMother") as Node3D
+	if mother == null:
+		return
+
+	var centre: Vector3 = _arena["centre"]
+	var radius: float = float(_arena["radius"])
+	mother.global_position = centre + Vector3(0.0, 0.05, radius * 0.35)
+
+	var player := get_node_or_null("Player") as Node3D
+	if player == null:
+		return
+	var flat := player.global_position - mother.global_position
+	flat.y = 0.0
+	if flat.length_squared() > 0.01:
+		mother.rotation.y = atan2(-flat.x, -flat.z)
+
+
+## The boss reward trail in the room: two silk memories Thread Sight can find,
+## and the sealed Underroot Passage. They are invisible until the spindle is
+## won, so the arena looks ordinary on the first visit.
+func _lair_aftermath() -> void:
+	if _arena.is_empty():
+		return
+
+	var centre: Vector3 = _arena["centre"]
+	var radius: float = float(_arena["radius"])
+
+	_add_thread_cache(
+		"SilkCacheFirstStep", &"lair.cache.first_step",
+		centre + Vector3(radius * 0.5, 0.05, -radius * 0.18),
+		"A Child's First Step",
+		PackedStringArray(
+			[
+				"A small foot on cold stone, and a hand that was not hers steadying it.",
+				"She kept this one because it was the first thing one of her children ever learned.",
+			]
+		)
+	)
+	_add_thread_cache(
+		"SilkCacheMargin", &"lair.cache.margin",
+		centre + Vector3(-radius * 0.3, 0.05, radius * 0.5),
+		"The Margin of an Account",
+		PackedStringArray(
+			[
+				"A page of the Ledger, copied by someone who was not allowed to copy it.",
+				"In the margin, in a careful hand: I did not make them. I only remembered them into walking.",
+			]
+		)
+	)
+
+	var seal := UnderrootSeal.new()
+	seal.name = "UnderrootSeal"
+	seal.save_id = &"lair.underroot.seal"
+	seal.position = centre + Vector3(-radius * 0.62, 0.0, -radius * 0.45)
+	add_child(seal)
+	seal.look_at(Vector3(centre.x, seal.global_position.y, centre.z), Vector3.UP)
+
+
+func _add_thread_cache(
+	node_name: String, save_id: StringName, at: Vector3, title: String, lines: PackedStringArray
+) -> void:
+	var cache := ThreadCache.new()
+	cache.name = node_name
+	cache.save_id = save_id
+	cache.memory_title = title
+	cache.memory_lines = lines
+	add_child(cache)
+	cache.position = at
+
+
+## Called by `SpiderMotherBoss` when the cave starts to shake: every strand in
+## the ring pulls in at once.
+func tighten_webs() -> void:
+	if not is_instance_valid(_web_curtain):
+		return
+	var tween := create_tween()
+	tween.tween_property(_web_curtain, "scale", Vector3(0.82, 1.0, 0.82), 1.4)
+	tween.parallel().tween_property(_web_curtain, "rotation:y", 0.16, 1.4)
+
+
+## The web goes slack when the fight is over.
+func loosen_webs() -> void:
+	if not is_instance_valid(_web_curtain):
+		return
+	var tween := create_tween()
+	tween.tween_property(_web_curtain, "scale", Vector3.ONE, 2.6)
+	tween.parallel().tween_property(_web_curtain, "rotation:y", 0.0, 2.6)
 
 
 ## One pool of light per chamber, plus glowing crystals. Deliberately few: the
@@ -336,7 +615,8 @@ func _lights() -> void:
 ## are here to be mined this visit.
 func _seams() -> void:
 	const DROPS: Array[StringName] = [
-		&"item.iron_ore", &"item.gemstone", &"item.seaglass"
+		&"item.iron_ore", &"item.gemstone", &"item.seaglass",
+		&"item.amethyst", &"item.emerald", &"item.ruby", &"item.sapphire",
 	]
 	var count := seam_count
 	for i in count:
@@ -408,6 +688,9 @@ func _enemies() -> void:
 		var spider := SPIDER_SCENE.instantiate() as Node3D
 		spider.name = "CaveSpider%d" % i
 		(spider as Node).set("save_id", &"")
+		# Every one of these is one of her children. Killing enough of them is
+		# what wakes her, so a cave spider counts toward `CaveHunt`.
+		spider.set(&"counts_for_hunt", true)
 		add_child(spider)
 		spider.position = Vector3(point.x, 0.05, point.y)
 

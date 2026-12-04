@@ -1,0 +1,40 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/npc.tscn" id="5_npc"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="6_note"]
+
+[node name="BriarbankMarketHouseInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"store"
+room_size = Vector2(7.4, 6.6)
+accent = 3
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 2.1)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="MarketClerk" parent="." instance=ExtResource("5_npc")]
+position = Vector3(1.4, 0.05, -1.6)
+npc_name = "Market Clerk"
+role = "Briarbank"
+greeting_lines = PackedStringArray("Every crate has two marks: the beast and the debt. Read them both.", "We still trade in cake. We just do not let it multiply indoors.")
+coat_color = Color(0.5, 0.4, 0.28, 1)
+trim_color = Color(0.86, 0.8, 0.62, 1)
+skin_color = Color(0.8, 0.68, 0.54, 1)
+hair_color = Color(0.44, 0.26, 0.16, 1)
+facing_degrees = 180.0
+
+[node name="BriarbankContract" type="StaticBody3D" parent="."]
+position = Vector3(-1.8, 0.06, -1.2)
+script = ExtResource("6_note")
+note_title = "The two-mark contract"
+note_role = "Briarbank market house"
+lore_entry = &"lore.briarbank.guilds"
+lines = PackedStringArray("A beast bought here comes with a debt attached. The first mark names the animal; the second names what the buyer owes the guild.", "The cake catastrophe happened once. The quarantine came after, and the zone was never reclaimed. Nobody says the cake was evil; they say it was generous past the point of safety.")

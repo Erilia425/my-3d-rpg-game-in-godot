@@ -36,6 +36,7 @@ func _ready() -> void:
 	_check_database()
 	await _check_inventory()
 	await _check_equipment()
+	await _check_equipment_roster()
 	await _check_health()
 
 	var packed := load("res://scenes/test_room.tscn") as PackedScene
@@ -54,6 +55,7 @@ func _ready() -> void:
 	await _check_chests()
 	await _check_inventory_panel()
 	await _check_combat()
+	_check_quick_slots()
 
 	_finish()
 
@@ -527,6 +529,36 @@ func _on_health_died() -> void:
 	_death_signals += 1
 
 
+func _consumable_count() -> int:
+	var total := 0
+	for stack in _player.get_inventory_component().get_slots():
+		var data := stack["data"] as ItemData
+		if data != null and data.is_consumable():
+			total += int(stack["amount"])
+	return total
+
+
+func _check_quick_slots() -> void:
+	var health := _player.get_health_component() as HealthComponent
+	if health != null:
+		health.take_damage(15.0)
+	_player.add_item(_item(&"item.iron_dagger"), 1)
+	_player.add_item(_item(&"item.axe"), 1)
+	_player.add_item(_item(&"item.leather_armor"), 1)
+	_player.add_item(_item(&"item.health_potion"), 1)
+
+	_check(_player.use_quick_slot(0), "quick slot 1 equips a weapon from the bag")
+	_check(_player.use_quick_slot(1), "quick slot 2 equips a tool from the bag")
+	_check(_player.use_quick_slot(2), "quick slot 3 equips armour from the bag")
+	var before := _consumable_count()
+	_check(_player.use_quick_slot(3), "quick slot 4 uses a consumable")
+	_check(
+		_consumable_count() == before - 1,
+		"the quick consumable is spent exactly once"
+	)
+	_check(not _player.use_quick_slot(4), "an out-of-range quick slot is refused")
+
+
 func _finish() -> void:
 	if _failures.is_empty():
 		print("PHASE2_SMOKE_OK")
@@ -534,6 +566,480 @@ func _finish() -> void:
 	else:
 		push_error("PHASE2_SMOKE_FAILED: " + ", ".join(_failures))
 		get_tree().quit(1)
+
+
+func _check_equipment_roster() -> void:
+	var roster := [
+		&"item.iron_spear", &"item.bone_daggers", &"item.stonebreaker_hammer",
+		&"item.mossweave_outfit", &"item.iron_plate_armor",
+		&"item.marrow_silk_armor", &"item.mycelium_armor",
+		&"item.boneguard_armor", &"item.amethyst", &"item.emerald",
+		&"item.ruby", &"item.sapphire", &"item.heartstone",
+		&"item.marrow_blade", &"item.enchant_hearth",
+		&"item.enchant_ward", &"item.enchant_wind",
+	]
+	for id in roster:
+		_check(_item(id) != null, "roster item exists: %s" % id)
+
+	var spear := _item(&"item.iron_spear")
+	var daggers := _item(&"item.bone_daggers")
+	var hammer := _item(&"item.stonebreaker_hammer")
+	var plate := _item(&"item.iron_plate_armor")
+	var mycelium := _item(&"item.mycelium_armor")
+	if spear != null:
+		_check(spear.attack_reach > 0.0, "the spear reaches further")
+	if daggers != null:
+		_check(daggers.stamina_multiplier < 1.0, "the daggers cost less stamina")
+	if hammer != null:
+		_check(hammer.stamina_multiplier > 1.0, "the hammer costs more stamina")
+	if plate != null:
+		_check(plate.move_speed_bonus < 0.0, "plate slows the wearer")
+	if mycelium != null:
+		_check(mycelium.spore_resist > 0.0, "mycelium armour resists spores")
+
+	var inv := InventoryComponent.new()
+	add_child(inv)
+	var equipment := EquipmentComponent.new()
+	add_child(equipment)
+	equipment.setup(inv)
+	if spear != null:
+		inv.add_item(spear, 1)
+		equipment.equip(&"item.iron_spear")
+		_check(
+			is_equal_approx(equipment.get_attack_reach(), spear.attack_reach),
+			"the equipment reports the weapon's reach"
+		)
+	if plate != null:
+		inv.add_item(plate, 1)
+		equipment.equip(&"item.iron_plate_armor")
+		_check(
+			is_equal_approx(equipment.get_move_speed_bonus(), plate.move_speed_bonus),
+			"the equipment reports the outfit's weight"
+		)
+	inv.queue_free()
+	equipment.queue_free()
+
+	for recipe_id in [
+		&"recipe.iron_spear", &"recipe.stonebreaker_hammer",
+		&"recipe.iron_plate_armor", &"recipe.mossweave_outfit",
+		&"recipe.marrow_silk_armor", &"recipe.mycelium_armor",
+		&"recipe.bone_daggers", &"recipe.boneguard_armor",
+	]:
+		_check(
+			RecipeDatabase.get_recipe(recipe_id) != null,
+			"roster recipe exists: %s" % recipe_id
+		)
+
+	# --- ranged gear and the second weapon slot --------------------------
+	for id in [
+		&"item.hunting_bow", &"item.crossbow", &"item.spore_staff",
+		&"item.memory_bow", &"item.arrow", &"item.crossbow_bolt",
+		&"item.bone_shard",
+	]:
+		_check(_item(id) != null, "ranged item exists: %s" % id)
+	var bow := _item(&"item.hunting_bow")
+	var memory_bow := _item(&"item.memory_bow")
+	if memory_bow != null:
+		_check(memory_bow.memory_shot, "the Memory Bow has a memory shot")
+	if bow != null:
+		_check(
+			bow.equip_slot == ItemData.EquipSlot.RANGED,
+			"the bow equips in the ranged slot"
+		)
+		_check(bow.ranged_damage > 0.0, "the bow deals ranged damage")
+		_check(
+			not bow.ammo_item.is_empty(),
+			"the bow names its ammunition"
+		)
+
+	var ranged_inv := InventoryComponent.new()
+	add_child(ranged_inv)
+	var ranged_equipment := EquipmentComponent.new()
+	add_child(ranged_equipment)
+	ranged_equipment.setup(ranged_inv)
+	if bow != null:
+		ranged_inv.add_item(bow, 1)
+		ranged_equipment.equip(&"item.hunting_bow")
+		_check(
+			ranged_equipment.get_ranged_weapon() == bow,
+			"the equipment reports the ranged weapon"
+		)
+	ranged_inv.queue_free()
+	ranged_equipment.queue_free()
+
+	# --- smithy upgrades: legacy per-type and per-instance ----------------
+	var smith_inv := InventoryComponent.new()
+	add_child(smith_inv)
+	var smith_equipment := EquipmentComponent.new()
+	add_child(smith_equipment)
+	smith_equipment.setup(smith_inv)
+	smith_inv.add_item(_item(&"item.iron_sword"), 1)
+	smith_inv.add_item(_item(&"item.leather_armor"), 1)
+	smith_equipment.equip(&"item.iron_sword")
+	smith_equipment.equip(&"item.leather_armor")
+
+	# Old saves and UID-less gear still use the per-type fallback.
+	WorldState.set_counter(&"upgrade.item.iron_sword", 2)
+	WorldState.set_counter(&"upgrade.item.leather_armor", 2)
+	_check(
+		is_equal_approx(smith_equipment.get_attack_damage(), 22.0),
+		"legacy tempering adds damage to that weapon type"
+	)
+	_check(
+		is_equal_approx(smith_equipment.get_armor_value(), 6.0),
+		"legacy reinforcement adds armour to that outfit type"
+	)
+	WorldState.set_counter(&"upgrade.item.iron_sword", 0)
+	WorldState.set_counter(&"upgrade.item.leather_armor", 0)
+
+	# A real instance carries its own level.
+	_check(
+		smith_equipment.get_equipped_uid(ItemData.EquipSlot.MAIN_HAND) > 0,
+		"equipped gear carries a UID"
+	)
+	smith_equipment.set_equipped_level(ItemData.EquipSlot.MAIN_HAND, 2)
+	_check(
+		is_equal_approx(smith_equipment.get_attack_damage(), 22.0),
+		"the instance level adds damage to that sword"
+	)
+	smith_equipment.set_equipped_level(ItemData.EquipSlot.BODY, 2)
+	_check(
+		is_equal_approx(smith_equipment.get_armor_value(), 6.0),
+		"the instance level adds armour to that outfit"
+	)
+
+	smith_inv.add_item(_item(&"item.iron_sword"), 1)
+	smith_equipment.equip(&"item.iron_sword")
+	_check(
+		is_equal_approx(smith_equipment.get_attack_damage(), 18.0),
+		"a second sword keeps its own level"
+	)
+	var kept_level := false
+	for slot in smith_inv.get_slots():
+		if slot["id"] == &"item.iron_sword" and int(slot.get("level", 0)) == 2:
+			kept_level = true
+	_check(kept_level, "the tempered sword keeps its level in the bag")
+
+	smith_inv.add_item(_item(&"item.iron_dagger"), 1)
+	smith_equipment.equip(&"item.iron_dagger")
+	_check(
+		is_equal_approx(smith_equipment.get_attack_damage(), 14.0),
+		"another weapon does not inherit the sword's upgrade"
+	)
+	smith_inv.queue_free()
+	smith_equipment.queue_free()
+
+	# --- per-instance enchantments ---------------------------------------
+	var ench_inv := InventoryComponent.new()
+	add_child(ench_inv)
+	var ench_equipment := EquipmentComponent.new()
+	add_child(ench_equipment)
+	ench_equipment.setup(ench_inv)
+	ench_inv.add_item(_item(&"item.iron_sword"), 1)
+	ench_equipment.equip(&"item.iron_sword")
+	var base_damage := ench_equipment.get_attack_damage()
+	ench_equipment.set_equipped_enchant(
+		ItemData.EquipSlot.MAIN_HAND, Enchantments.HEARTH
+	)
+	_check(
+		is_equal_approx(
+			ench_equipment.get_attack_damage(),
+			base_damage + Enchantments.damage(Enchantments.HEARTH)
+		),
+		"an enchantment adds its effect to that instance"
+	)
+	_check(
+		_item(&"item.enchant_hearth") != null,
+		"the hearth enchantment scroll exists"
+	)
+	ench_inv.queue_free()
+	ench_equipment.queue_free()
+
+	# --- set bonus + audio fallback --------------------------------------
+	var set_inv := InventoryComponent.new()
+	add_child(set_inv)
+	var set_equipment := EquipmentComponent.new()
+	add_child(set_equipment)
+	set_equipment.setup(set_inv)
+	set_inv.add_item(_item(&"item.marrow_silk_armor"), 1)
+	set_inv.add_item(_item(&"item.memory_bow"), 1)
+	set_equipment.equip(&"item.marrow_silk_armor")
+	set_equipment.equip(&"item.memory_bow")
+	_check(set_equipment.has_set_bonus(), "the marrow pieces form a set")
+	_check(
+		is_equal_approx(set_equipment.get_ranged_damage_bonus(), 2.0),
+		"the marrow set adds ranged damage"
+	)
+	_check(
+		is_equal_approx(set_equipment.get_armor_value(), 6.0),
+		"the marrow set adds armour"
+	)
+
+	# Four pieces light the second tier. The marrow set fills main hand, body,
+	# ranged and tool, so it is reachable with the shipped items.
+	set_inv.add_item(_item(&"item.marrow_blade"), 1)
+	set_inv.add_item(_item(&"item.marrow_awl"), 1)
+	set_equipment.equip(&"item.marrow_blade")
+	set_equipment.equip(&"item.marrow_awl")
+	_check(
+		set_equipment.get_set_piece_count(&"set.marrow") == 4,
+		"four marrow pieces are counted"
+	)
+	_check(
+		SetBonuses.tier_for(&"set.marrow", 4) == 4,
+		"the set reaches its four-piece tier"
+	)
+	_check(
+		set_equipment.get_ranged_damage_bonus() >= 4.0,
+		"the four-piece marrow set improves ranged damage"
+	)
+	_check(
+		is_equal_approx(set_equipment.get_armor_value(), 8.0),
+		"the four-piece marrow set adds more armour"
+	)
+	_check(
+		is_equal_approx(set_equipment.get_attack_damage(), 22.0),
+		"the four-piece marrow set adds melee damage"
+	)
+	_check(
+		set_equipment.has_set_proc(&"proc.marrow_memory"),
+		"the four-piece marrow set grants its proc"
+	)
+	for set_id in [&"set.marrow", &"set.myceliad", &"set.bone"]:
+		_check(
+			not SetBonuses.proc_id(set_id).is_empty(),
+			"%s has a four-piece proc" % set_id
+		)
+	set_inv.queue_free()
+	set_equipment.queue_free()
+
+	# Every set piece needs a source, or the top tier is unreachable content.
+	for id in [
+		&"item.marrow_awl", &"item.spore_sickle",
+		&"item.myceliad_trowel", &"item.bone_bow", &"item.bone_saw",
+	]:
+		var piece := _item(id)
+		_check(piece != null, "set piece exists: %s" % id)
+		if piece != null:
+			_check(not piece.set_id.is_empty(), "%s belongs to a set" % id)
+		var sold := false
+		for offer in VendingMachine.OFFERS:
+			if StringName(offer.get("item", &"")) == id:
+				sold = true
+		_check(sold, "%s has a vendor source" % id)
+	for recipe_id in [
+		&"recipe.marrow_awl", &"recipe.spore_sickle",
+		&"recipe.myceliad_trowel", &"recipe.bone_bow", &"recipe.bone_saw",
+	]:
+		_check(
+			RecipeDatabase.get_recipe(recipe_id) != null,
+			"set recipe exists: %s" % recipe_id
+		)
+	_check(
+		AudioLibrary.resolve("missing_clip", AudioStreamWAV.new()) != null,
+		"missing recorded audio falls back safely"
+	)
+	_check(
+		FileAccess.file_exists("res://assets/audio/recorded/bow_draw.wav"),
+		"the recorded audio folder ships a placeholder"
+	)
+	_check(
+		ResourceLoader.exists("res://assets/models/first_person_bow.glb"),
+		"the placeholder bow ships"
+	)
+	var bow_scene := load("res://assets/models/first_person_bow.glb") as PackedScene
+	_check(bow_scene != null, "the placeholder bow loads")
+	if bow_scene != null:
+		var bow_node := bow_scene.instantiate()
+		var bow_anim := bow_node.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		_check(
+			bow_anim != null and bow_anim.has_animation(&"draw"),
+			"the skinned bow has a draw animation"
+		)
+		var bow_skeleton := bow_node.find_child("Skeleton3D", true, false) as Skeleton3D
+		_check(
+			bow_skeleton != null and bow_skeleton.get_bone_count() >= 4,
+			"the skinned bow has a bone chain"
+		)
+		var bow_mesh := bow_node.find_child("BowMesh", true, false) as MeshInstance3D
+		_check(
+			bow_mesh != null and bow_mesh.skin != null,
+			"the bow mesh is skinned to the skeleton"
+		)
+		bow_node.free()
+
+	# --- Vell's multi-round haggle ---------------------------------------
+	var haggle_bench := EnchantBench.new()
+	haggle_bench.name = "HaggleBench"
+	add_child(haggle_bench)
+	var haggle_vell := CharmPeddler.new()
+	haggle_vell.name = "HaggleProbe"
+	haggle_vell.npc_name = "Haggle Test"
+	haggle_vell.role = "Test Peddler"
+	haggle_vell.bench = NodePath("../HaggleBench")
+	add_child(haggle_vell)
+	await get_tree().process_frame
+
+	WorldClock.set_day(40)
+	WorldState.remember(&"npc.haggle_test", &"helped", 3)
+	_check(
+		haggle_vell.get_secondary_interaction_text().begins_with("Counter-offer (3"),
+		"trust three offers three haggle rounds"
+	)
+	_check(haggle_vell.secondary_interact(null), "the first haggle round runs")
+	_check(haggle_bench.remove_cost == 8, "the first round lowers the remove price")
+	_check(haggle_vell.secondary_interact(null), "the second haggle round runs")
+	_check(haggle_bench.remove_cost == 7, "the second round lowers it again (%d)" % haggle_bench.remove_cost)
+	_check(haggle_vell.secondary_interact(null), "the third haggle round runs")
+	_check(haggle_bench.remove_cost == 6, "the third round reaches the floor (%d)" % haggle_bench.remove_cost)
+	_check(
+		haggle_vell.get_secondary_interaction_text().is_empty(),
+		"no fourth round is offered"
+	)
+
+	WorldClock.set_day(41)
+	WorldState.remember(&"npc.haggle_test", &"helped", -2)
+	haggle_vell.call("_quote", haggle_bench)
+	_check(
+		haggle_bench.remove_cost == 13,
+		"a new day re-quotes from trust rather than yesterday's haggle"
+	)
+	_check(haggle_vell.secondary_interact(null), "trust one still allows a round")
+	_check(
+		haggle_vell.get_secondary_interaction_text().is_empty(),
+		"trust one allows exactly one round"
+	)
+
+	WorldClock.set_day(42)
+	WorldState.remember(&"npc.haggle_test", &"helped", -1)
+	_check(
+		not haggle_vell.get_secondary_interaction_text().is_empty(),
+		"trust zero still offers the refusal verb"
+	)
+	_check(haggle_vell.secondary_interact(null), "the refusal is handled")
+	haggle_vell.queue_free()
+	haggle_bench.queue_free()
+	await get_tree().process_frame
+
+	# --- gem-priced machine offers ---------------------------------------
+	var categorized := true
+	var gem_tier := false
+	for offer in VendingMachine.OFFERS:
+		if not offer.has("category"):
+			categorized = false
+		var pay := StringName(offer.get("pay", &""))
+		if pay in [
+			&"item.amethyst", &"item.emerald", &"item.ruby",
+			&"item.sapphire", &"item.heartstone",
+		]:
+			gem_tier = true
+	_check(categorized, "every machine offer has a category")
+	_check(gem_tier, "the machine accepts gem currency")
+	_check(
+		VendingMachine.EXCHANGE.size() >= 5,
+		"the machine has a gem exchange"
+	)
+
+	var forge_scene := load("res://features/world/interiors/rooms/thornridge_forge.tscn") as PackedScene
+	_check(forge_scene != null, "the forge loads")
+	if forge_scene != null:
+		var forge := forge_scene.instantiate()
+		add_child(forge)
+		await get_tree().process_frame
+		_check(
+			forge.get_node_or_null("SmithyBench") != null,
+			"the forge has a smithy bench"
+		)
+		var orrin := forge.get_node_or_null("Orrin") as QuestNpc
+		_check(orrin != null, "Orrin stands at the forge")
+		if orrin != null:
+			_check(
+				orrin.offers_quest == QuestLog.BONE_FORGE,
+				"Orrin offers the bone errand"
+			)
+		_check(
+			QuestLog.DEFS.has(QuestLog.BONE_FORGE),
+			"the bone errand has a definition"
+		)
+		forge.queue_free()
+		await get_tree().process_frame
+
+	var lab_scene := load("res://tests/equipment_lab.tscn") as PackedScene
+	_check(lab_scene != null, "the equipment lab loads")
+	if lab_scene != null:
+		var lab := lab_scene.instantiate()
+		add_child(lab)
+		await get_tree().process_frame
+		_check(lab.get_node_or_null("WeaponsCrate") != null, "the lab has a weapons crate")
+		_check(lab.get_node_or_null("OutfitsCrate") != null, "the lab has an outfit crate")
+		_check(lab.get_node_or_null("PracticeDummy") != null, "the lab has a practice dummy")
+		lab.queue_free()
+		await get_tree().process_frame
+
+	# --- draw pose, zoom steps and sounds --------------------------------
+	var player_scene := load("res://features/player/player.tscn") as PackedScene
+	if player_scene != null:
+		var probe := player_scene.instantiate()
+		var ranged := probe.get_node_or_null("PlayerRanged")
+		_check(ranged != null, "the player has a ranged handler")
+		if ranged != null:
+			var steps: Array = ranged.get("zoom_steps")
+			_check(steps.size() >= 2, "the ranged handler has zoom steps")
+		probe.free()
+	_check(
+		ResourceLoader.exists("res://assets/audio/sfx/bow_release.wav"),
+		"the bow release sound is imported"
+	)
+	_check(
+		ResourceLoader.exists("res://assets/audio/sfx/arrow_impact.wav"),
+		"the arrow impact sound is imported"
+	)
+	_check(
+		ResourceLoader.exists("res://assets/audio/sfx/sword_swing.wav"),
+		"the sword swing sound is imported"
+	)
+	_check(
+		ResourceLoader.exists("res://assets/audio/sfx/enemy_hurt.wav"),
+		"the enemy hurt sound is imported"
+	)
+
+	# --- world sources ----------------------------------------------------
+	var placements := {
+		"res://features/world/cave/mine_cave.tscn": "HammerChest",
+		"res://features/world/interiors/rooms/forest_edge_cottage.tscn": "BowChest",
+		"res://features/world/interiors/rooms/abandoned_house.tscn": "CrossbowChest",
+		"res://features/world/cave/myceliad_hollow.tscn": "SporeStaffChest",
+		"res://features/world/cave/bone_meadow.tscn": "BoneShard0",
+		"res://features/world/interiors/rooms/old_loom_tower.tscn": "CharmTable",
+	}
+	for path in placements.keys():
+		var scene_path := String(path)
+		var packed := load(scene_path) as PackedScene
+		_check(packed != null, "world source loads: %s" % scene_path.get_file())
+		if packed == null:
+			continue
+		var place := packed.instantiate()
+		add_child(place)
+		await get_tree().process_frame
+		_check(
+			place.get_node_or_null(placements[path]) != null,
+			"world source holds %s" % placements[path]
+		)
+		if scene_path.ends_with("bone_meadow.tscn"):
+			_check(
+				place.get_node_or_null("MarrowHound0") != null,
+				"the Bone Meadow has a Marrow Hound"
+			)
+			_check(
+				place.get_node_or_null("BoneWarden") != null,
+				"the Bone Meadow has a Warden"
+			)
+			_check(
+				QuestLog.DEFS.has(QuestLog.BONE_WARDEN),
+				"the Warden's errand has a definition"
+			)
+		place.queue_free()
+		await get_tree().process_frame
 
 
 func _check(condition: bool, message: String) -> void:

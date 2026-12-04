@@ -52,6 +52,22 @@ var _wood: StandardMaterial3D
 var _dark: StandardMaterial3D
 var _plank: StandardMaterial3D
 
+const GLB_ART := preload("res://features/world/glb_art.gd")
+
+## The authored flower patches keep their 2D sprites hidden under this GLB.
+const GLB_BY_NAME: Dictionary = {
+	&"Flowers018": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers027": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers028": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers038": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers047": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers054": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers064": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers066": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers067": preload("res://assets/models/props/wildflowers_art.glb"),
+	&"Flowers070": preload("res://assets/models/props/wildflowers_art.glb"),
+}
+
 
 func _ready() -> void:
 	_rng.seed = seed_value if seed_value != 0 else hash(name)
@@ -108,6 +124,16 @@ func _ready() -> void:
 			_cactus()
 		Kind.DEAD_TREE:
 			_dead_tree()
+
+	var packed: PackedScene = GLB_BY_NAME.get(StringName(name)) as PackedScene
+	if packed != null:
+		var art := packed.instantiate()
+		art.name = "GlbArt"
+		add_child(art)
+		GLB_ART.apply_texture(art, FLOWER_TEXTURE)
+		for child in get_children():
+			if child != art and (child is Sprite3D or child is AnimatedSprite3D):
+				child.visible = false
 
 	TownParts.merge_children(self)
 
@@ -191,6 +217,10 @@ func _hand_to_gather(height: float, radius: float, drop_override: StringName = &
 	gather.drop_item = drop_override if not drop_override.is_empty() else wood_item
 	gather.drop_amount = 2
 	gather.hits_required = 3
+	# An axe is faster, but a player who has not found one can still cut a tree
+	# down by hand with a little more work.
+	gather.allow_bare_hands = true
+	gather.bare_hits_required = 5
 	gather.regrow_days = 6
 	gather.collision_radius = radius
 	gather.collision_height = clampf(height * 0.4, 1.2, 2.4)
@@ -433,6 +463,9 @@ func _sprite(
 	sprite.shaded = false
 	sprite.double_sided = true
 	sprite.pixel_size = height / float(maxi(texture.get_height(), 1))
-	sprite.position = at + Vector3(0, height * 0.5, 0)
+	# Sink the painted quad a touch: every cut has a few transparent rows under
+	# its base, so a centre-at-half-height placement reads as hovering. Small
+	# props move only millimetres; a tall tree comes down a few centimetres.
+	sprite.position = at + Vector3(0, height * 0.5 - height * 0.05, 0)
 	parent.add_child(sprite)
 	return sprite

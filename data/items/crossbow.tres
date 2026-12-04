@@ -1,0 +1,23 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/crossbow.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.crossbow"
+display_name = "Crossbow"
+icon = ExtResource("2_icon")
+description = "A heavy latch and a short, thick bolt. Slower to span than a bow, and much less polite about it."
+kind = 1
+stack_size = 1
+value = 90
+tags = PackedStringArray("weapon", "ranged", "crossbow")
+equip_slot = 4
+ranged_damage = 18.0
+ranged_range = 28.0
+ranged_cooldown = 1.6
+projectile_speed = 42.0
+ammo_item = &"item.crossbow_bolt"
+ammo_amount = 1
+projectile_kind = &"bolt"

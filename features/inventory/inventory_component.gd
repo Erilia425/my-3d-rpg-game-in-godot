@@ -11,42 +11,112 @@ signal inventory_changed()
 
 @export var capacity: int = 24
 
-## One entry per stack: {"id": StringName, "data": ItemData, "amount": int}
+## One entry per stack: {"id": StringName, "data": ItemData, "amount": int,
+## "uid": int, "level": int}. `uid` is 0 for stackable items (no instance
+## identity); unique equipment gets one so its smithing level can travel with it.
 var _stacks: Array[Dictionary] = []
 
 
-## Adds up to `amount` items and returns how many actually fit.
-func add_item(data: ItemData, amount: int = 1) -> int:
+func _next_uid() -> int:
+	return WorldState.add_counter(&"item.uid", 1)
+
+
+## Adds up to `amount` items and returns how many actually fit. `uid`/`level`
+## are used when returning a specific instance (unequipping); new unique items
+## get a fresh UID.
+func add_item(
+	data: ItemData, amount: int = 1, uid: int = 0,
+	level: int = 0, enchant: StringName = &""
+) -> int:
 	if data == null or amount <= 0:
 		return 0
 
 	var per_stack := maxi(data.stack_size, 1)
 	var remaining := amount
 
-	# Top up stacks that already hold this item.
-	for stack in _stacks:
-		if remaining <= 0:
-			break
-		if stack["id"] != data.id:
-			continue
-		var room := per_stack - int(stack["amount"])
-		if room <= 0:
-			continue
-		var moved := mini(room, remaining)
-		stack["amount"] = int(stack["amount"]) + moved
-		remaining -= moved
+	if per_stack > 1:
+		# Stackable goods have no instance identity.
+		for stack in _stacks:
+			if remaining <= 0:
+				break
+			if stack["id"] != data.id:
+				continue
+			var room := per_stack - int(stack["amount"])
+			if room <= 0:
+				continue
+			var moved := mini(room, remaining)
+			stack["amount"] = int(stack["amount"]) + moved
+			remaining -= moved
 
-	# Then open new stacks while slots remain.
-	while remaining > 0 and _stacks.size() < capacity:
-		var moved := mini(per_stack, remaining)
-		_stacks.append({"id": data.id, "data": data, "amount": moved})
-		remaining -= moved
+		while remaining > 0 and _stacks.size() < capacity:
+			var moved := mini(per_stack, remaining)
+			_stacks.append({"id": data.id, "data": data, "amount": moved, "uid": 0, "level": 0})
+			remaining -= moved
+	else:
+		# Unique items: one stack each, so uid and level belong to that instance.
+		while remaining > 0 and _stacks.size() < capacity:
+			var instance_uid := uid if (uid > 0 and remaining == amount) else _next_uid()
+			_stacks.append({
+				"id": data.id,
+				"data": data,
+				"amount": 1,
+				"uid": instance_uid,
+				"level": level,
+				"enchant": enchant,
+			})
+			remaining -= 1
 
 	var added := amount - remaining
 	if added > 0:
 		item_added.emit(data, added)
 		inventory_changed.emit()
 	return added
+
+
+## Removes exactly one item and returns its instance data (`uid`, `level`).
+## Returns an empty dictionary when the item is not held.
+func take_one(id: StringName) -> Dictionary:
+	var index := _stacks.size() - 1
+	while index >= 0:
+		var stack := _stacks[index]
+		if stack["id"] == id:
+			var meta := {
+				"uid": int(stack.get("uid", 0)),
+				"level": int(stack.get("level", 0)),
+				"enchant": StringName(stack.get("enchant", &"")),
+			}
+			stack["amount"] = int(stack["amount"]) - 1
+			if int(stack["amount"]) <= 0:
+				_stacks.remove_at(index)
+			inventory_changed.emit()
+			var data := ItemDatabase.get_item(id)
+			if data != null:
+				item_removed.emit(data, 1)
+			return meta
+		index -= 1
+	return {}
+
+
+## Removes one item from a specific inventory row. Returns its id and instance
+## meta so the caller can put the exact same item into the world (dropping).
+func take_one_at(index: int) -> Dictionary:
+	if index < 0 or index >= _stacks.size():
+		return {}
+	var stack: Dictionary = _stacks[index]
+	var id := StringName(stack.get("id", &""))
+	var meta := {
+		"uid": int(stack.get("uid", 0)),
+		"level": int(stack.get("level", 0)),
+		"enchant": StringName(stack.get("enchant", &"")),
+	}
+	stack["amount"] = int(stack["amount"]) - 1
+	if int(stack["amount"]) <= 0:
+		_stacks.remove_at(index)
+	inventory_changed.emit()
+	var data := ItemDatabase.get_item(id)
+	if data != null:
+		item_removed.emit(data, 1)
+	return {"id": id, "meta": meta}
 
 
 ## Removes `amount` items. Returns false and changes nothing if there are too few.
@@ -154,10 +224,16 @@ func clear() -> void:
 func save_data() -> Dictionary:
 	var stacks: Array = []
 	for stack in _stacks:
-		stacks.append({
+		var entry := {
 			"id": String(stack["id"]),
 			"amount": int(stack["amount"]),
-		})
+		}
+		if int(stack.get("uid", 0)) > 0 or int(stack.get("level", 0)) > 0:
+			entry["uid"] = int(stack.get("uid", 0))
+			entry["level"] = int(stack.get("level", 0))
+		if not StringName(stack.get("enchant", &"")).is_empty():
+			entry["enchant"] = String(stack.get("enchant", ""))
+		stacks.append(entry)
 	return {"capacity": capacity, "stacks": stacks}
 
 
@@ -177,6 +253,12 @@ func load_data(data: Dictionary) -> void:
 			push_warning("InventoryComponent: skipping unknown item '%s'" % id)
 			continue
 
-		add_item(data_item, amount)
+		add_item(
+			data_item,
+			amount,
+			int(entry.get("uid", 0)),
+			int(entry.get("level", 0)),
+			StringName(entry.get("enchant", ""))
+		)
 
 	inventory_changed.emit()

@@ -1,0 +1,61 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/hazmat_patrol_npc.tscn" id="5_agent"]
+[ext_resource type="Script" path="res://features/interaction/cave_note.gd" id="6_note"]
+
+[node name="BoundaryOfficeInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"office"
+room_size = Vector2(8, 6)
+accent = 4
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 2.2)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="Agent047" parent="." instance=ExtResource("5_agent")]
+position = Vector3(-1.7, 0.05, -1.6)
+npc_name = "Agent 047"
+role = "Lantern Field Officer"
+greeting_lines = PackedStringArray("The forest looped three times on my watch. The house was west and appeared north. Write it down exactly as it happened.", "Do not ask me what is under the lavender. My report does not have that paragraph.")
+
+[node name="AgentVale" parent="." instance=ExtResource("5_agent")]
+position = Vector3(1.7, 0.05, -1.6)
+npc_name = "Agent Vale"
+role = "Lantern Liaison"
+greeting_lines = PackedStringArray("Our file on this village is older than our authority over it. We inherited the instructions and misread them.", "The cuts in the root network predate the office. We found the damage and decided it was an opportunity. That was the mistake.")
+
+[node name="LanternDossier" type="StaticBody3D" parent="."]
+position = Vector3(-2.4, 0.06, 0.7)
+script = ExtResource("6_note")
+note_title = "LTR-HOL-Δ, restricted"
+note_role = "Project Lantern"
+lines = PackedStringArray("Unusual Phenomena Task Force. Operational zone: Mycelgrove Hollow and the neighbouring settlements. Primary hazards: memory anomalies, liminal entities, semi-conscious structures, disappearance incidents.", "Field Coordinator: [REDACTED]. Unauthorised observation of Hollow entities results in quarantine and disciplinary review.", "One entry in the missing-persons ledger is marked FERN* — LIMINAL SUBJECT, HIGH PRIORITY, CONTAINMENT. The status column is handwritten over the typewritten text.", "The ledger's dates are blurred in the copy that reached the office. The field notes are not: GPS looping, teeth baskets humming without contact, children reciting rhymes in the wrong sequence.")
+
+[node name="Report047" type="StaticBody3D" parent="."]
+position = Vector3(-2.4, 0.06, -0.6)
+script = ExtResource("6_note")
+note_title = "Field report — Agent 047"
+note_role = "Lantern field officer"
+lines = PackedStringArray("The forest looped three times on my watch. The house should have been west and appeared north. I have written it exactly as it happened.", "Children were singing where there were no children. The teeth baskets hummed without contact. The fog shifted with the humming.", "Conclusion: the observation point is unstable. Recommendation: do not send a second surveyor alone.")
+
+[node name="ReportVale" type="StaticBody3D" parent="."]
+position = Vector3(2.4, 0.06, -0.6)
+script = ExtResource("6_note")
+note_title = "Field report — Agent Vale"
+note_role = "Lantern liaison"
+lines = PackedStringArray("Our instructions came from records we did not write. We inherited them and read containment as permission to keep the passage open.", "A team went through the Door. One person returned. The report was sealed and the name removed.", "The cuts in the root network are older than this office. We found the damage and called it an opportunity. That was the mistake.", "We are still studying the wrong side of the doorway.")
+
+[node name="MissingNotice" type="StaticBody3D" parent="."]
+position = Vector3(2.4, 0.06, 0.7)
+script = ExtResource("6_note")
+note_title = "Missing — name withheld"
+note_role = "Boundary notice"
+lines = PackedStringArray("Last seen at the edge of the Wyrdwood. The search path looped three times and returned to the same stone. The journal mentions children singing where no children were.", "Another entry: footprints end in the Ashfall marsh; the field log says only that time dilation was confirmed.", "Officers are reminded that a person who comes back is not necessarily the person who went in. Report the difference, however small.", "Do not write a year on the notice. The office stopped keeping them after the third rewrite.")

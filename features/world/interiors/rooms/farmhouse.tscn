@@ -1,0 +1,58 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="5_npc"]
+[ext_resource type="PackedScene" path="res://features/npc/bird_boy_npc.tscn" id="6_bird"]
+
+[node name="FarmhouseInterior" type="Node3D"]
+script = ExtResource("1_room")
+layout = &"farmhouse"
+room_size = Vector2(8.4, 7.2)
+accent = 1
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 2.3)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("4_pause")]
+
+[node name="MaraVale" parent="." instance=ExtResource("5_npc")]
+position = Vector3(-2.8, 0.05, -1.6)
+npc_name = "Mara Vale"
+role = "Farmkeeper"
+greeting_lines = PackedStringArray("The orchard is older than the house. The apples still know which way the sun moves.", "Finch sleeps lightly. He hears every bird beyond the window.")
+coat_color = Color(0.43, 0.34, 0.22, 1)
+trim_color = Color(0.74, 0.59, 0.32, 1)
+hair_color = Color(0.24, 0.18, 0.12, 1)
+scheduled = true
+active_from_hour = 18
+active_to_hour = 8
+
+[node name="OrenVale" parent="." instance=ExtResource("5_npc")]
+position = Vector3(2.5, 0.05, -1.6)
+npc_name = "Oren Vale"
+role = "Cider Miller"
+greeting_lines = PackedStringArray("The press can wait until morning. Sit by the fire a while.", "The mill wheel keeps turning in my head, even after I come home.")
+coat_color = Color(0.39, 0.3, 0.2, 1)
+trim_color = Color(0.62, 0.43, 0.25, 1)
+hair_color = Color(0.3, 0.23, 0.16, 1)
+scheduled = true
+active_from_hour = 18
+active_to_hour = 8
+
+[node name="FinchVale" parent="." instance=ExtResource("6_bird")]
+position = Vector3(1.4, 0.05, 0.4)
+npc_name = "Finch Vale"
+role = "Bird Boy"
+greeting_lines = PackedStringArray("I can tell the hour by the birds outside.", "I heard a new song near the lavender rows. The suited men did not like it.")
+coat_color = Color(0.43, 0.37, 0.26, 1)
+trim_color = Color(0.81, 0.66, 0.37, 1)
+hair_color = Color(0.55, 0.39, 0.19, 1)
+model_scale = 0.78
+scheduled = true
+active_from_hour = 18
+active_to_hour = 8

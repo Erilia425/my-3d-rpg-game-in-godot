@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://b0sirk5rbqi7t"]
+
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://jw38xtixqlpi" path="res://assets/icons/items/marrow_blade.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.marrow_blade"
+display_name = "Marrow Blade"
+icon = ExtResource("2_icon")
+description = "A long blade cut from a single bone and bound in dark thread. Light for its size, and it reaches further than it looks."
+kind = 1
+value = 160
+equip_slot = 1
+damage = 14.0
+attack_reach = 0.3
+stamina_multiplier = 0.9
+set_id = &"set.marrow"

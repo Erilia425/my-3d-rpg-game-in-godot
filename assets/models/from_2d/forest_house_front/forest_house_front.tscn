@@ -1,0 +1,163 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_front.png" id="1_art"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Rustic Pixel Wood Texture Set__forest_house_walls.png" id="2_walls"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_roof.png" id="3_roof"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_windows.png" id="4_windows"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_chimney_smoke.png" id="5_chimney"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_front_flipped.png" id="6_flipped"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_front_filled.png" id="7_filled"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/textures/Pixel-Art Forest Village Asset Sheet__house_front_filled_flipped.png" id="8_filled_flip"]
+
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.46, 0.42, 0.33, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_roof"]
+albedo_color = Color(0.3, 0.35, 0.19, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_stone"]
+albedo_color = Color(0.48, 0.46, 0.41, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_wall_art"]
+albedo_texture = ExtResource("2_walls")
+texture_filter = 0
+uv1_scale = Vector3(2, 2, 1)
+shading_mode = 0
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_front_art"]
+albedo_texture = ExtResource("7_filled")
+transparency = 2
+alpha_scissor_threshold = 0.5
+texture_filter = 0
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="StandardMaterial3D" id="mat_back_art"]
+albedo_texture = ExtResource("8_filled_flip")
+transparency = 2
+alpha_scissor_threshold = 0.5
+texture_filter = 0
+cull_mode = 2
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="box_side"]
+size = Vector3(0.18, 3.2, 3.0)
+
+[sub_resource type="BoxMesh" id="box_back"]
+size = Vector3(3.5, 3.2, 0.18)
+
+[sub_resource type="BoxMesh" id="box_foundation"]
+size = Vector3(3.9, 0.5, 3.4)
+
+[sub_resource type="StandardMaterial3D" id="mat_roof_art"]
+albedo_texture = ExtResource("3_roof")
+texture_filter = 0
+uv1_scale = Vector3(4, 4, 1)
+shading_mode = 0
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="box_roof_left"]
+size = Vector3(2.0, 0.12, 3.4)
+
+[sub_resource type="BoxMesh" id="box_roof_right"]
+size = Vector3(2.0, 0.12, 3.4)
+
+[sub_resource type="BoxMesh" id="box_chimney"]
+size = Vector3(0.4, 0.7, 0.4)
+
+[sub_resource type="BoxMesh" id="box_front_face"]
+size = Vector3(3.66, 5.0, 0.02)
+
+[sub_resource type="BoxMesh" id="box_back_face"]
+size = Vector3(3.66, 5.0, 0.02)
+
+[sub_resource type="BoxMesh" id="box_side_face"]
+size = Vector3(3.0, 3.2, 0.02)
+
+[sub_resource type="BoxShape3D" id="shape_collision"]
+size = Vector3(3.7, 3.5, 3.2)
+
+[node name="ForestHouseFront" type="Node3D"]
+metadata/source_sheet = "../../Hollow_2D/assets/Pixel-Art Forest Village Asset Sheet.png"
+metadata/crop_rect = "0,391.9027,252.46786,344.6233"
+
+[node name="FrontFace" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_front_face")
+material_override = SubResource("mat_front_art")
+position = Vector3(0, 2.5, -1.56)
+
+[node name="BackFace" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_back_face")
+material_override = SubResource("mat_back_art")
+position = Vector3(0, 2.5, 1.65)
+
+[node name="LeftWall" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_side")
+material_override = SubResource("mat_wall_art")
+position = Vector3(-1.75, 1.6, 0)
+
+[node name="RightWall" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_side")
+material_override = SubResource("mat_wall_art")
+position = Vector3(1.75, 1.6, 0)
+
+[node name="BackWall" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_back")
+material_override = SubResource("mat_wall_art")
+position = Vector3(0, 1.6, 1.5)
+
+[node name="Foundation" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_foundation")
+material_override = SubResource("mat_stone")
+position = Vector3(0, 0.25, 0)
+
+[node name="RoofLeft" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_roof_left")
+material_override = SubResource("mat_roof_art")
+position = Vector3(-0.848, 3.77, 0.1)
+rotation_degrees = Vector3(0, 0, 32)
+
+[node name="RoofRight" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_roof_right")
+material_override = SubResource("mat_roof_art")
+position = Vector3(0.848, 3.77, 0.1)
+rotation_degrees = Vector3(0, 0, -32)
+
+[node name="LeftFaceArt" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_side_face")
+material_override = SubResource("mat_back_art")
+position = Vector3(-1.86, 1.6, 0)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="RightFaceArt" type="MeshInstance3D" parent="."]
+mesh = SubResource("box_side_face")
+material_override = SubResource("mat_front_art")
+position = Vector3(1.86, 1.6, 0)
+rotation_degrees = Vector3(0, 90, 0)
+
+[node name="Chimney" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("box_chimney")
+material_override = SubResource("mat_stone")
+position = Vector3(-1.2, 3.9, 0.8)
+
+[node name="ChimneySmokeArt" type="Sprite3D" parent="."]
+texture_filter = 0
+alpha_cut = 1
+shaded = false
+double_sided = true
+pixel_size = 0.014
+texture = ExtResource("5_chimney")
+position = Vector3(-0.9, 4.5, 0.7)
+
+[node name="Collision" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+position = Vector3(0, 1.75, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Collision"]
+shape = SubResource("shape_collision")

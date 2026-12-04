@@ -1,8 +1,11 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://features/combat/enemy.gd" id="1_enemy"]
 [ext_resource type="Script" path="res://features/stats/health_component.gd" id="2_health"]
 [ext_resource type="SpriteFrames" path="res://assets/from_2d/frames/ghost_spider.tres" id="3_frames"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/ghost_spider_art.glb" id="4_glb"]
+[ext_resource type="Script" path="res://features/world/glb_texture_node.gd" id="5_tex"]
+[ext_resource type="Texture2D" path="res://assets/from_2d/sprites/ghost_spider.png" id="6_spiderart"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_spider"]
 radius = 0.5
@@ -30,6 +33,7 @@ shape = SubResource("CapsuleShape3D_spider")
 unique_name_in_owner = true
 
 [node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="Visual"]
+visible = false
 position = Vector3(0, 0.44, 0)
 sprite_frames = ExtResource("3_frames")
 animation = &"idle"
@@ -40,6 +44,12 @@ alpha_cut = 1
 shaded = false
 double_sided = true
 pixel_size = 0.008
+
+[node name="GlbArt" parent="Visual" instance=ExtResource("4_glb")]
+script = ExtResource("5_tex")
+texture = ExtResource("6_spiderart")
+position = Vector3(0, 0.05, 0)
+scale = Vector3(0.45, 0.45, 0.45)
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("2_health")

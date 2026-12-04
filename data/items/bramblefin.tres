@@ -1,0 +1,16 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/bramblefin.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.bramblefin"
+display_name = "Bramblefin"
+icon = ExtResource("2_icon")
+description = "A speckled trout with an orange belly. It hides under roots in cold, fast water and startles at a carelessly moved bait."
+kind = 3
+stack_size = 5
+value = 12
+tags = PackedStringArray("fish", "food", "cold_water")
+restore_stamina = 18.0

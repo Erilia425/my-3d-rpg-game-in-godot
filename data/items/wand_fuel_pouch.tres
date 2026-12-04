@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/wand_fuel_pouch.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.wand_fuel_pouch"
+display_name = "Coal Pouch"
+description = "A stitched leather pouch for charcoal. fitting it to the Cinder Wand at the seamstress's bench carries more fuel and makes found fuel last longer."
+icon = ExtResource("2_icon")
+kind = 0
+stack_size = 3
+value = 5
+tags = PackedStringArray("upgrade", "cave")

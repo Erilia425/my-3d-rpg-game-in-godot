@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossRewardData" format=3 uid="uid://d2vakq56xor2i"]
+
+[ext_resource type="Script" uid="uid://wp5fh6y2evmd" path="res://data/boss_rewards/boss_reward_data.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+boss_id = &"spider_mother"
+outcome_id = &"slain"
+title = "The Broken Spindle"
+items = Array[StringName]([&"item.broken_spindle", &"item.marrow_silk", &"item.memory_honey"])
+item_amounts = Array[int]([1, 2, 1])
+xp = 120
+coins = 60
+abilities = Array[StringName]([&"thread_sight"])
+recipes = Array[StringName]([&"recipe.memory_lantern"])
+world_flags = Array[StringName]([&"world.spider_mother.slain", &"world.spider_mother.silk_unstable"])
+discovery_id = &"discovery.spider_mother"
+outcome_line = "You cut her out of the web. The silk under the houses pulls loose at once."
+summary = "Her silk is cut at the root. The spindles still turn, but the web under the houses has begun to pull loose, and the memories she kept are drifting."

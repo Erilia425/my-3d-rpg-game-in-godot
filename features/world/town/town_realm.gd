@@ -58,7 +58,32 @@ const PATCH_COUNT := 130
 
 const RIBBON_SCRIPT := preload("res://features/world/town/town_ribbon.gd")
 const RIVER_WADE_SCRIPT := preload("res://features/world/river_wade.gd")
+const SKY_DIRECTOR_SCRIPT := preload("res://features/world/sky_director_node.gd")
+const AUTUMN_AUDIO_SCRIPT := preload("res://features/world/autumn_audio.gd")
+const APIARY_HARVEST_SCRIPT := preload("res://features/interaction/apiary_harvest.gd")
 const BUILDING_SCRIPT := preload("res://features/world/town/town_building.gd")
+const FISHING_SPOT_SCRIPT := preload("res://features/interaction/fishing_spot.gd")
+const INVESTIGATION_BOARD_SCRIPT := preload("res://features/interaction/investigation_board.gd")
+const BEEKEEPING_SCRIPT := preload("res://features/interaction/beekeeping_station.gd")
+const TRACKING_SCRIPT := preload("res://features/interaction/tracking_trail.gd")
+const CLOCKWORK_SCRIPT := preload("res://features/interaction/clockwork_puzzle.gd")
+const MUSIC_SCRIPT := preload("res://features/interaction/music_puzzle.gd")
+const FESTIVAL_BOARD_SCRIPT := preload("res://features/interaction/festival_board.gd")
+const APOTHECARY_SCRIPT := preload("res://features/interaction/apothecary_station.gd")
+const MOTH_SCRIPT := preload("res://features/interaction/moth_catching.gd")
+const WEB_BELOW_GATE_SCRIPT := preload("res://features/world/town/web_below_gate.gd")
+const CAVE_NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
+const PAIR_CHATTER_SCRIPT := preload("res://features/npc/npc_pair_chatter.gd")
+const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
+const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
+const RUIN_CATHEDRAL := preload("res://assets/models/ruins/cathedral_ruin.glb")
+const RUIN_ARCH := preload("res://assets/models/ruins/ruin_arch.glb")
+const RUIN_STONES := preload("res://assets/models/ruins/speaking_stones.glb")
+const RUIN_TEMPLE := preload("res://assets/models/ruins/temple_ruin.glb")
+const COTTAGE_SCENE := preload("res://features/world/structures/dark_stone_cottage_02.tscn")
+const HOUSE1_SCENE := preload("res://features/world/structures/house1_thatch_cottage.tscn")
+const LIMINAL_SCRIPT := preload("res://features/world/liminal_crossing.gd")
+const GUEST_SCENE := preload("res://features/combat/guest.tscn")
 const PROP_SCRIPT := preload("res://features/world/town/town_prop.gd")
 const ICON_SPRUCE_LOG := preload("res://assets/icons/items/spruce_log.svg")
 const ICON_BIRCH_LOG := preload("res://assets/icons/items/birch_log.svg")
@@ -75,6 +100,31 @@ const TINTS: Array[Color] = [
 ]
 const SNOW_TINT := Color(0.82, 0.9, 1, 1)
 const DEAD_TINT := Color(0.82, 0.78, 0.72, 1)
+## Tints for the painted tree texture in the mill's endless autumn: scarlet,
+## rust, gold, amber and a green that is still fading.
+const AUTUMN_TINTS: Array[Color] = [
+	Color(0.86, 0.24, 0.16, 1),
+	Color(0.95, 0.44, 0.13, 1),
+	Color(0.98, 0.74, 0.20, 1),
+	Color(0.80, 0.52, 0.20, 1),
+	Color(0.46, 0.58, 0.25, 1),
+]
+
+## Petal colours for the flower palette. A tint is applied only to the pale
+## petals of an existing bloom texture (`_tinted_flower()`), so one painted flower
+## becomes a whole cottage garden without a second art asset. Stems, leaves and
+## outlines keep their green, and the old white flower stays the most common
+## bloom so colour arrives *around* it. See AGENTS.md 10.2.
+const FLOWER_TINTS: Array[Color] = [
+	Color(0.93, 0.34, 0.52, 1),   # rose
+	Color(0.80, 0.15, 0.20, 1),   # crimson
+	Color(0.97, 0.55, 0.18, 1),   # marigold
+	Color(0.99, 0.84, 0.28, 1),   # butter
+	Color(0.56, 0.34, 0.88, 1),   # violet
+	Color(0.78, 0.64, 0.97, 1),   # lavender
+	Color(0.36, 0.60, 0.95, 1),   # cornflower
+	Color(0.44, 0.86, 0.78, 1),   # mint
+]
 
 ## Base floor colours for the seven regions. `_seams()` cross-fades the same
 ## constants, so a region and its border can never drift apart.
@@ -90,9 +140,13 @@ const NPC_SCENE := preload("res://features/npc/quest_npc.tscn")
 const GATE_SCRIPT := preload("res://features/world/area_gate.gd")
 const GATHER_SCENE := preload("res://features/gathering/gather_node.tscn")
 const PICKUP_SCENE := preload("res://features/interaction/world_pickup.tscn")
+const BIRD_BOY_SCENE := preload("res://features/npc/bird_boy_npc.tscn")
+const HAZMAT_PATROL_SCENE := preload("res://features/npc/hazmat_patrol_npc.tscn")
 
 ## Where the cave mouth sits beside the north road, and the scene it opens into.
 const CAVE_SCENE := "res://features/world/cave/mine_cave.tscn"
+const BOUNDARY_OFFICE_SCENE := "res://features/world/interiors/rooms/boundary_office.tscn"
+const KANSAS_DOORWAY_SCENE := "res://features/world/interiors/rooms/kansas_doorway.tscn"
 const CAVE_MOUTH := Vector2(18, -110)
 ## The stair down to the Spider Mother's lair. It stands where she used to wait
 ## in the open, a few metres south of the old cottages: the same spot, now with
@@ -103,8 +157,45 @@ const LAIR_STAIR := Vector2(-12, -46)
 ## caves: a different cave on every entry. The Old Adit keeps its own gate.
 const WILD_CAVE_SCENE := "res://features/world/cave/wild_caves.tscn"
 const WILD_CAVE_MOUTH := Vector2(-56, -62)
+## The second boss's door: a fungal sink in the old settlement's edge.
+const GUARDIAN_SINK := Vector2(36, -70)
+const GUARDIAN_SCENE := "res://features/world/cave/myceliad_hollow.tscn"
+## The Bone Meadow, far east of the town: a gate to the bone-shard source.
+const BONE_MEADOW := Vector2(150, 40)
+## Four places along the authored South River where Rowan can listen and fish.
+const FISH_POINTS: Array[Vector2] = [
+	Vector2(-84, 26), Vector2(-26, 34), Vector2(32, 43), Vector2(86, 48),
+]
+const BONE_MEADOW_SCENE := "res://features/world/cave/bone_meadow.tscn"
 const MEMORY_STONE_SCENE := preload("res://features/magic/memory_stone.tscn")
 const LORE_WELL_SCENE := preload("res://features/interaction/lore_well.tscn")
+## Thatch's apiary: the bee yard on the open ground east of the Hive Tower. The
+## tower stores and sells the honey; the yard is where the bees actually live.
+const APIARY := Vector2(68.5, -42.5)
+## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
+## track, toward the road that leaves for Stonebridge; the two map pins remain
+## separate so they can be discovered and fast-travelled to independently.
+const FARMSTEAD := Vector2(112.0, 119.0)
+## CANON: the mill is beyond the western tree line on the old road to
+## Stonebridge, in a patch of eternal autumn. Moved further out so the season
+## has room of its own instead of sitting beside the village meadow.
+const CIDER_MILL := Vector2(-272.0, 96.0)
+## CANON: beyond the Hollow boundary, a landmark rather than a town. Placed near
+## the far west edge of the realm, still reachable by a track.
+const LAVENDER_FIELD := Vector2(-424.0, 52.0)
+## Radius of the permanent autumn pocket around the mill.
+const AUTUMN_RADIUS := 82.0
+## The authored tree at (-2, -8) is the Hollow Oak: the oldest natural thing
+## in the village. Its node keeps its old name because other content refers to
+## it; the lore is added around it rather than by renaming it.
+const HOLLOW_OAK := Vector2(-2.0, -8.0)
+## The old settlement north of town. The lore says the forest has spent
+## centuries trying to remember this place correctly, so its story is told by
+## what is missing: a house-shaped gap, scratched-out names and pale honey.
+const OLD_SETTLEMENT := Vector2(11.0, -74.0)
+const FARMHOUSE_SCENE := "res://features/world/interiors/rooms/farmhouse.tscn"
+const FARM_BARN_SCENE := "res://features/world/interiors/rooms/farm_barn.tscn"
+const CIDER_MILL_SCENE := "res://features/world/interiors/rooms/cider_mill.tscn"
 
 ## Safe arrival points for map fast travel, keyed by village kind. Filled while
 ## the village is built, because the generator already knows where its paths and
@@ -117,6 +208,96 @@ static var _arrivals: Dictionary = {}
 ## houses that can be entered, and the villagers who live there. `edge` places
 ## the settlement's card on the storybook map, and `swatches` is its flag palette.
 const VILLAGES: Array[Dictionary] = [
+	{
+		"name": "Briarbank",
+		"kind": &"briarbank",
+		"centre": Vector2(-238, 254),
+		"count": 6,
+		"wall": Color(0.66, 0.58, 0.46, 1),
+		"roof": Color(0.36, 0.28, 0.18, 1),
+		"green": Color(0.42, 0.45, 0.3, 1),
+		"flag_at": Vector2(-30, 20),
+		"emblem": &"cake",
+		"flag": [
+			Color(0.72, 0.64, 0.44, 1),
+			Color(0.88, 0.83, 0.62, 1),
+			Color(0.36, 0.45, 0.26, 1),
+			Color(0.7, 0.36, 0.24, 1),
+		],
+		"swatches": [
+			Color(0.72, 0.64, 0.44, 1),
+			Color(0.88, 0.83, 0.62, 1),
+			Color(0.36, 0.45, 0.26, 1),
+			Color(0.7, 0.36, 0.24, 1),
+		],
+		"mood": "south-west · animals and cake",
+		"symbol": "A cake slice above three hoof marks",
+		"edge": "south-west",
+		"interiors": [
+			"res://features/world/interiors/rooms/briarbank_market_house.tscn",
+		],
+		"people": [
+			{
+				"name": "Tamsin Knead",
+				"role": "Cake-trader",
+				"coat": Color(0.5, 0.38, 0.26, 1),
+				"trim": Color(0.86, 0.8, 0.62, 1),
+				"skin": Color(0.8, 0.68, 0.54, 1),
+				"hair": Color(0.44, 0.26, 0.16, 1),
+				"hat": 0,
+				"skirt": true,
+				"lines": [
+					"The cake got out of hand once. We still trade in it, but we read the marks on every crate.",
+					"An animal bought here comes with a debt attached. Read both halves of the paper before you sign.",
+				],
+			},
+		],
+	},
+	{
+		"name": "Redmere",
+		"kind": &"redmere",
+		"centre": Vector2(310, -250),
+		"count": 6,
+		"wall": Color(0.61, 0.58, 0.55, 1),
+		"roof": Color(0.3, 0.22, 0.2, 1),
+		"green": Color(0.44, 0.4, 0.4, 1),
+		"flag_at": Vector2(-30, 20),
+		"emblem": &"marrow",
+		"flag": [
+			Color(0.72, 0.7, 0.65, 1),
+			Color(0.86, 0.83, 0.76, 1),
+			Color(0.3, 0.24, 0.23, 1),
+			Color(0.54, 0.18, 0.16, 1),
+		],
+		"swatches": [
+			Color(0.72, 0.7, 0.65, 1),
+			Color(0.86, 0.83, 0.76, 1),
+			Color(0.3, 0.24, 0.23, 1),
+			Color(0.54, 0.18, 0.16, 1),
+		],
+		"mood": "east · bone and boundary",
+		"symbol": "A pale bone above a red boundary line",
+		"edge": "east",
+		"interiors": [
+			"res://features/world/interiors/rooms/redmere_burial_house.tscn",
+		],
+		"people": [
+			{
+				"name": "Ossa Marrow",
+				"role": "Bone Keeper",
+				"coat": Color(0.44, 0.4, 0.37, 1),
+				"trim": Color(0.82, 0.77, 0.66, 1),
+				"skin": Color(0.78, 0.7, 0.62, 1),
+				"hair": Color(0.58, 0.54, 0.5, 1),
+				"hat": 0,
+				"skirt": true,
+				"lines": [
+					"The dead do not lie still here. They grow into the boundary and hold it.",
+					"A Peacekeeper is a promise given weight. Do not mistake it for permission to punish.",
+				],
+			},
+		],
+	},
 	{
 		"name": "Ashfall",
 		"kind": &"ashfall",
@@ -243,6 +424,7 @@ const VILLAGES: Array[Dictionary] = [
 			"res://features/world/interiors/rooms/thornridge_house.tscn",
 			"res://features/world/interiors/rooms/thornridge_forge.tscn",
 			"res://features/world/interiors/rooms/thornridge_inn.tscn",
+			"res://features/world/interiors/rooms/thornridge_chapel.tscn",
 		],
 		"people": [
 			{
@@ -317,6 +499,13 @@ const VILLAGES: Array[Dictionary] = [
 @export var seed_value: int = 20261109
 
 var _rng := RandomNumberGenerator.new()
+## A second stream, used only by the flower palette and the added drifts. The
+## shared `_rng` decides where trees, props and forage stand, so the colour pass
+## draws from its own seed and leaves every existing generated position alone.
+var _flower_rng := RandomNumberGenerator.new()
+## The built palette: the white flower first, then one tinted bloom per
+## `FLOWER_TINTS` entry. Built once, on first use (see `_flower_palette()`).
+var _flower_palette_cache: Array[Texture2D] = []
 ## Polylines that trees and dressing must stay off: {"points", "radius"}.
 var _roads: Array[Dictionary] = []
 ## Keep-clear circles: x and z are the centre, y is the radius.
@@ -339,7 +528,10 @@ var _patch_textures: Array[Texture2D] = []
 ## The far forest is one MultiMesh with no colliders, because 1,650 static bodies
 ## would cost more than the whole town. A small ring of colliders follows the
 ## player instead so a trunk that looks solid is solid where you actually stand.
-const FOREST_WALL_RADIUS := 34.0
+## Trunks get real collision this far from the player. Raised from 34 m so a
+## tree is not walk-throughable the moment the player leaves the lane; the pool
+## is still rebuilt only when the player has moved 4 m.
+const FOREST_WALL_RADIUS := 55.0
 const FOREST_WALL_REBUILD := 0.6
 ## Trees further apart than this do not trigger a rebuild, so walking a long
 ## straight line does not rebuild every frame.
@@ -352,6 +544,7 @@ var _forest_wall_origin := Vector3(INF, INF, INF)
 func _ready() -> void:
 	add_to_group(&"town_realm")
 	_rng.seed = seed_value
+	_flower_rng.seed = seed_value + 7919
 	_ground_ring()
 	_biomes()
 	_roads_and_rivers()
@@ -363,16 +556,48 @@ func _ready() -> void:
 	_cave_mouth()
 	_spider_stair()
 	_wild_cave_mouth()
+	_guardian_sinkhole()
+	_bone_meadow()
 	_memory_stone()
 	_hidden_memories()
+	_thread_treasure()
 	_road_signs()
+	_hollow_oak()
+	_whispering_ground()
+	_old_settlement_stories()
+	_forgotten_quarter()
+	_liminal_crossings()
+	_woldings()
+	_more_district_stories()
+	# After the signposts and before the keep-clear pass inside `_forest()`: the
+	# apiary registers its own circle and grows flowers, so it must be built
+	# before `_dressing()` batches the ground art.
+	_apiary()
 	_lakes()
 	_forest()
 	_villages()
 	_village_lore()
+	_replace_antler_cottages()
+	_replace_house1_pngs()
+	_add_house1_extras()
+	_npc_pair_chatter()
 	_dressing()
 	_ground_forage()
 	TownParts.merge_children(self)
+
+	# Leaf crunch lives at the mill and listens for the player walking there.
+	var leaves_audio := AUTUMN_AUDIO_SCRIPT.new()
+	leaves_audio.name = "AutumnLeafAudio"
+	leaves_audio.position = Vector3(CIDER_MILL.x, 0, CIDER_MILL.y)
+	leaves_audio.set("radius", AUTUMN_RADIUS)
+	add_child(leaves_audio)
+
+	# Sibling of WorldEnvironment and FogSurge: it swaps the sky profile and
+	# feeds the same HDRI to the water reflections twice a second.
+	var sky := SKY_DIRECTOR_SCRIPT.new()
+	sky.name = "SkyDirector"
+	# The parent is still setting up its authored children during _ready().
+	get_parent().add_child.call_deferred(sky)
 
 
 # --- ground ----------------------------------------------------------------
@@ -427,12 +652,18 @@ func _tiled(color: Color, texture: Texture2D, repeat: float = 0.4) -> StandardMa
 	made.roughness = 0.98
 	if texture != null:
 		made.albedo_texture = texture
-		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		# World-space projection keeps the pixel art the same size on a 20 m
-		# patch and a 340 m region, without hand-made UVs.
+		# LINEAR rather than NEAREST: the source tiles are only 66-80 px, and at
+		# world scale NEAREST makes every tile a hard little checkerboard that
+		# shimmers in the distance. Smoothing keeps the painted look but lets
+		# neighbouring tiles blend into ground instead of a grid.
+		made.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		# World-space projection keeps the texture the same size on a 20 m
+		# patch and a 340 m region, without hand-made UVs. The 0.62 factor
+		# enlarges each tile so the ground reads as terrain, not tiling.
 		made.uv1_triplanar = true
 		made.uv1_world_triplanar = true
-		made.uv1_scale = Vector3(repeat, repeat, repeat)
+		var scale := maxf(repeat * 0.62, 0.06)
+		made.uv1_scale = Vector3(scale, scale, scale)
 	return made
 
 
@@ -446,15 +677,36 @@ func _overlay(color: Color) -> StandardMaterial3D:
 	return made
 
 
-func _water(color: Color) -> StandardMaterial3D:
-	var made := _tiled(color, TEX_WATER, 0.22)
-	made.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	made.cull_mode = BaseMaterial3D.CULL_DISABLED
-	made.roughness = 0.18
-	made.emission_enabled = true
-	made.emission = Color(color.r, color.g, color.b, 1)
-	made.emission_energy_multiplier = 0.1
-	return made
+var _mishap_timer := 0.0
+
+
+## Lakes and the ocean share the river shader. The waves animate from the
+## shader's own `TIME`, so there is no per-frame material edit to maintain.
+func _water(color: Color) -> ShaderMaterial:
+	return WaterMaterial.make(color, false, color.a)
+
+
+func _process(delta: float) -> void:
+	# Bad answers do not punish instantly. The town sours first, then something
+	# comes out of the mist. Once per playthrough, recorded as a fact.
+	_mishap_timer += delta
+	if _mishap_timer < 30.0:
+		return
+	_mishap_timer = 0.0
+	if not StoryConsequences.mishap_due():
+		return
+	if WorldState.get_fact(&"story.mishap.triggered", false):
+		return
+	WorldState.set_fact(&"story.mishap.triggered", true)
+	Events.notification_requested.emit(StoryConsequences.MISHAP_LINE)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var tongue := GUEST_SCENE.instantiate() as Node3D
+	if tongue == null:
+		return
+	tongue.position = player.global_position + Vector3(3.5, 0.0, 3.5)
+	add_child(tongue)
 
 
 # --- regions ---------------------------------------------------------------
@@ -873,7 +1125,9 @@ func _ribbon(
 	ribbon.set("color", color)
 	ribbon.set("surface_height", surface)
 	ribbon.set("transparent", transparent)
-	ribbon.set("ripples", transparent)
+	# The old light-blue cross-bars read as paint on the water. The shader's own
+	# foam and moving highlights replace them, so the bars are switched off.
+	ribbon.set("ripples", false)
 	ribbon.set("albedo_texture", texture)
 	ribbon.set("uv_scale", Vector3(0.5, 0.5, 0.5))
 	ribbon.set("seed_value", abs(hash(node_name)) % 50000 + 3)
@@ -914,6 +1168,15 @@ func _lake(
 
 func _forest() -> void:
 	_sample_belt()
+	# The new clearings and their paths are added after the seeded forest sample,
+	# then only trees in those site circles and along their new tracks are
+	# removed. This keeps the existing tree layout elsewhere stable.
+	var first_lore_road := _roads.size()
+	_outlying_lore_locations()
+	_activities()
+	_tree_entries = _trim_lore_site_tree_scatter(_tree_entries, first_lore_road)
+	_pine_entries = _trim_lore_site_tree_scatter(_pine_entries, first_lore_road)
+	_dead_entries = _trim_lore_site_tree_scatter(_dead_entries, first_lore_road)
 	_batch_billboards()
 	_batch_pines()
 	_batch_dead_trees()
@@ -921,14 +1184,1382 @@ func _forest() -> void:
 	_start_forest_walls()
 
 
+## Lavender Field and the farm estate are additive landmarks on the existing
+## continuous town map. Cider Mill is a working-looking outbuilding on the
+## farm's west track, rather than a separate remote parcel.
+func _outlying_lore_locations() -> void:
+	_clear.append(Vector3(FARMSTEAD.x, 38.0, FARMSTEAD.y))
+	_clear.append(Vector3(CIDER_MILL.x, 28.0, CIDER_MILL.y))
+	_clear.append(Vector3(LAVENDER_FIELD.x, 31.0, LAVENDER_FIELD.y))
+
+	# The south lane reaches the farm yard, then the old road runs west past the
+	# autumn mill and on toward Stonebridge. A separate, older track leaves the
+	# west cottages for the lavender field at the Hollow's boundary.
+	_path("TrackToFarmAndMill", [
+		Vector2(24, 90), Vector2(40, 102), Vector2(60, 115), Vector2(82, 124),
+		Vector2(98, 124), Vector2(75, 137), Vector2(48, 148), Vector2(15, 150),
+		Vector2(-18, 141), Vector2(-53, 123), Vector2(-82, 99), Vector2(-101, 81),
+		Vector2(-112, 73), Vector2(-140, 62), Vector2(-172, 55),
+		Vector2(-210, 70), Vector2(-240, 86), Vector2(CIDER_MILL.x, CIDER_MILL.y),
+		Vector2(-330, 112), Vector2(-420, 128),
+	], 2.0)
+	_path("FarmhouseYardDriveway", [
+		Vector2(98, 124), Vector2(104, 121), Vector2(110, 120),
+	], 1.5)
+	_path("TrackToLavenderField", [
+		Vector2(-68, 24), Vector2(-120, 42), Vector2(-180, 62),
+		Vector2(-250, 72), Vector2(-320, 60), Vector2(-380, 48),
+		Vector2(LAVENDER_FIELD.x, LAVENDER_FIELD.y),
+	], 1.8)
+
+	_autumn_ground()
+	_farm_cider_mill()
+	_autumn_dressing()
+	_lavender_field()
+	_boundary_office_gate()
+	_kansas_doorway_gate()
+
+
+## Two new returnable activities: fishing along the river and the Ledger's
+## impossible-entry investigation. Both are world content, built from code.
+func _activities() -> void:
+	var names := ["The North Bend", "The Mill Pool", "The Reeds", "The Old Bridge"]
+	for i in FISH_POINTS.size():
+		var at := FISH_POINTS[i]
+		var spot := FISHING_SPOT_SCRIPT.new()
+		spot.name = "FishingSpot%d" % i
+		spot.position = Vector3(at.x, 0.06, at.y)
+		spot.set("spot_id", StringName("river.%d" % i))
+		spot.set("title", names[i])
+		add_child(spot)
+		_clear.append(Vector3(at.x, 2.0, at.y))
+
+	var hives := BEEKEEPING_SCRIPT.new()
+	hives.name = "BeekeepingStation"
+	hives.position = Vector3(APIARY.x + 4.0, 0.0, APIARY.y)
+	add_child(hives)
+	_clear.append(Vector3(APIARY.x + 4.0, 2.0, APIARY.y))
+
+	var trail := TRACKING_SCRIPT.new()
+	trail.name = "TrackingTrail"
+	trail.position = Vector3(-76.0, 0.05, 28.0)
+	add_child(trail)
+	_clear.append(Vector3(-76.0, 2.0, 28.0))
+
+	var apothecary := APOTHECARY_SCRIPT.new()
+	apothecary.name = "ApothecaryStation"
+	apothecary.position = Vector3(-18.0, 0.0, -20.0)
+	add_child(apothecary)
+	_clear.append(Vector3(-18.0, 2.0, -20.0))
+
+	var moths := MOTH_SCRIPT.new()
+	moths.name = "MothWatch"
+	moths.position = Vector3(-12.0, 0.0, 22.0)
+	add_child(moths)
+	_clear.append(Vector3(-12.0, 2.0, 22.0))
+
+	var festival := FESTIVAL_BOARD_SCRIPT.new()
+	festival.name = "VillageFestivalBoard"
+	festival.position = Vector3(12.0, 0.0, 8.0)
+	add_child(festival)
+	_clear.append(Vector3(12.0, 2.0, 8.0))
+
+	var machine := CLOCKWORK_SCRIPT.new()
+	machine.name = "LowerWorksClockwork"
+	machine.position = Vector3(-32.0, 0.0, 22.0)
+	add_child(machine)
+	_clear.append(Vector3(-32.0, 2.0, 22.0))
+
+	var bells := MUSIC_SCRIPT.new()
+	bells.name = "ChapelBells"
+	bells.position = Vector3(-12.0, 0.0, -18.0)
+	add_child(bells)
+	_clear.append(Vector3(-12.0, 2.0, -18.0))
+
+	var board := INVESTIGATION_BOARD_SCRIPT.new()
+	board.name = "LedgerInvestigationBoard"
+	board.position = Vector3(-22.0, 0.8, 14.0)
+	add_child(board)
+	_clear.append(Vector3(-22.0, 2.0, 14.0))
+
+	var timber := TownParts.material(Color(0.34, 0.22, 0.13, 1))
+	var pale_wood := TownParts.material(Color(0.57, 0.42, 0.25, 1))
+	_lore_site_sign(
+		"LedgerBoardSign", "THE IMPOSSIBLE ENTRY", Vector2(-22.0, 15.6), timber, pale_wood
+	)
+
+	_lore_note(
+		"LedgerEntryClue", Vector3(-24.0, 0.06, 12.0),
+		"A debt without a morning", "The Ledger",
+		PackedStringArray([
+			"The entry records a debt of three silk skeins at dawn. Nobody in the house worked that morning; the ovens were cold and the loom was covered.",
+		]),
+		&"mystery.ledger.entry"
+	)
+	_lore_note(
+		"LedgerSignatureClue", Vector3(-20.0, 0.06, 12.0),
+		"The pressed signature", "The Ledger",
+		PackedStringArray([
+			"The signature is too deep for a pen. It was pressed into the paper with something heavy, as if the name had to stay.",
+		]),
+		&"mystery.ledger.signature"
+	)
+	_lore_note(
+		"LedgerWitnessClue", Vector3(-26.0, 0.06, 16.0),
+		"The witness remembers", "A neighbour",
+		PackedStringArray([
+			"Silas says the promise was made by someone else. He will not say who, but he insists the name in the Ledger is wrong.",
+		]),
+		&"mystery.ledger.witness"
+	)
+	_lore_note(
+		"LedgerDateClue", Vector3(-18.0, 0.06, 16.0),
+		"A borrowed date", "The Ledger",
+		PackedStringArray([
+			"The date is copied from the entry above it, down to the same smear of honey. Whoever wrote this could not bear to leave a blank.",
+		]),
+		&"mystery.ledger.date"
+	)
+
+
+## The mill's own season: a warm floor laid over the western plains, kept to a
+## pocket so the rest of the realm's named biomes stay where the lore puts them.
+func _autumn_ground() -> void:
+	var floor_mat := _tiled(Color(0.62, 0.45, 0.27, 1), TEX_DIRT, 0.34)
+	_floor(
+		"CiderMillAutumnGround",
+		Rect2(
+			CIDER_MILL.x - AUTUMN_RADIUS, CIDER_MILL.y - AUTUMN_RADIUS,
+			AUTUMN_RADIUS * 2.0, AUTUMN_RADIUS * 2.0
+		),
+		0.018, floor_mat
+	)
+	_lore_site_sign(
+		"AutumnSign", "AUTUMN NEVER ENDS",
+		CIDER_MILL + Vector2(-12.0, -12.0),
+		TownParts.material(Color(0.42, 0.26, 0.14, 1)),
+		TownParts.material(Color(0.74, 0.56, 0.32, 1))
+	)
+
+
+## Fallen leaves, pumpkins and a leaf heap around the mill. One generated leaf
+## texture is reused for the whole drift, so the litter is a single draw call.
+func _autumn_dressing() -> void:
+	var leaves := _leaf_texture()
+	if leaves != null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 99173
+		for i in 140:
+			var angle := rng.randf() * TAU
+			var distance := sqrt(rng.randf()) * AUTUMN_RADIUS
+			var at := CIDER_MILL + Vector2(cos(angle), sin(angle)) * distance
+			if at.distance_to(CIDER_MILL) < 14.0:
+				continue
+			_flower_billboard(leaves, at, rng.randf_range(0.28, 0.7))
+
+	var pumpkin := TownParts.material(Color(0.86, 0.42, 0.12, 1))
+	for i in 5:
+		var at := CIDER_MILL + Vector2(-7.0 + float(i) * 1.6, 7.2)
+		TownParts.sphere(self, "AutumnPumpkin", Vector3(at.x, 0.3, at.y), 0.42, 0.34, pumpkin)
+	for i in 3:
+		var heap := TownParts.material(AUTUMN_TINTS[i])
+		var at := CIDER_MILL + Vector2(7.0 + float(i) * 1.2, -6.0)
+		TownParts.sphere(self, "AutumnLeafHeap", Vector3(at.x, 0.14, at.y), 1.3, 0.25, heap)
+
+
+## A small cluster of painted fallen leaves, drawn once and reused.
+func _leaf_texture() -> Texture2D:
+	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42711
+	for i in 12:
+		var cx := rng.randi_range(8, 55)
+		var cy := rng.randi_range(8, 55)
+		var tint := AUTUMN_TINTS[i % AUTUMN_TINTS.size()]
+		for y in range(cy - 5, cy + 6):
+			for x in range(cx - 3, cx + 4):
+				if x < 0 or y < 0 or x >= 64 or y >= 64:
+					continue
+				var nx := float(x - cx) / 3.0
+				var ny := float(y - cy) / 5.0
+				if nx * nx + ny * ny > 1.0:
+					continue
+				var shade := lerpf(0.65, 1.0, 1.0 - absf(ny) * 0.5)
+				image.set_pixel(x, y, Color(
+					tint.r * shade, tint.g * shade, tint.b * shade, 1.0
+				))
+	return ImageTexture.create_from_image(image)
+
+
+func _trim_lore_site_tree_scatter(
+	entries: Array[Dictionary], first_lore_road: int
+) -> Array[Dictionary]:
+	var retained: Array[Dictionary] = []
+	for entry in entries:
+		var point := Vector2(float(entry["x"]), float(entry["z"]))
+		var inside_site := (
+			point.distance_to(FARMSTEAD) < 38.0
+			or point.distance_to(CIDER_MILL) < 28.0
+			or point.distance_to(LAVENDER_FIELD) < 31.0
+		)
+		if not inside_site:
+			for road_index in range(first_lore_road, _roads.size()):
+				var road: Dictionary = _roads[road_index]
+				var points: PackedVector3Array = road["points"]
+				for segment in points.size() - 1:
+					var from := Vector2(points[segment].x, points[segment].z)
+					var to := Vector2(points[segment + 1].x, points[segment + 1].z)
+					var direction := to - from
+					var along := 0.0
+					if direction.length_squared() > 0.0001:
+						along = clampf((point - from).dot(direction) / direction.length_squared(), 0.0, 1.0)
+					var nearest := from + direction * along
+					if point.distance_to(nearest) <= float(road["radius"]) + 1.2:
+						inside_site = true
+						break
+				if inside_site:
+					break
+		if not inside_site:
+			retained.append(entry)
+	return retained
+
+
+func _farm_cider_mill() -> void:
+	var timber := TownParts.material(Color(0.34, 0.22, 0.13, 1))
+	var pale_wood := TownParts.material(Color(0.57, 0.42, 0.25, 1))
+	var plaster := TownParts.material(Color(0.72, 0.62, 0.43, 1))
+	var barn_red := TownParts.material(Color(0.48, 0.24, 0.17, 1))
+	var roof := TownParts.material(Color(0.27, 0.23, 0.17, 1))
+	var dark := TownParts.material(Color(0.12, 0.10, 0.08, 1))
+	var leaf := TownParts.material(Color(0.28, 0.42, 0.22, 1))
+	var apple := TownParts.material(Color(0.67, 0.18, 0.12, 1))
+	var crop := TownParts.material(Color(0.48, 0.57, 0.27, 1))
+	var grain := TownParts.material(Color(0.78, 0.66, 0.36, 1))
+	var stone := TownParts.material(Color(0.45, 0.42, 0.35, 1))
+
+	# A low fenced yard encloses the farmhouse and barn, with openings to the
+	# farmhouse drive and barn doors. The mill lies farther west on this route.
+	var yard_half := Vector2(16.0, 13.0)
+	var nw := FARMSTEAD + Vector2(-yard_half.x, -yard_half.y)
+	var ne := FARMSTEAD + Vector2(yard_half.x, -yard_half.y)
+	var se := FARMSTEAD + Vector2(yard_half.x, yard_half.y)
+	var sw := FARMSTEAD + Vector2(-yard_half.x, yard_half.y)
+	_apiary_rail(self, nw, ne, timber, pale_wood)
+	_apiary_rail(self, ne, se, timber, pale_wood)
+	_apiary_rail(self, se, FARMSTEAD + Vector2(12.0, yard_half.y), timber, pale_wood)
+	_apiary_rail(self, FARMSTEAD + Vector2(8.0, yard_half.y), sw, timber, pale_wood)
+	_apiary_rail(self, nw, FARMSTEAD + Vector2(-yard_half.x, -5.0), timber, pale_wood)
+	_apiary_rail(self, FARMSTEAD + Vector2(-yard_half.x, 5.0), sw, timber, pale_wood)
+
+	# Farmhouse: warm plaster walls, dark timber corners, a pitched roof, and an
+	# actual doorway gap that leads to the cottage interior scene.
+	var house := FARMSTEAD + Vector2(-2.0, -3.0)
+	var house_front := house.y + 3.5
+	TownParts.box(self, "FarmhouseBackWall", Vector3(house.x, 1.45, house.y - 3.4), Vector3(8.0, 2.9, 0.2), plaster)
+	TownParts.collision(self, Vector3(8.2, 3.0, 0.25), Vector3(house.x, 1.5, house.y - 3.4))
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "FarmhouseSideWall", Vector3(house.x + side * 3.9, 1.45, house.y), Vector3(0.2, 2.9, 6.8), plaster)
+		TownParts.collision(self, Vector3(0.25, 3.0, 6.8), Vector3(house.x + side * 3.9, 1.5, house.y))
+		TownParts.box(self, "FarmhouseFrontWall", Vector3(house.x + side * 2.45, 1.45, house_front), Vector3(3.1, 2.9, 0.2), plaster)
+		TownParts.collision(self, Vector3(3.1, 3.0, 0.25), Vector3(house.x + side * 2.45, 1.5, house_front))
+	TownParts.box(self, "FarmhouseDoorLintel", Vector3(house.x, 2.55, house_front), Vector3(1.8, 0.8, 0.2), plaster)
+	TownParts.collision(self, Vector3(1.8, 0.8, 0.25), Vector3(house.x, 2.55, house_front))
+	var roof_left := TownParts.box(self, "FarmhouseRoofLeft", Vector3(house.x - 1.9, 3.2, house.y), Vector3(4.8, 0.28, 7.6), roof)
+	roof_left.rotation.z = 0.38
+	var roof_right := TownParts.box(self, "FarmhouseRoofRight", Vector3(house.x + 1.9, 3.2, house.y), Vector3(4.8, 0.28, 7.6), roof)
+	roof_right.rotation.z = -0.38
+	TownParts.box(self, "FarmhouseDoor", Vector3(house.x, 0.95, house_front + 0.12), Vector3(1.0, 1.9, 0.12), dark)
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "FarmhouseWindow", Vector3(house.x + side * 2.35, 1.75, house.y + 3.58), Vector3(0.8, 0.72, 0.08), timber)
+		TownParts.box(self, "FarmhouseShutter", Vector3(house.x + side * 2.35 - 0.52, 1.72, house.y + 3.62), Vector3(0.18, 0.85, 0.08), pale_wood)
+		TownParts.box(self, "FarmhouseShutter", Vector3(house.x + side * 2.35 + 0.52, 1.72, house.y + 3.62), Vector3(0.18, 0.85, 0.08), pale_wood)
+
+	# Barn and a shallow hay loft make the farm read as a working place at a
+	# distance. Its broad double doors have a walk-through opening to the barn.
+	var barn := FARMSTEAD + Vector2(10.0, 2.5)
+	var barn_front := barn.y + 4.0
+	TownParts.box(self, "FarmBarnBackWall", Vector3(barn.x, 1.8, barn.y - 3.9), Vector3(9.0, 3.6, 0.2), barn_red)
+	TownParts.collision(self, Vector3(9.2, 3.7, 0.25), Vector3(barn.x, 1.85, barn.y - 3.9))
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "FarmBarnSideWall", Vector3(barn.x + side * 4.4, 1.8, barn.y), Vector3(0.2, 3.6, 7.8), barn_red)
+		TownParts.collision(self, Vector3(0.25, 3.7, 7.8), Vector3(barn.x + side * 4.4, 1.85, barn.y))
+		TownParts.box(self, "FarmBarnFrontWall", Vector3(barn.x + side * 3.25, 1.8, barn_front), Vector3(2.5, 3.6, 0.2), barn_red)
+		TownParts.collision(self, Vector3(2.5, 3.7, 0.25), Vector3(barn.x + side * 3.25, 1.85, barn_front))
+	TownParts.box(self, "FarmBarnLintel", Vector3(barn.x, 3.2, barn_front), Vector3(4.0, 0.8, 0.2), barn_red)
+	TownParts.collision(self, Vector3(4.0, 0.8, 0.25), Vector3(barn.x, 3.2, barn_front))
+	var barn_roof_a := TownParts.box(self, "FarmBarnRoofA", Vector3(barn.x - 2.1, 3.85, barn.y), Vector3(5.4, 0.3, 8.8), roof)
+	barn_roof_a.rotation.z = 0.36
+	var barn_roof_b := TownParts.box(self, "FarmBarnRoofB", Vector3(barn.x + 2.1, 3.85, barn.y), Vector3(5.4, 0.3, 8.8), roof)
+	barn_roof_b.rotation.z = -0.36
+	var barn_door_left := TownParts.box(self, "BarnDoorLeft", Vector3(barn.x - 1.65, 1.25, barn_front + 0.55), Vector3(1.35, 2.5, 0.12), timber)
+	barn_door_left.rotation.y = deg_to_rad(-70.0)
+	var barn_door_right := TownParts.box(self, "BarnDoorRight", Vector3(barn.x + 1.65, 1.25, barn_front + 0.55), Vector3(1.35, 2.5, 0.12), timber)
+	barn_door_right.rotation.y = deg_to_rad(70.0)
+
+	# Neat crop beds and a short orchard stand in the open south side of the yard.
+	for row in 6:
+		var z := FARMSTEAD.y - 1.0 + float(row) * 1.7
+		TownParts.box(self, "FarmBed", Vector3(FARMSTEAD.x - 10.0, 0.025, z), Vector3(7.0, 0.03, 0.9), stone)
+		for plant in 7:
+			var x := FARMSTEAD.x - 13.0 + float(plant) * 1.0
+			TownParts.cylinder(self, "CropStalk", Vector3(x, 0.32, z), 0.045, 0.07, 0.58, crop, Vector3(0, 0, deg_to_rad(float((plant + row) % 5) * 5.0)), 5)
+			TownParts.sphere(self, "CropHead", Vector3(x, 0.62, z), 0.1, 0.16, grain)
+
+	var orchard_points: Array[Vector2] = [
+		FARMSTEAD + Vector2(-3.0, 10.5), FARMSTEAD + Vector2(3.0, 11.5),
+		FARMSTEAD + Vector2(8.0, 10.0), FARMSTEAD + Vector2(13.0, 8.5),
+	]
+	for tree_index in orchard_points.size():
+		var at: Vector2 = orchard_points[tree_index]
+		TownParts.cylinder(self, "AppleTreeTrunk", Vector3(at.x, 1.0, at.y), 0.16, 0.22, 2.0, timber, Vector3.ZERO, 8)
+		TownParts.sphere(self, "AppleTreeCrown", Vector3(at.x, 2.6, at.y), 1.05, 1.8, leaf)
+		for apple_index in 4:
+			var angle := TAU * float(apple_index) / 4.0 + float(tree_index) * 0.4
+			var fruit := at + Vector2(cos(angle), sin(angle)) * 0.78
+			TownParts.sphere(self, "Apple", Vector3(fruit.x, 2.35 + float(apple_index % 2) * 0.55, fruit.y), 0.13, 0.15, apple)
+
+	# The mill is part of the same farm: a stone foot, timber walls, apple press,
+	# sacks and a broad waterwheel facing the farm track.
+	var mill := CIDER_MILL
+	TownParts.box(self, "CiderMillStoneFoot", Vector3(mill.x, 0.42, mill.y), Vector3(8.2, 0.84, 7.4), stone)
+	var mill_front := mill.y + 3.4
+	TownParts.box(self, "CiderMillBackWall", Vector3(mill.x, 1.9, mill.y - 3.3), Vector3(7.6, 2.2, 0.2), barn_red)
+	TownParts.collision(self, Vector3(7.8, 2.5, 0.25), Vector3(mill.x, 1.65, mill.y - 3.3))
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "CiderMillSideWall", Vector3(mill.x + side * 3.7, 1.9, mill.y), Vector3(0.2, 2.2, 6.6), barn_red)
+		TownParts.collision(self, Vector3(0.25, 2.5, 6.6), Vector3(mill.x + side * 3.7, 1.65, mill.y))
+		TownParts.box(self, "CiderMillFrontWall", Vector3(mill.x + side * 2.3, 1.9, mill_front), Vector3(3.0, 2.2, 0.2), barn_red)
+		TownParts.collision(self, Vector3(3.0, 2.5, 0.25), Vector3(mill.x + side * 2.3, 1.65, mill_front))
+	TownParts.box(self, "CiderMillLintel", Vector3(mill.x, 2.6, mill_front), Vector3(1.6, 0.8, 0.2), barn_red)
+	TownParts.collision(self, Vector3(1.6, 0.8, 0.25), Vector3(mill.x, 2.6, mill_front))
+	var mill_roof_a := TownParts.box(self, "CiderMillRoofA", Vector3(mill.x - 1.8, 3.25, mill.y), Vector3(4.6, 0.28, 7.5), roof)
+	mill_roof_a.rotation.z = 0.39
+	var mill_roof_b := TownParts.box(self, "CiderMillRoofB", Vector3(mill.x + 1.8, 3.25, mill.y), Vector3(4.6, 0.28, 7.5), roof)
+	mill_roof_b.rotation.z = -0.39
+	TownParts.box(self, "CiderMillDoor", Vector3(mill.x, 1.15, mill_front + 0.12), Vector3(1.5, 2.2, 0.12), dark)
+	var wheel_at := Vector3(mill.x + 1.7, 1.7, mill_front + 0.35)
+	TownParts.cylinder(self, "CiderMillWheelRim", wheel_at, 1.65, 1.65, 0.16, timber, Vector3(deg_to_rad(90), 0, 0), 16)
+	for spoke in 8:
+		var spoke_mesh := TownParts.box(self, "CiderMillWheelSpoke", wheel_at, Vector3(0.12, 2.75, 0.13), pale_wood)
+		spoke_mesh.rotation.z = TAU * float(spoke) / 8.0
+	TownParts.cylinder(self, "CiderMillWheelHub", wheel_at, 0.3, 0.3, 0.24, dark, Vector3(deg_to_rad(90), 0, 0), 10)
+	TownParts.box(self, "ApplePress", Vector3(mill.x - 2.0, 0.72, mill.y + 2.1), Vector3(1.2, 1.2, 1.0), timber)
+	for crate_index in 3:
+		var crate_at := Vector3(mill.x - 2.0 + float(crate_index) * 1.2, 0.35, mill.y - 4.6)
+		TownParts.box(self, "AppleCrate", crate_at, Vector3(0.9, 0.65, 0.8), pale_wood)
+		TownParts.sphere(self, "CrateApple", crate_at + Vector3(0, 0.45, 0), 0.24, 0.22, apple)
+
+	_lore_site_sign("FarmSign", "THE FARM", FARMSTEAD + Vector2(-17.0, -5.0), timber, pale_wood)
+	_lore_site_sign("CiderMillSign", "CIDER MILL", CIDER_MILL + Vector2(-5.0, 2.0), timber, pale_wood)
+	_lore_building_gate("FarmhouseDoorGate", Vector3(house.x, 1.2, house_front + 0.55), Vector3(1.8, 2.4, 1.1), FARMHOUSE_SCENE)
+	_lore_building_gate("FarmBarnDoorGate", Vector3(barn.x, 1.2, barn_front + 0.55), Vector3(3.7, 2.4, 1.1), FARM_BARN_SCENE)
+	_lore_building_gate("CiderMillDoorGate", Vector3(mill.x, 1.2, mill_front + 0.55), Vector3(1.8, 2.4, 1.1), CIDER_MILL_SCENE)
+	_farm_residents()
+
+
+func _lore_building_gate(node_name: String, at: Vector3, volume: Vector3, target_scene: String) -> void:
+	var gate := Area3D.new()
+	gate.name = node_name
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.set_script(GATE_SCRIPT)
+	gate.set("target_scene", target_scene)
+	gate.set("interior", true)
+	gate.position = at
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = volume
+	shape.shape = box
+	gate.add_child(shape)
+	add_child(gate)
+
+
+func _spawn_lore_npc(
+	scene: PackedScene,
+	node_name: String,
+	at: Vector2,
+	person_name: String,
+	person_role: String,
+	lines: PackedStringArray,
+	coat: Color,
+	trim: Color,
+	hair: Color,
+	route: Array[Vector2],
+	schedule: Vector2i = Vector2i(8, 18),
+	model_scale: float = 1.0
+) -> Npc:
+	var npc := scene.instantiate() as Npc
+	if npc == null:
+		return null
+	npc.name = node_name
+	npc.position = Vector3(at.x, 0.05, at.y)
+	npc.set("npc_name", person_name)
+	npc.set("role", person_role)
+	npc.set("greeting_lines", lines)
+	npc.set("coat_color", coat)
+	npc.set("trim_color", trim)
+	npc.set("skin_color", Color(0.78, 0.66, 0.53, 1))
+	npc.set("hair_color", hair)
+	npc.set("model_scale", model_scale)
+	npc.set("wander", not route.is_empty())
+	var walk: PackedVector3Array = []
+	for point in route:
+		walk.append(Vector3(point.x, 0.05, point.y))
+	npc.set("wander_points", walk)
+	npc.set("walk_speed", 0.85 if person_role == "Containment Patrol" else 1.0)
+	npc.set("pause_at_points", 2.0)
+	npc.set("scheduled", true)
+	npc.set("active_from_hour", schedule.x)
+	npc.set("active_to_hour", schedule.y)
+	add_child(npc)
+	return npc
+
+
+func _farm_residents() -> void:
+	_spawn_lore_npc(
+		NPC_SCENE, "FarmkeeperMara", Vector2(100, 118), "Mara Vale", "Farmkeeper",
+		PackedStringArray([
+			"The orchard is older than the house. The apples still know which way the sun moves.",
+			"If you are looking for Oren, follow the west track to the cider mill.",
+		]),
+		Color(0.43, 0.34, 0.22, 1), Color(0.74, 0.59, 0.32, 1), Color(0.24, 0.18, 0.12, 1),
+		[Vector2(100, 118), Vector2(101, 128), Vector2(116, 128), Vector2(118, 109), Vector2(101, 108)]
+	)
+	_spawn_lore_npc(
+		NPC_SCENE, "CiderMillerOren", Vector2(-111, 73), "Oren Vale", "Cider Miller",
+		PackedStringArray([
+			"The press is older than the track. It still knows the weight of a good apple.",
+			"Keep the mill door clear. The west road takes the farm's share to market.",
+		]),
+		Color(0.39, 0.30, 0.20, 1), Color(0.62, 0.43, 0.25, 1), Color(0.3, 0.23, 0.16, 1),
+		[Vector2(-121, 73), Vector2(-104, 73), Vector2(-103, 61), Vector2(-121, 60)]
+	)
+	_spawn_lore_npc(
+		BIRD_BOY_SCENE, "BirdBoyFinch", Vector2(117, 111), "Finch Vale", "Bird Boy",
+		PackedStringArray([
+			"I'm Finch. I know every nest between here and the Hollow.",
+			"The white-suited men say the lavender rows are closed. I can hear the flowers from the fence.",
+		]),
+		Color(0.43, 0.37, 0.26, 1), Color(0.81, 0.66, 0.37, 1), Color(0.55, 0.39, 0.19, 1),
+		[Vector2(116, 111), Vector2(122, 111), Vector2(123, 115), Vector2(116, 115)],
+		Vector2i(8, 18), 0.78
+	)
+
+
+func _lavender_field() -> void:
+	var at := LAVENDER_FIELD
+	var soil := TownParts.material(Color(0.37, 0.39, 0.28, 1), 1.0)
+	var stone := TownParts.material(Color(0.48, 0.45, 0.38, 1), 0.98)
+	_flat("LavenderFieldEarth", Vector3(at.x, 0.026, at.y), Vector3(34.0, 0.025, 26.0), soil)
+	var lavender := _tinted_flower(TEX_FLOWER_CLUSTERS[2], FLOWER_TINTS[5])
+	if lavender != null:
+		# Gently staggered rows make the colour read as a cultivated field, with a
+		# narrow earth aisle through the middle. This uses the existing flower art.
+		for row in 9:
+			var z := at.y - 10.0 + float(row) * 2.45
+			for bloom in 12:
+				var x := at.x - 14.0 + float(bloom) * 2.45 + (0.6 if row % 2 == 0 else 0.0)
+				if bloom == 6:
+					continue
+				_flower_billboard(lavender, Vector2(x, z), 0.8 + float((row + bloom) % 3) * 0.08)
+
+	# A broken stone boundary and a legible sign mark the edge of the Hollow.
+	for i in 7:
+		var x := at.x - 16.0 + float(i) * 5.2
+		if i == 3:
+			continue
+		TownParts.cylinder(self, "LavenderBoundaryStone", Vector3(x, 0.38, at.y - 14.0), 0.3, 0.38, 0.75, stone, Vector3.ZERO, 7)
+	_lore_site_sign("LavenderFieldSign", "LAVENDER FIELD", at + Vector2(-19.0, 13.0), stone, stone)
+	_spawn_lore_npc(
+		HAZMAT_PATROL_SCENE, "LavenderPatrolHale", at + Vector2(-24, -14), "Hale", "Containment Patrol",
+		PackedStringArray([
+			"Stay beyond the stones. The rows are closed to visitors.",
+			"We patrol the boundary. We do not pick the flowers.",
+		]),
+		Color(0.91, 0.92, 0.88, 1), Color(0.86, 0.74, 0.32, 1), Color(0.28, 0.29, 0.27, 1),
+		[at + Vector2(-24, -14), at + Vector2(24, -14), at + Vector2(24, 15), at + Vector2(-24, 15)]
+	)
+	_spawn_lore_npc(
+		HAZMAT_PATROL_SCENE, "LavenderPatrolVenn", at + Vector2(20, -4), "Venn", "Containment Patrol",
+		PackedStringArray([
+			"The lavender is not a crop. Please do not cross the marked aisle.",
+			"Our orders cover the field. They do not say what is beneath it.",
+		]),
+		Color(0.94, 0.94, 0.91, 1), Color(0.78, 0.7, 0.34, 1), Color(0.32, 0.3, 0.27, 1),
+		[at + Vector2(20, -4), at + Vector2(-20, -4), at + Vector2(-20, 5), at + Vector2(20, 5)]
+	)
+	_spawn_lore_npc(
+		HAZMAT_PATROL_SCENE, "LavenderPatrolRusk", at + Vector2(0, 16), "Rusk", "Containment Patrol",
+		PackedStringArray([
+			"Keep to the road. The field is under observation.",
+			"If you hear someone calling from the flowers, report it at the boundary.",
+		]),
+		Color(0.88, 0.9, 0.86, 1), Color(0.86, 0.74, 0.32, 1), Color(0.2, 0.2, 0.19, 1),
+		[at + Vector2(0, 16), at + Vector2(22, 16), at + Vector2(22, -16), at + Vector2(0, -16)]
+	)
+	_lore_note(
+		"ProjectLanternNote", Vector3(at.x - 19.0, 0.06, at.y + 13.4),
+		"A slip from the field office", "Containment Patrol",
+		PackedStringArray([
+			"PROJECT LANTERN — unusual phenomena task force. File reference LTR-HOL-Δ. "
+			+ "Do not remove from the boundary office.",
+			"Field classification: the lavender is not a crop. It is a cover. "
+			+ "The missing-persons ledger has been rewritten here more than once.",
+			"Officers are to report any voice heard from the rows. Do not answer it. "
+			+ "Do not record a year in any field report.",
+		])
+	)
+
+
+## A small, signed doorway by the Lavender Field leads into the Project Lantern
+## boundary office. It is a normal interior gate, so the return doorstep is
+## recorded by `Game` exactly as it is for every other room.
+func _boundary_office_gate() -> void:
+	var at := LAVENDER_FIELD + Vector2(-16.0, 10.0)
+	_clear.append(Vector3(at.x, 8.0, at.y))
+	var timber := TownParts.material(Color(0.3, 0.24, 0.17, 1), 0.94)
+	var brass := TownParts.material(Color(0.62, 0.5, 0.22, 1), 0.55)
+
+	TownParts.box(
+		self, "BoundaryOfficeDoor", Vector3(at.x, 1.05, at.y),
+		Vector3(1.5, 2.1, 0.22), timber
+	)
+	TownParts.box(
+		self, "BoundaryOfficePlate", Vector3(at.x, 1.55, at.y - 0.14),
+		Vector3(1.1, 0.34, 0.04), brass
+	)
+	var label := Label3D.new()
+	label.name = "BoundaryOfficeLabel"
+	label.text = "BOUNDARY OFFICE\nRESTRICTED"
+	label.position = Vector3(at.x, 1.55, at.y - 0.17)
+	label.font_size = 22
+	label.pixel_size = 0.003
+	label.outline_size = 8
+	label.modulate = Color(0.94, 0.88, 0.7, 1)
+	label.outline_modulate = Color(0.08, 0.07, 0.06, 1)
+	add_child(label)
+
+	var gate := Area3D.new()
+	gate.name = "BoundaryOfficeGate"
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.set_script(GATE_SCRIPT)
+	gate.set("target_scene", BOUNDARY_OFFICE_SCENE)
+	gate.set("interior", true)
+	gate.position = Vector3(at.x, 1.2, at.y)
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.2, 2.4, 1.2)
+	shape.shape = box
+	gate.add_child(shape)
+	add_child(gate)
+
+
+## A second, smaller marker in the lavender leads to the Kansas threshold.
+## It is deliberately a separate place from the Hollow's own cave mouths: the
+## lore says this fog reveals a door rather than being the Hollow itself.
+func _kansas_doorway_gate() -> void:
+	var at := LAVENDER_FIELD + Vector2(-8.0, 13.0)
+	_clear.append(Vector3(at.x, 8.0, at.y))
+	var stone := TownParts.material(Color(0.43, 0.42, 0.38, 1), 0.96)
+	TownParts.box(
+		self, "KansasDoorMarker", Vector3(at.x, 0.85, at.y),
+		Vector3(1.1, 1.7, 0.2), stone
+	)
+	var label := Label3D.new()
+	label.name = "KansasDoorwayLabel"
+	label.text = "THE DOORWAY\nKEEP CLOSED"
+	label.position = Vector3(at.x, 0.95, at.y - 0.13)
+	label.font_size = 20
+	label.pixel_size = 0.003
+	label.outline_size = 8
+	label.modulate = Color(0.9, 0.86, 0.74, 1)
+	label.outline_modulate = Color(0.08, 0.07, 0.06, 1)
+	add_child(label)
+
+	var gate := Area3D.new()
+	gate.name = "KansasDoorwayGate"
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.set_script(GATE_SCRIPT)
+	gate.set("target_scene", KANSAS_DOORWAY_SCENE)
+	gate.set("interior", true)
+	gate.position = Vector3(at.x, 1.2, at.y)
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.0, 2.4, 1.2)
+	shape.shape = box
+	gate.add_child(shape)
+	add_child(gate)
+
+
+func _lore_site_sign(node_name: String, words: String, at: Vector2, post: Material, board: Material) -> void:
+	TownParts.cylinder(self, "%sPost" % node_name, Vector3(at.x, 0.9, at.y), 0.08, 0.1, 1.8, post, Vector3.ZERO, 6)
+	TownParts.box(self, "%sBoard" % node_name, Vector3(at.x, 1.55, at.y), Vector3(2.8, 0.75, 0.14), board)
+	var label := Label3D.new()
+	label.name = "%sLabel" % node_name
+	label.text = words
+	label.position = Vector3(at.x, 1.42, at.y + 0.09)
+	label.font_size = 36
+	label.pixel_size = 0.0035
+	label.outline_size = 10
+	label.modulate = Color(0.95, 0.88, 0.69, 1)
+	label.outline_modulate = Color(0.12, 0.09, 0.06, 1)
+	add_child(label)
+
+
+## One readable note, built from the same interactable paper used in the caves.
+## A small prop whose visibility is decided by a WorldState fact. It listens
+## for `town_state_changed`, so a discovery or a quest ending changes the world
+## without a scene reload or a new save field.
+func _reactive_prop(
+	node_name: String, at: Vector3, material: Material,
+	size: Vector3, fact: StringName
+) -> MeshInstance3D:
+	var part := TownParts.box(self, node_name, at, size, material)
+	LoreReactiveProp.watch(part, fact)
+	return part
+
+
+func _lore_note(
+	name: String, at: Vector3, title: String, role: String, text: PackedStringArray,
+	fact: StringName = &""
+) -> StaticBody3D:
+	var note := CAVE_NOTE_SCRIPT.new() as StaticBody3D
+	if note == null:
+		return null
+	note.name = name
+	note.position = at
+	note.set("note_title", title)
+	note.set("note_role", role)
+	note.set("lines", text)
+	if not fact.is_empty():
+		note.set("sets_fact", fact)
+	add_child(note)
+	return note
+
+
+## The Hollow Oak is the authored tree in the square, already standing with two
+## benches in its shade. This adds the decided lore: a pavilion around it, a
+## sign and a readable note. The platform is decorative, so it never blocks a
+## path or shoves a stall.
+func _hollow_oak() -> void:
+	var at := HOLLOW_OAK
+	_clear.append(Vector3(at.x, 15.0, at.y))
+	var stone := TownParts.material(Color(0.46, 0.42, 0.34, 1), 0.98)
+	var timber := TownParts.material(Color(0.3, 0.2, 0.12, 1), 0.92)
+	var roof := TownParts.material(Color(0.4, 0.3, 0.18, 1), 0.95)
+
+	for i in 12:
+		var angle := TAU * float(i) / 12.0
+		var p := at + Vector2(cos(angle), sin(angle)) * 6.2
+		TownParts.cylinder(
+			self, "OakPavilionStone", Vector3(p.x, 0.18, p.y),
+			0.45, 0.5, 0.36, stone, Vector3.ZERO, 7
+		)
+
+	for i in 8:
+		var angle := TAU * float(i) / 8.0
+		var direction := Vector2(cos(angle), sin(angle))
+		var p := at + direction * 6.0
+		TownParts.cylinder(
+			self, "OakPavilionPost", Vector3(p.x, 1.7, p.y),
+			0.09, 0.11, 3.4, timber, Vector3.ZERO, 7
+		)
+		var panel := TownParts.box(
+			self, "OakPavilionRoof",
+			Vector3(p.x - direction.x * 1.1, 3.45, p.y - direction.y * 1.1),
+			Vector3(2.4, 0.12, 1.5), roof
+		)
+		panel.rotation.y = -angle
+
+	_lore_site_sign("HollowOakSign", "THE HOLLOW OAK", at + Vector2(-1.0, 5.5), stone, stone)
+	_lore_note(
+		"HollowOakNote", Vector3(at.x + 0.8, 0.06, at.y - 4.5),
+		"The Hollow Oak", "Under the pavilion",
+		PackedStringArray([
+			"Older than any building here. Its roots were in the ground before the Hollow had a name, and the hollows in the trunk hum with the strongest hives in the village.",
+			"Bark scarred by centuries of ritual marks. The pavilion was built around it, never over it. Nobody has ever tried to roof the oak itself.",
+			"The Yew-lined Path leads out toward Wyrdwood. The forest boundary is past the village; this tree belongs to the village, not to the forest.",
+		])
+	)
+
+
+## The west path ends at a patch of trees the villagers do not name aloud.
+## Lore only: the warning is a sign and a note, never a hidden mechanic.
+func _whispering_ground() -> void:
+	var at := Vector2(-45.0, -28.0)
+	_clear.append(Vector3(at.x, 8.0, at.y))
+	var stone := TownParts.material(Color(0.4, 0.38, 0.34, 1), 0.98)
+	_lore_site_sign("WhisperingGroundSign", "WHISPERING GROUND", at, stone, stone)
+	_lore_note(
+		"WhisperingGroundNote", Vector3(at.x - 1.4, 0.06, at.y + 0.8),
+		"A warning nailed to the post", "Woodland rule",
+		PackedStringArray([
+			"In the Whispering Ground, sound is followed rather than heard. "
+			+ "Do not call anyone's name across the trees.",
+			"If the trees repeat your name, walk on. If you hear your own voice "
+			+ "from beneath the ground, do not answer.",
+			"There is something below that listens for replies. The old patrols "
+			+ "called it the Listener Below. They did not test it twice.",
+		])
+	)
+
+
+## Environmental storytelling at the old settlement. The ruins are not a
+## puzzle: they are a place the forest keeps trying to remember. Every trace is
+## a readable note or a still prop, so the story is found by walking, not by
+## completing a quest.
+func _old_settlement_stories() -> void:
+	var at := OLD_SETTLEMENT
+	_clear.append(Vector3(at.x, 14.0, at.y))
+	var stone := TownParts.material(Color(0.46, 0.44, 0.39, 1), 0.98)
+	var ash := TownParts.material(Color(0.62, 0.6, 0.55, 1), 1.0)
+	var timber := TownParts.material(Color(0.3, 0.24, 0.17, 1), 0.96)
+	var pale := TownParts.material(Color(0.94, 0.93, 0.85, 1), 0.6)
+
+	# A clean, house-shaped patch where a building used to stand. The forest
+	# grows everywhere else; this one gap is deliberately empty.
+	var gap := at + Vector2(-7.0, 5.0)
+	_flat("RuinsMemoryGap", Vector3(gap.x, 0.032, gap.y), Vector3(4.4, 0.02, 3.6), ash)
+	var corners: Array[Vector2] = [
+		Vector2(-2.2, -1.8), Vector2(2.2, -1.8),
+		Vector2(-2.2, 1.8), Vector2(2.2, 1.8),
+	]
+	for offset in corners:
+		TownParts.cylinder(
+			self, "RuinsGapStone", Vector3(gap.x + offset.x, 0.2, gap.y + offset.y),
+			0.28, 0.34, 0.4, stone, Vector3.ZERO, 6
+		)
+
+	# A row of chair backs in a falling house: someone set the room for a
+	# meeting and never came back to it.
+	for i in 3:
+		var x := at.x - 3.0 + float(i) * 1.1
+		TownParts.box(
+			self, "RuinsChairBack", Vector3(x, 0.35, at.y + 3.2),
+			Vector3(0.7, 0.7, 0.07), timber
+		)
+
+	# Near-colourless honey on a stone: the lore ties it to forgotten names.
+	TownParts.cylinder(
+		self, "RuinsHoneyStone", Vector3(at.x + 3.4, 0.24, at.y + 2.6),
+		0.3, 0.34, 0.45, stone, Vector3.ZERO, 7
+	)
+	for i in 5:
+		var angle := TAU * float(i) / 5.0
+		TownParts.sphere(
+			self, "RuinsPaleComb",
+			Vector3(
+				at.x + 3.4 + cos(angle) * 0.16, 0.5,
+				at.y + 2.6 + sin(angle) * 0.16
+			),
+			0.1, 0.08, pale
+		)
+
+	_lore_site_sign("OldSettlementSign", "OLD SETTLEMENT", at + Vector2(0.0, 8.0), stone, stone)
+	var margins := _lore_note(
+		"RuinsMarginsNote", Vector3(at.x + 2.2, 0.06, at.y + 1.8),
+		"The Margins", "Old settlement",
+		PackedStringArray([
+			"The Margins are thin places where the failed Correction still shows through. Here the forest keeps trying to grow missing names back the way they were.",
+			"Do not take the shape of a house in the clearing for a house. It is the shape the ground remembers.",
+		])
+	)
+	if margins != null:
+		margins.set("lore_entry", &"lore.first_child.margins")
+
+	# Finding the oldest ledger gives the missing name a scratch through it.
+	_reactive_prop(
+		"RuinsCrossedName", Vector3(at.x - 4.4, 1.0, at.y - 1.62),
+		ash, Vector3(0.8, 0.07, 0.04), LoreWorldReactions.GATE_FACT
+	)
+
+	_lore_note(
+		"RuinsNameBoard", Vector3(at.x - 4.2, 0.06, at.y - 1.4),
+		"A board of scratched names", "Old settlement",
+		PackedStringArray([
+			"Names were scratched here and then scratched out, one by one, until the board was almost smooth.",
+			"One is left. The mark after it is a door, not a letter. Whoever kept this list stopped mid-way through the last name.",
+			"The forest is very old here. It keeps trying to grow the missing names back the way they were.",
+		])
+	)
+	_lore_note(
+		"RuinsLedgerPage", Vector3(at.x + 1.6, 0.06, at.y + 1.0),
+		"A page from before the Hollow", "Pre-Hollow ledger",
+		PackedStringArray([
+			"This page predates the village. The accounts on it are for a place that was already called the Hollow by people who did not live in it.",
+			"The handwriting changes halfway down and never settles. It reads as though several people were trying to keep the same book at once.",
+			"Somebody brought it here and left it in the stones. Nobody has claimed it since.",
+		])
+	)
+	_lore_note(
+		"RuinsPaleHoneyNote", Vector3(at.x + 4.6, 0.06, at.y + 3.4),
+		"Pale comb", "Forgotten names",
+		PackedStringArray([
+			"The comb is almost colourless. Bees make honey like this when the name attached to it has been forgotten.",
+			"There was a house just there. Now the ground keeps its shape and nothing grows in it. The forest has not decided what to put back.",
+			"Do not eat it. It is not food, and it is not quite a memory either.",
+		])
+	)
+
+
+## The antler/dark-roof houses use `cottage_b_cut.png` (painted index 1), plus
+## the Bee Cottage the user pointed at. Only those cottages/longhouses become
+## the matching Blender GLB; every other house, chapel, tower and ruin keeps
+## its own artwork.
+func _replace_antler_cottages() -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var targets: Array[TownBuilding] = []
+	var authored := parent.get_node_or_null("Buildings")
+	if authored != null:
+		for child in authored.get_children():
+			var building := child as TownBuilding
+			if building != null and building.name != "RowansHouse" and _is_antler_cottage(building):
+				targets.append(building)
+	for child in get_children():
+		var building := child as TownBuilding
+		if building != null and _is_antler_cottage(building):
+			targets.append(building)
+
+	for old in targets:
+		var host := old.get_parent()
+		if host == null:
+			continue
+		var index := old.get_index()
+		var house_name := String(old.name)
+		var position := old.global_position
+		var facing := float(old.get("facing_degrees"))
+		var title := String(old.get("label"))
+		var owner := String(old.get("owner_name"))
+		var is_home := bool(old.get("is_home"))
+		old.free()
+
+		var made := COTTAGE_SCENE.instantiate() as Node3D
+		made.name = house_name
+		host.add_child(made)
+		host.move_child(made, index)
+		made.global_position = position
+		# The GLB's painted door faces +Z; the town buildings faced the square
+		# with their own angle, so turn the model to match that approach.
+		made.rotation_degrees = Vector3(0.0, facing + 180.0, 0.0)
+		var wobble := float(absi(hash(house_name)) % 12) * 0.012
+		made.scale = Vector3.ONE * (0.82 + wobble)
+
+		if title != "" or (is_home and owner != ""):
+			var plate := Label3D.new()
+			plate.name = "DoorPlate"
+			plate.text = title
+			if is_home:
+				plate.text += "\n" + ("Home of " + owner if owner != "" else "Empty")
+			plate.font_size = 44
+			plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			plate.position = Vector3(0.0, 1.7, 2.05)
+			made.add_child(plate)
+			var glow := OmniLight3D.new()
+			glow.name = "WindowLight"
+			glow.light_color = Color(1.0, 0.74, 0.4, 1.0)
+			glow.light_energy = 0.45
+			glow.omni_range = 5.0
+			glow.position = Vector3(0.0, 2.0, 1.7)
+			made.add_child(glow)
+
+
+## The green-thatch house (painted cut 0, `cottage_a_cut.png`) becomes the
+## baked Blender GLB. Only that PNG style is swapped; the antler houses, other
+## painted cuts and all landmarks are untouched.
+func _replace_house1_pngs() -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var targets: Array[TownBuilding] = []
+	var authored := parent.get_node_or_null("Buildings")
+	if authored != null:
+		for child in authored.get_children():
+			var building := child as TownBuilding
+			if building != null and building.name != "RowansHouse" and _is_house1_png(building):
+				targets.append(building)
+	for child in get_children():
+		var building := child as TownBuilding
+		if building != null and _is_house1_png(building):
+			targets.append(building)
+
+	for old in targets:
+		var host := old.get_parent()
+		if host == null:
+			continue
+		var index := old.get_index()
+		var house_name := String(old.name)
+		var position := old.global_position
+		var facing := float(old.get("facing_degrees"))
+		var title := String(old.get("label"))
+		var owner := String(old.get("owner_name"))
+		var is_home := bool(old.get("is_home"))
+		old.free()
+
+		var made := HOUSE1_SCENE.instantiate() as Node3D
+		made.name = house_name
+		host.add_child(made)
+		host.move_child(made, index)
+		made.global_position = position
+		made.rotation_degrees = Vector3(0.0, facing + 180.0, 0.0)
+		var wobble := float(absi(hash(house_name)) % 12) * 0.012
+		made.scale = Vector3.ONE * (0.78 + wobble)
+		if title != "" or (is_home and owner != ""):
+			var plate := Label3D.new()
+			plate.name = "DoorPlate"
+			plate.text = title
+			if is_home:
+				plate.text += "\n" + ("Home of " + owner if owner != "" else "Empty")
+			plate.font_size = 44
+			plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			plate.position = Vector3(0.0, 1.7, 2.05)
+			made.add_child(plate)
+			var glow := OmniLight3D.new()
+			glow.name = "WindowLight"
+			glow.light_color = Color(1.0, 0.74, 0.4, 1.0)
+			glow.light_energy = 0.45
+			glow.omni_range = 5.0
+			glow.position = Vector3(0.0, 2.0, 1.7)
+			made.add_child(glow)
+
+
+func _is_house1_png(building: TownBuilding) -> bool:
+	var style := int(building.get("style"))
+	if style != TownBuilding.Style.COTTAGE and style != TownBuilding.Style.LONGHOUSE:
+		return false
+	return building.resolved_sprite_choice() == 0
+
+
+## A few extra green-thatch houses give the outlying villages variety without
+## touching the antler houses or any other building style.
+func _add_house1_extras() -> void:
+	var spots := [
+		{"name": "House1ExtraAshfall", "centre": Vector2(20.0, -300.0)},
+		{"name": "House1ExtraThornridge", "centre": Vector2(330.0, 30.0)},
+		{"name": "House1ExtraRedmere", "centre": Vector2(310.0, -250.0)},
+		{"name": "House1ExtraBriarbank", "centre": Vector2(-238.0, 254.0)},
+	]
+	for entry in spots:
+		var centre: Vector2 = entry["centre"]
+		var at := centre + Vector2(0.0, -30.0)
+		var made := HOUSE1_SCENE.instantiate() as Node3D
+		made.name = String(entry["name"])
+		made.position = Vector3(at.x, 0.05, at.y)
+		var toward := Vector3(centre.x - at.x, 0.0, centre.y - at.y)
+		made.rotation.y = atan2(toward.x, toward.z)
+		made.scale = Vector3.ONE * 0.78
+		add_child(made)
+		_clear.append(Vector3(at.x, 4.5, at.y))
+
+
+func _is_antler_cottage(building: TownBuilding) -> bool:
+	# Named beekeeping buildings are swapped even though the tower uses a
+	# different painted cut; the user pointed at that exact spot in play.
+	if (
+		building.name == "BeeCottage"
+		or building.name == "BeekeeperCottage"
+		or building.name == "HiveTower"
+	):
+		return true
+	var style := int(building.get("style"))
+	if style != TownBuilding.Style.COTTAGE and style != TownBuilding.Style.LONGHOUSE:
+		return false
+	return building.resolved_sprite_choice() == 1
+
+
+## Four CC0 ruin pieces from the Fantasy Ruins Pack form a forgotten quarter
+## around the old settlement. The villagers do not name these buildings; the
+## lore lives in the existing notes and in Field Notes, not in a new quest.
+func _forgotten_quarter() -> void:
+	var at := OLD_SETTLEMENT
+	var centre := Vector3(at.x, 0.0, at.y)
+	var sites := [
+		{
+			"name": "ForgottenCathedral", "scene": RUIN_CATHEDRAL,
+			"at": Vector3(at.x, 0.0, at.y - 12.0), "scale": 0.45,
+			"collider": Vector3(9.0, 1.4, 13.0), "clear": 11.0,
+		},
+		{
+			"name": "ForgottenArch", "scene": RUIN_ARCH,
+			"at": Vector3(at.x - 13.0, 0.0, at.y - 2.0), "scale": 0.5,
+			"collider": Vector3.ZERO, "clear": 7.0,
+		},
+		{
+			"name": "ForgottenStones", "scene": RUIN_STONES,
+			"at": Vector3(at.x + 13.0, 0.0, at.y + 4.0), "scale": 0.6,
+			"collider": Vector3.ZERO, "clear": 7.0,
+		},
+		{
+			"name": "ForgottenTemple", "scene": RUIN_TEMPLE,
+			"at": Vector3(at.x - 7.0, 0.0, at.y + 13.0), "scale": 0.55,
+			"collider": Vector3(6.0, 1.2, 6.0), "clear": 7.0,
+		},
+	]
+	for entry in sites:
+		var position: Vector3 = entry["at"]
+		var holder := Node3D.new()
+		holder.name = String(entry["name"])
+		holder.position = position
+		holder.scale = Vector3.ONE * float(entry["scale"])
+		var facing := centre - position
+		holder.rotation.y = atan2(facing.x, facing.z)
+		add_child(holder)
+		var model := (entry["scene"] as PackedScene).instantiate()
+		model.name = "Model"
+		holder.add_child(model)
+		var solid: Vector3 = entry["collider"]
+		if solid.x > 0.0:
+			TownParts.collision(self, solid, Vector3(position.x, solid.y * 0.5, position.z))
+		_clear.append(Vector3(position.x, float(entry["clear"]), position.z))
+
+	_lore_note(
+		"ForgottenQuarterNote", Vector3(at.x - 2.0, 0.06, at.y - 6.0),
+		"The quarter without a name", "Old settlement",
+		PackedStringArray([
+			"The villagers call this the old settlement, or nothing at all. The buildings had another name once. Nobody says it.",
+			"Stone was left standing after the roofs went. The hollow took the names before it took the walls.",
+			"Nobody has repaired an arch here, and nobody has tried to pull one down. That is its own kind of remembering.",
+		])
+	)
+
+
+## The seven named liminal crossings. Each has a visible stone, a readable
+## rule note and a soft gate: breaking the rule returns the player to the
+## approach with an explanation instead of trapping them.
+func _liminal_crossings() -> void:
+	var stone := TownParts.material(Color(0.42, 0.4, 0.35, 1), 0.97)
+	var crossings: Array[Dictionary] = [
+		{
+			"name": "BrambleSpan", "title": "The Bramble Span",
+			"at": Vector2(12, -60), "deny": Vector3(12, 0.2, -56),
+			"rule": LiminalCrossing.Rule.WALK_ONLY, "fact": &"",
+			"lines": [
+				"A footbridge of living thornwood and iron nails. Run across and the bridge adds length.",
+				"Outsiders cross into comfort. Villagers cross into loss. Bees refuse to hum halfway over.",
+				"Elsby crossed once and came back lighter. She never crossed again.",
+			],
+		},
+		{
+			"name": "SplitRail", "title": "The Split Rail Crossing",
+			# Was (-40,-26): inside HomeCottage's footprint, where the marker
+			# blocked the painted door. Moved west to open approach.
+			"at": Vector2(-49, -18), "deny": Vector3(-46, 0.2, -17),
+			"rule": LiminalCrossing.Rule.BORROWED,
+			"fact": &"crossing.split.borrowed",
+			"lines": [
+				"A collapsed wagon bridge over a shallow creek. Roads that used to exist still cross here.",
+				"You must carry something borrowed. The keepers keep a loan slip in their office.",
+				"Return without the borrowed thing and the creek remembers your weight and keeps it.",
+			],
+		},
+		{
+			"name": "HoneyedWay", "title": "The Honeyed Way",
+			"at": Vector2(52, 6), "deny": Vector3(49, 0.2, 6),
+			"rule": LiminalCrossing.Rule.WITH_COMPANION,
+			"fact": &"crossing.honeyed.apology",
+			"lines": [
+				"A trail sticky with resin and fallen comb. Neighbouring towns sit just off the map along it.",
+				"Children walk in the middle; adults take the sides. Walked alone at dusk it loops until you apologise aloud.",
+				"Fern never uses this path. The bees will not permit it.",
+			],
+		},
+		{
+			"name": "Rootpath", "title": "The Rootpath",
+			"at": Vector2(13, 42), "deny": Vector3(13, 0.2, 39),
+			"rule": LiminalCrossing.Rule.NO_NAMES,
+			"fact": &"",
+			"lines": [
+				"Exposed roots and old bones form a trail under the village. It leads to the Hollow's underside, not the Spider Mother's domain.",
+				"No names may be spoken. A held anchor is a name, so the path will refuse you while the guard holds.",
+				"Threadkeepers use it to change roles. Gardeners use it during apology rites.",
+			],
+		},
+		{
+			"name": "ParishWell", "title": "The Parish Well",
+			"at": Vector2(-8, 18), "deny": Vector3(-8, 0.2, 15),
+			"rule": LiminalCrossing.Rule.CONTAINERS_ONLY,
+			"fact": &"crossing.parish.container",
+			"lines": [
+				"A stone well behind the chapel. It leads nowhere physical; it draws up unclaimed memory.",
+				"Lower containers, never people. The water tastes different depending on who draws it.",
+				"Fern knows what their reflection looks like here. Nobody else does.",
+			],
+		},
+		{
+			"name": "SeamstressWell", "title": "The Seamstress's Well",
+			"at": Vector2(-18, -6), "deny": Vector3(-15, 0.2, -6),
+			"rule": LiminalCrossing.Rule.BOARDS_STAY,
+			"fact": &"crossing.seamstress.boards",
+			"lines": [
+				"A narrow well beneath a collapsed house, boarded over. The boards must never be fully removed.",
+				"Unfinished lives wait here. The Seamstress's daughter was last heard, not seen, below.",
+				"Spider webs cling to the stone under the lip. Read the boards; do not lift them.",
+			],
+		},
+		{
+			"name": "OrchardSink", "title": "The Orchard Sink",
+			"at": Vector2(40, 18), "deny": Vector3(37, 0.2, 18),
+			"rule": LiminalCrossing.Rule.YEAR_UNREMEMBERED,
+			"fact": &"crossing.orchard.year",
+			"lines": [
+				"A depression where the trees lean inward. It leads to time during the Soft Winters.",
+				"You can only enter when nobody remembers the current year correctly. The hollow oak's note helps with that.",
+				"Events there can be refiled under a different Imbalance. The Hollow keeps no year on its own records.",
+			],
+		},
+	]
+
+	for spec in crossings:
+		var node_name: String = spec["name"]
+		var at: Vector2 = spec["at"]
+		_clear.append(Vector3(at.x, 7.0, at.y))
+		TownParts.cylinder(
+			self, "%sStone" % node_name, Vector3(at.x, 0.65, at.y),
+			0.14, 0.18, 1.3, stone, Vector3.ZERO, 7
+		)
+		var label := Label3D.new()
+		label.name = "%sLabel" % node_name
+		label.text = String(spec["title"]).to_upper()
+		label.position = Vector3(at.x, 1.45, at.y + 0.08)
+		label.font_size = 18
+		label.pixel_size = 0.0028
+		label.outline_size = 8
+		label.modulate = Color(0.93, 0.86, 0.68, 1)
+		label.outline_modulate = Color(0.1, 0.08, 0.06, 1)
+		add_child(label)
+
+		var crossing := LIMINAL_SCRIPT.new() as StaticBody3D
+		if crossing == null:
+			continue
+		crossing.name = node_name
+		crossing.position = Vector3(at.x, 0.0, at.y)
+		crossing.set("rule", int(spec["rule"]))
+		crossing.set("crossing_title", String(spec["title"]))
+		crossing.set("deny_position", spec["deny"])
+		crossing.set("rule_lines", PackedStringArray(spec["lines"]))
+		crossing.set("deny_lines", PackedStringArray([
+			"Read the rule at the stone. The crossing does not explain itself twice.",
+		]))
+		crossing.set("requires_fact", StringName(spec["fact"]))
+		add_child(crossing)
+
+		var note := _lore_note(
+			"%sRule" % node_name, Vector3(at.x + 1.1, 0.06, at.y + 0.5),
+			String(spec["title"]) + " — rule", "Liminal crossing",
+			PackedStringArray(spec["lines"])
+		)
+		if note != null and not String(spec["fact"]).is_empty():
+			note.set("sets_fact", StringName(spec["fact"]))
+
+
+## A still vignette at the forest edge: the body has gone, the shadow has not.
+## The lore says villagers leave salt, dry leaves or ordinary thread as an
+## acknowledgment and withdraw without turning around.
+func _woldings() -> void:
+	var at := Vector2(-55.0, -20.0)
+	_clear.append(Vector3(at.x, 9.0, at.y))
+	var dark := TownParts.material(Color(0.05, 0.05, 0.06, 1), 1.0)
+	var dust := TownParts.material(Color(0.43, 0.4, 0.33, 1), 1.0)
+	var dry := TownParts.material(Color(0.36, 0.32, 0.2, 1), 1.0)
+	var salt := TownParts.material(Color(0.92, 0.91, 0.86, 1), 1.0)
+	var thread := TownParts.material(Color(0.78, 0.72, 0.58, 1), 1.0)
+
+	TownParts.box(
+		self, "WoldingShadow", Vector3(at.x, 0.03, at.y),
+		Vector3(1.3, 0.02, 2.2), dark
+	)
+	for i in 5:
+		TownParts.box(
+			self, "WoldingPrint",
+			Vector3(at.x - 0.4 + float(i % 2) * 0.8, 0.032, at.y + 2.4 + float(i) * 0.8),
+			Vector3(0.24, 0.02, 0.34), dust
+		)
+	TownParts.box(
+		self, "WoldingSalt", Vector3(at.x + 1.3, 0.06, at.y + 0.8),
+		Vector3(0.25, 0.05, 0.25), salt
+	)
+	TownParts.box(
+		self, "WoldingLeaves", Vector3(at.x + 1.7, 0.05, at.y + 1.3),
+		Vector3(0.35, 0.04, 0.22), dry
+	)
+	TownParts.box(
+		self, "WoldingThread", Vector3(at.x + 1.4, 0.05, at.y + 1.8),
+		Vector3(0.5, 0.02, 0.03), thread
+	)
+
+	_lore_note(
+		"WoldingWarning", Vector3(at.x - 1.4, 0.06, at.y + 1.2),
+		"A Wolding's warning", "Forest bestiary",
+		PackedStringArray([
+			"The body went away. The shadow stayed, facing a part of the undergrowth with no animal in it.",
+			"Woldings follow paths left by animals, people and memories. Their shadows do not always belong to them: one may point at a damaged root, a buried thing, or a person the forest has lost track of.",
+			"Villagers leave salt, dry leaves or ordinary thread and withdraw without turning around. Nobody interrupts a shadow-pack. No one agrees what happens if the circle is completed.",
+		])
+	)
+
+
+## Traces and readable words in the districts that already exist. This is
+## where the newly answered lore lives: the Marrow name, the mast religions,
+## the forgotten disasters and the five safe spoken words.
+func _more_district_stories() -> void:
+	var stone := TownParts.material(Color(0.46, 0.43, 0.37, 1), 0.97)
+	var chalk := TownParts.material(Color(0.85, 0.82, 0.7, 1), 0.95)
+
+	var stories: Array[Dictionary] = [
+		{
+			"name": "MarrowNameNote", "at": Vector3(-6.0, 0.06, 13.0),
+			"title": "The Marrow name", "role": "Chapel record",
+			"word": &"word.remember",
+			"lines": [
+				"Marrow is not a family name in the ordinary way. It belonged to people who could hold what the Hollow could not bear to remember.",
+				"Lirael Marrow kept births, secrets and promises until preserving a memory and preserving the person who carried it became the same act.",
+				"Bell keeps the same burden differently: in bread, spores and small rituals that let a memory settle without being locked away. The village assumes they were distant relatives. Nobody has ever corrected it.",
+			],
+		},
+		{
+			"name": "PantheonNote", "at": Vector3(-2.0, 0.06, 16.0),
+			"title": "The old names", "role": "Chapel record",
+			"word": &"word.witness",
+			"lines": [
+				"The Guest, the Threadkeeper, Amber Tongue, Thrymmara and the Forest all have names here. So do Marlo, Tess and Varek, though nobody in the village has met them.",
+				"Sister Holloway says a name on a candle is not a promise that someone is listening. It is a promise that somebody once needed to say it.",
+			],
+		},
+		{
+			"name": "AngelMothNote", "at": Vector3(-14.0, 0.06, 22.0),
+			"title": "An Angel Moth was seen", "role": "Cemetery notice",
+			"word": &"",
+			"lines": [
+				"They are rare and they are not ordinaryweather. When one crosses the cemetery at dusk the whole village sees the same pale wing, and nobody agrees what it means.",
+				"The keeper wrote only: a cosmic event, not a summons. Do not follow it over the wall.",
+			],
+		},
+		{
+			"name": "StrawberryGroundNote", "at": Vector3(-17.0, 0.06, 19.0),
+			"title": "The Strawberry Ground", "role": "Cemetery notice",
+			"word": &"",
+			"lore": &"lore.strawberry_ground.disaster",
+			"lines": [
+				"There was a town beyond the orchards that baked until the cake multiplied over its streets. It happened. The quarantine came after, and the zone was never reclaimed.",
+				"Older villagers say the gap between two cake piles was shaped like a doorway. By morning the cakes had filled it. The footprints on the other side had not.",
+			],
+		},
+		{
+			"name": "RootClubNote", "at": Vector3(-12.0, 0.06, -12.0),
+			"title": "The Root Club", "role": "Old Quarter",
+			"word": &"word.settle",
+			"lines": [
+				"Music there changes biology. Nobody agrees which way, because nobody who stays the whole evening looks quite the same afterwards.",
+				"It is still open. The keeper's advice is to pay your tab before you dance and settle any account you would not want rewritten.",
+			],
+		},
+		{
+			"name": "VerleNote", "at": Vector3(66.0, 0.06, -40.0),
+			"title": "Thatch Verle", "role": "Hive Tower",
+			"word": &"word.bind",
+			"lines": [
+				"On the old hive ledgers the beekeeper signs himself Thatch Verle. Everyone calls him Thatch; the surname appears only when he is writing about debt.",
+				"He will tell you a knot is a promise and that a promise must be kept where it was put. He has never explained who taught him that.",
+			],
+		},
+		{
+			"name": "RedmereNotice", "at": Vector3(23.0, 0.06, -11.0),
+			"title": "Word from Redmere", "role": "Market notice",
+			"word": &"",
+			"lore": &"lore.redmere.burial",
+			"lines": [
+				"Redmere keeps the burial customs of Marrow Wood and the Blood Forest. Bone is not only a remnant there; it grows.",
+				"The eastern Peacekeepers say a boundary is a place to meet before it becomes a wall. A trader adds: do not take shortcuts through the Marrow Wood.",
+			],
+		},
+		{
+			"name": "BriarbankNotice", "at": Vector3(19.0, 0.06, -11.0),
+			"title": "Traders from Briarbank", "role": "Market notice",
+			"word": &"word.release",
+			"lore": &"lore.briarbank.markets",
+			"lines": [
+				"Briarbank trades in animals, guild work and cake. Its bargains are real, and so are the stories about what happened there.",
+				"The animal markets are older than the road. A trader who brings you a beast will also bring you a debt attached to it. Read both halves of the paper.",
+			],
+		},
+		{
+			"name": "KitNotice", "at": Vector3(21.5, 0.06, -12.0),
+			"title": "A person named Kit", "role": "Market notice",
+			"word": &"",
+			"lore": &"lore.briarwell.kit",
+			"lines": [
+				"There is a place for Kit in the stories from Briarwell. No one in the Hollow has met them, and the notice has been up long enough to fade.",
+				"Whoever pinned it there wrote only: in scope, when the road opens.",
+			],
+		},
+		{
+			"name": "SpiderRefusalNote", "at": Vector3(-10.0, 0.06, -47.0),
+			"title": "Why she is smaller", "role": "The Webbed Stair",
+			"word": &"",
+			"lines": [
+				"She must eat every spider. That is the rule written into the old stories, and she has refused it for as long as anyone can remember.",
+				"Every child she keeps instead of consuming leaves her a little less. The web across the stair is not a door she built to trap you; it is what is left of the ones she would not give up.",
+			],
+		},
+		{
+			"name": "BakeryGirlNote", "at": Vector3(-26.0, 0.06, 12.0),
+			"title": "The figure by the oven", "role": "Bakery wall",
+			"word": &"",
+			"lines": [
+				"She keeps her good eye on the oven and the other one on something beside it. She has never said what she did to earn that look, and nobody asks.",
+				"Bell only says: whatever it was, she has been paying for it longer than any of us have been keeping books.",
+			],
+		},
+	]
+
+	for story in stories:
+		var at: Vector3 = story["at"]
+		_clear.append(Vector3(at.x, 6.0, at.z))
+		TownParts.cylinder(
+			self, "%sStone" % String(story["name"]), at + Vector3(0, 0.5, 0),
+			0.12, 0.16, 1.0, stone if String(story["word"]).is_empty() else chalk,
+			Vector3.ZERO, 6
+		)
+		var note := _lore_note(
+			String(story["name"]), at, String(story["title"]),
+			String(story["role"]), PackedStringArray(story["lines"])
+		)
+		if note != null and not String(story["word"]).is_empty():
+			note.set("teaches_word", StringName(story["word"]))
+		if note != null and story.has("lore"):
+			note.set("lore_entry", StringName(story["lore"]))
+
+
 func _sample_belt() -> void:
+	# A separate stream: the autumn colours must not shuffle the rest of the
+	# world's trees, which the saved layout and the tests depend on.
+	var autumn_rng := RandomNumberGenerator.new()
+	autumn_rng.seed = seed_value + 4271
 	var attempts := 0
-	while _tree_entries.size() + _pine_entries.size() + _dead_entries.size() < 1350 and attempts < 22000:
+	# 1200 instead of 1350: the distant forest still reads as a continuous wall,
+	# but the batched instance count drops for the same draw calls.
+	while _tree_entries.size() + _pine_entries.size() + _dead_entries.size() < 1200 and attempts < 22000:
 		attempts += 1
 		var angle := _rng.randf() * TAU
 		var radius := sqrt(_rng.randf_range(100.0 * 100.0, 330.0 * 330.0))
 		var p := Vector2(cos(angle), sin(angle)) * radius
 		if not _is_open(p):
+			continue
+		# The mill never leaves autumn: its own pocket grows scarlet, rust,
+		# gold, amber and still-fading green trees on any ground.
+		if p.distance_to(CIDER_MILL) < AUTUMN_RADIUS:
+			_tree_entries.append(_tree_entry(
+				p,
+				autumn_rng.randf_range(5.0, 9.5),
+				autumn_rng.randf_range(0.95, 1.45),
+				AUTUMN_TINTS[autumn_rng.randi_range(0, AUTUMN_TINTS.size() - 1)]
+			))
 			continue
 		var region := _region_at(p)
 		if region == &"desert" or region == &"ocean":
@@ -948,7 +2579,7 @@ func _sample_belt() -> void:
 			_tree_entries.append(_tree_entry(p, _rng.randf_range(4.2, 9.0), _rng.randf_range(0.9, 1.5), TINTS[_rng.randi_range(0, TINTS.size() - 1)]))
 
 	# A distant wall of trees hides the edge of the ground.
-	for i in 300:
+	for i in 220:
 		var angle := _rng.randf() * TAU
 		var radius := _rng.randf_range(470.0, 516.0)
 		var p := Vector2(cos(angle), sin(angle)) * radius
@@ -1017,9 +2648,11 @@ func _batch_billboards() -> void:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.alpha_scissor_threshold = 0.45
-	# Billboard mode does not work inside a MultiMesh, which is why the far trees
-	# used to read as flat sheets of art. Each tree is two crossed quads instead:
-	# one draw call, and a trunk that looks like a trunk from every angle.
+	# Billboard mode does not work inside a MultiMesh. Two crossed quads made
+	# every trunk read as a four-sided X, which looked wrong up close, so each
+	# tree is now ONE painted quad turned toward the village. From the town (the
+	# side players actually see) the silhouette is a complete tree; from behind
+	# it is thin, which is far less strange than an X.
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
@@ -1029,24 +2662,24 @@ func _batch_billboards() -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
 	multimesh.mesh = quad
-	multimesh.instance_count = count * 2
+	multimesh.instance_count = count
 	for i in count:
 		var entry := _tree_entries[i]
 		var height: float = entry["height"]
 		var width: float = entry["width"]
-		var yaw := _rng.randf() * TAU
+		# Turn the painted face toward the village centre instead of a random
+		# angle, so no two neighbouring trees cross into an X shape.
+		var yaw := atan2(-float(entry["x"]), -float(entry["z"]))
+		yaw += _rng.randf_range(-0.18, 0.18)
 		# The painted tree has transparent margin under the trunk, so the quad is
 		# planted slightly below the ground line instead of hovering above it.
 		var sink := height * 0.07
 		var at := Vector3(entry["x"], height * 0.5 - sink, entry["z"])
-		for face in 2:
-			var basis := (
-				Basis(Vector3.UP, yaw + float(face) * PI * 0.5)
-				* Basis.from_scale(Vector3(width, height, 1.0))
-			)
-			var index := i * 2 + face
-			multimesh.set_instance_transform(index, Transform3D(basis, at))
-			multimesh.set_instance_color(index, entry["tint"])
+		var basis := (
+			Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(width, height, 1.0))
+		)
+		multimesh.set_instance_transform(i, Transform3D(basis, at))
+		multimesh.set_instance_color(i, entry["tint"])
 
 	var batch := MultiMeshInstance3D.new()
 	batch.name = "ForestBillboards"
@@ -1391,6 +3024,9 @@ func _village(definition: Dictionary) -> void:
 		house.set("roof_color", roof.lightened(_rng.randf_range(-0.08, 0.08)))
 		house.set("facing_degrees", facing)
 		house.set("seed_value", _rng.randi_range(1, 90000))
+		# All towns use the same three painted cabin cuts, as the Hollow does.
+		# Seed-driven tint/facade variation keeps neighbours from matching.
+		house.set("sprite_choice", i % 3)
 		add_child(house)
 
 		# A dooryard path from the front door to the lane, and the spot just
@@ -1433,6 +3069,52 @@ func _village(definition: Dictionary) -> void:
 			_ashfall_dressing(centre)
 		&"thornridge":
 			_thornridge_dressing(centre)
+		&"redmere":
+			_redmere_dressing(centre)
+		&"briarbank":
+			_briarbank_dressing(centre)
+
+
+## Pale bone growth at the edge of Redmere: a boundary that is also a grave.
+func _redmere_dressing(centre: Vector2) -> void:
+	var bone := TownParts.material(Color(0.78, 0.75, 0.66, 1), 0.96)
+	var blood := TownParts.material(Color(0.4, 0.16, 0.14, 1), 0.95)
+	for i in 7:
+		var angle := TAU * float(i) / 7.0 + 0.3
+		var at := centre + Vector2(cos(angle), sin(angle)) * 26.0
+		var height := 1.1 + float(i % 3) * 0.35
+		TownParts.cylinder(
+			self, "RedmereBone", Vector3(at.x, height * 0.5, at.y),
+			0.09, 0.13, height, bone, Vector3.ZERO, 6
+		)
+		var root := TownParts.box(
+			self, "RedmereRoot", Vector3(at.x + 0.4, 0.06, at.y),
+			Vector3(0.8, 0.03, 0.06), blood
+		)
+		root.rotation.y = angle
+
+
+## Hay bales and a boarded cake crate at the edge of Briarbank: the ordinary
+## trade before the catastrophe, left where the guild stopped moving it.
+func _briarbank_dressing(centre: Vector2) -> void:
+	var hay := TownParts.material(Color(0.72, 0.64, 0.4, 1), 0.98)
+	var crate := TownParts.material(Color(0.42, 0.3, 0.2, 1), 0.95)
+	var stripe := TownParts.material(Color(0.7, 0.36, 0.24, 1), 0.9)
+	for i in 5:
+		var angle := TAU * float(i) / 5.0 + 0.2
+		var at := centre + Vector2(cos(angle), sin(angle)) * 27.0
+		TownParts.cylinder(
+			self, "BriarbankHay", Vector3(at.x, 0.45, at.y),
+			0.42, 0.42, 0.9, hay, Vector3.ZERO, 8
+		)
+	var boarded := centre + Vector2(18.0, -8.0)
+	TownParts.box(self, "CakeCrate", Vector3(boarded.x, 0.4, boarded.y), Vector3(2.2, 0.8, 1.4), crate)
+	for i in 3:
+		TownParts.box(
+			self, "QuarantineBoard",
+			Vector3(boarded.x - 0.7 + float(i) * 0.7, 0.85, boarded.y - 0.3),
+			Vector3(0.18, 0.08, 1.5), stripe
+		)
 
 
 ## A safe position in `village_kind` for map fast travel. Falls back to a clear
@@ -1630,6 +3312,15 @@ func _spider_stair() -> void:
 	gate.add_child(shape)
 	add_child(gate)
 
+	# A second descent beside the stair. It is an interactable stone rather than
+	# another Area3D, so the two entrances cannot fire at once. The old LairGate
+	# stays exactly where it is; the rework of the lair can retire it later.
+	var below := StaticBody3D.new()
+	below.name = "WebBelowGate"
+	below.position = base + Vector3(3.1, 0.0, 1.1)
+	below.set_script(WEB_BELOW_GATE_SCRIPT)
+	add_child(below)
+
 
 ## The second way underground: a split in the rock out past the old cottages.
 ##
@@ -1722,6 +3413,146 @@ func _wild_cave_mouth() -> void:
 	add_child(gate)
 
 
+## The Myceliad's door: a low ring of pale fungus around a dark sink, out past the
+## old settlement. Unlike the silk stair, this is not hidden — the Guardian's
+## chamber is a mid-game place, and the roots have been calling attention to
+## themselves for a while.
+func _guardian_sinkhole() -> void:
+	_clear.append(Vector3(GUARDIAN_SINK.x, 9.0, GUARDIAN_SINK.y))
+	_clear.append(Vector3(GUARDIAN_SINK.x, 9.0, GUARDIAN_SINK.y + 4.0))
+
+	var soil := TownParts.material(Color(0.24, 0.19, 0.14, 1), 1.0)
+	var stone := TownParts.material(Color(0.3, 0.29, 0.3, 1), 0.98)
+	var stem := TownParts.material(Color(0.8, 0.76, 0.64, 1), 0.92)
+	var cap := TownParts.material(Color(0.44, 0.6, 0.34, 1), 0.9)
+	var glow := TownParts.material(Color(0.62, 0.95, 0.5, 1), 0.4, 2.0)
+	var dark := TownParts.material(Color(0.02, 0.025, 0.02, 1), 1.0)
+
+	var base := Vector3(GUARDIAN_SINK.x, 0.0, GUARDIAN_SINK.y)
+
+	# A shallow mound with a mouth in it.
+	TownParts.sphere(
+		self, "SinkMound", base + Vector3(0, 0.15, -0.4), 4.2, 1.4, soil
+	)
+	TownParts.sphere(
+		self, "SinkMouth", base + Vector3(0, 0.55, 0.9), 1.7, 0.55, dark
+	)
+
+	# A ring of pale caps leaning towards the hole.
+	for i in 7:
+		var angle := TAU * float(i) / 7.0
+		var at := base + Vector3(cos(angle) * 3.0, 0.0, sin(angle) * 3.0 + 0.4)
+		TownParts.cylinder(
+			self, "SinkStem%d" % i, at + Vector3(0, 0.55, 0),
+			0.12, 0.16, 1.1, stem, Vector3.ZERO, 8
+		)
+		var dome := TownParts.sphere(
+			self, "SinkCap%d" % i, at + Vector3(0, 1.15, 0),
+			0.5, 0.24, cap
+		)
+		dome.scale = Vector3(1.0, 0.5, 1.0)
+
+	for i in 5:
+		var angle := TAU * float(i) / 5.0 + 0.6
+		TownParts.sphere(
+			self, "SinkSpore%d" % i,
+			base + Vector3(cos(angle) * 1.9, 0.25, sin(angle) * 1.9 + 0.6),
+			0.09, 0.2, glow
+		)
+
+	var light := OmniLight3D.new()
+	light.name = "SinkLight"
+	light.position = base + Vector3(0, 1.6, 1.0)
+	light.light_color = Color(0.62, 0.95, 0.55, 1)
+	light.light_energy = 1.0
+	light.omni_range = 9.0
+	light.shadow_enabled = false
+	add_child(light)
+
+	var label := Label3D.new()
+	label.name = "SinkSign"
+	label.text = "The Breathing Sink"
+	label.position = base + Vector3(0, 2.6, 2.0)
+	label.font_size = 34
+	label.pixel_size = 0.004
+	label.outline_size = 12
+	label.modulate = Color(0.78, 0.94, 0.68, 1)
+	label.outline_modulate = Color(0.04, 0.07, 0.03, 1)
+	add_child(label)
+
+	var gate := Area3D.new()
+	gate.name = "GuardianGate"
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.set_script(GATE_SCRIPT)
+	gate.set("target_scene", GUARDIAN_SCENE)
+	gate.set("interior", true)
+	gate.position = base + Vector3(0, 1.1, 1.9)
+
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.6, 2.4, 1.2)
+	shape.shape = box
+	gate.add_child(shape)
+	add_child(gate)
+
+
+## A bone arch far east of the town. The meadow behind it is the only source of
+## `item.bone_shard`, which the forge turns into the bone recipes.
+func _bone_meadow() -> void:
+	_clear.append(Vector3(BONE_MEADOW.x, 9.0, BONE_MEADOW.y))
+	var bone := TownParts.material(Color(0.86, 0.84, 0.75, 1), 0.9)
+	var bone_dark := TownParts.material(Color(0.62, 0.59, 0.5, 1), 0.95)
+	var base := Vector3(BONE_MEADOW.x, 0.0, BONE_MEADOW.y)
+
+	for side in [-1.0, 1.0]:
+		TownParts.cylinder(
+			self, "MeadowPost", base + Vector3(side * 2.0, 1.6, 0.0),
+			0.22, 0.3, 3.2, bone, Vector3(0, 0, side * deg_to_rad(6.0)), 8
+		)
+	TownParts.box(
+		self, "MeadowLintel", base + Vector3(0, 3.2, 0.0),
+		Vector3(4.6, 0.36, 0.36), bone
+	)
+
+	for i in 5:
+		var angle := TAU * float(i) / 5.0 + 0.4
+		TownParts.sphere(
+			self, "MeadowSkull%d" % i,
+			base + Vector3(cos(angle) * 3.4, 0.18, sin(angle) * 3.4),
+			0.22, 0.3, bone_dark
+		)
+
+	var label := Label3D.new()
+	label.name = "MeadowGateSign"
+	label.text = "The Bone Meadow"
+	label.position = base + Vector3(0, 3.7, 0.3)
+	label.font_size = 36
+	label.pixel_size = 0.004
+	label.outline_size = 12
+	label.modulate = Color(0.96, 0.93, 0.84, 1)
+	label.outline_modulate = Color(0.1, 0.09, 0.07, 1)
+	add_child(label)
+
+	var gate := Area3D.new()
+	gate.name = "BoneMeadowGate"
+	gate.collision_layer = 0
+	gate.collision_mask = 2
+	gate.set_script(GATE_SCRIPT)
+	gate.set("target_scene", BONE_MEADOW_SCENE)
+	gate.set("interior", true)
+	gate.position = base + Vector3(0, 1.1, 0.4)
+
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.2, 2.6, 1.2)
+	shape.shape = box
+	gate.add_child(shape)
+	add_child(gate)
+
+
 ## A roadside memory beside the cave. The first spell the player can cast is
 ## Recall, so one stone lives where the player already walks: on the north road
 ## just outside the Old Adit. Content, not a new system; the stone is a scene.
@@ -1740,6 +3571,26 @@ func _memory_stone() -> void:
 		+ "\n\nThe count came to nine. The tenth nail was in his boot."
 	)
 	add_child(stone)
+
+
+## One silk memory in the town itself: Thread Sight should make the player
+## revisit places they already walked. It sits beside the Names stone, on ground
+## the `_clear` list already keeps free of trees.
+func _thread_treasure() -> void:
+	_clear.append(Vector3(22.0, 6.0, -62.0))
+	var cache := ThreadCache.new()
+	cache.name = "TownSilkCache"
+	cache.save_id = &"town.cache.names"
+	cache.memory_title = "Under the Doorstep"
+	cache.memory_lines = PackedStringArray(
+		[
+			"Someone turned a gravestone face down and called it a doorstep.",
+			"Lirael remembered the name on it. The remembering is what is left.",
+			"The silk under this town is older than the town. It was here before the first door was cut.",
+		]
+	)
+	add_child(cache)
+	cache.position = Vector3(22.0, 0.05, -62.0)
 
 
 ## Four quiet stones away from the roads. Each keeps a memory and pays a small
@@ -1824,7 +3675,97 @@ func _add_hidden_memory(
 ## memories each, so leaving the Hollow is worth more than the view. Content,
 ## not a new system; placed after `_villages()` so their `_clear` circles are
 ## already registered.
+## Fern walks the main street and Eli keeps to the market. They only speak to
+## each other when they happen to meet, so Eli's day placement sits on Fern's
+## route and a second, evening placement covers the grammar lesson. Both are
+## ordinary villagers - the chatter itself is a non-blocking pair of bubbles.
+func _npc_pair_chatter() -> void:
+	var villagers := get_parent().get_node_or_null("Villagers")
+	if villagers == null:
+		return
+	var fern := villagers.get_node_or_null("Fern") as Node3D
+	var day_eli := villagers.get_node_or_null("LittleEliMarket") as Node3D
+	if fern == null or day_eli == null:
+		return
+
+	var evening_eli := NPC_BASE_SCENE.instantiate() as Node3D
+	evening_eli.name = "LittleEliEvening"
+	evening_eli.position = Vector3(12.0, 0.05, -1.0)
+	evening_eli.set("npc_name", "Little Eli")
+	evening_eli.set("role", "Child")
+	evening_eli.set("sprite_frames", ELI_FRAMES)
+	evening_eli.set("model_scale", 0.72)
+	evening_eli.set("wander", true)
+	evening_eli.set("wander_radius", 2.2)
+	evening_eli.set("wander_center", Vector3(12.0, 0.05, -1.0))
+	evening_eli.set("walk_speed", 0.8)
+	evening_eli.set("scheduled", true)
+	evening_eli.set("active_from_hour", 18)
+	evening_eli.set("active_to_hour", 21)
+	villagers.add_child(evening_eli)
+
+	var chatter := PAIR_CHATTER_SCRIPT.new()
+	chatter.name = "FernEliChatter"
+	villagers.add_child(chatter)
+	chatter.setup(fern, day_eli, evening_eli)
+
+
 func _village_lore() -> void:
+	# Briarbank, on the outer southern route.
+	_village_well(
+		"BriarbankWell",
+		Vector2(-232.0, 258.0),
+		"The Guild Well",
+		PackedStringArray(
+			[
+				"The water is sweet and a little floury. The guild says that is the pipe, not the cake.",
+				"Two marks on every crate: one for the beast, one for the debt. Drink from the well and somebody will tell you which mark you forgot.",
+				"After the catastrophe the well was the only thing in Briarbank nobody tried to sell.",
+			]
+		),
+		{"reward_item": &"item.cabbage", "reward_amount": 2, "reward_flag": &"well.briarbank"}
+	)
+	_add_hidden_memory(
+		"HiddenMemoryBriarbankCrate",
+		Vector2(-258.0, 268.0),
+		"The Unclaimed Crate",
+		"A cake crate was carried past the quarantine line and set down here,"
+		+ " still sealed. The guild mark on it names no buyer.\n\nSomebody kept"
+		+ " bringing it back every spring until the road to Mycelgrove opened.",
+		{},
+		{
+			"reward_item": &"item.sporebread",
+			"reward_amount": 2,
+			"reward_flag": &"memory.briarbank_crate",
+		}
+	)
+
+	# Redmere, in the eastern bone country.
+	_village_well(
+		"RedmereWell",
+		Vector2(312.0, -244.0),
+		"The Boundary Well",
+		PackedStringArray(
+			[
+				"The water tastes of stone and a little iron. The bone country does not hide its dead.",
+				"A Peacekeeper once stood here for a winter without speaking. When they left, the boundary had moved three steps west and nobody had heard them walk.",
+				"Do not drink after dusk. The dead hold the edge then, and they do not like being swallowed.",
+			]
+		),
+		{"reward_item": &"item.bone_shard", "reward_amount": 2, "reward_flag": &"well.redmere"}
+	)
+	_add_hidden_memory(
+		"HiddenMemoryRedmereBone",
+		Vector2(340.0, -270.0),
+		"What the Bone Remembers",
+		"A rib of pale growth stands in the tree line. Press an ear to it and the whole"
+		+ " boundary hums, not with voices but with the shape of a promise being kept."
+		+ "\n\nThe Peacekeepers never explain what they are keeping out. They only say"
+		+ " that a boundary is a place to meet before it becomes a wall.",
+		{},
+		{"reward_item": &"item.bone_shard", "reward_amount": 2, "reward_flag": &"memory.redmere_bone"}
+	)
+
 	# Ashfall, in the northern bog.
 	_village_well(
 		"AshfallWell",
@@ -1957,6 +3898,273 @@ func _road_sign_text(from: Vector2) -> String:
 	return "\n".join(lines)
 
 
+## Thatch's apiary: the bee yard on the open ground east of the Hive Tower.
+##
+## The tower is where the honey is stored, weighed and sold; the apiary is where
+## the bees live. A player can check the hives once each game day and take one
+## existing Hollow Honey item. Its saveable interaction preserves the daily
+## limit across reloads.
+func _apiary() -> void:
+	var at := APIARY
+	_clear.append(Vector3(at.x, 9.0, at.y))
+
+	# A trodden spur from the tower door to the gate. `_path` registers it as a
+	# road, so the verge flowers grow along it with every other lane.
+	_path(
+		"PathToApiary",
+		[Vector2(62.4, -40.6), Vector2(63.9, -41.6), Vector2(65.3, -42.4)],
+		1.3
+	)
+
+	var timber := TownParts.material(Color(0.44, 0.32, 0.19, 1), 0.9)
+	var pale := TownParts.material(Color(0.78, 0.65, 0.4, 1), 0.88)
+	var wicker := TownParts.material(Color(0.87, 0.75, 0.45, 1), 0.95)
+	var dark := TownParts.material(Color(0.16, 0.12, 0.08, 1), 0.98)
+	var stone := TownParts.material(Color(0.53, 0.51, 0.47, 1), 0.96)
+	var honey := TownParts.material(Color(0.86, 0.6, 0.16, 1), 0.45, 0.9)
+	var water := TownParts.material(Color(0.28, 0.45, 0.47, 0.8), 0.3)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	var yard := Node3D.new()
+	yard.name = "ThatchsApiary"
+	# Everything inside the yard is written in local metres around this origin, so
+	# the origin itself has to stand on the chosen spot before anything is built.
+	yard.position = Vector3(at.x, 0.0, at.y)
+	add_child(yard)
+	var harvest := StaticBody3D.new()
+	harvest.name = "CheckTheHives"
+	harvest.set_script(APIARY_HARVEST_SCRIPT)
+	harvest.position = Vector3(-3.1, 0.0, 0.0)
+	yard.add_child(harvest)
+
+	# The path through the bees leads to the flowering groves and the two
+	# flying bosses. It is a separate place from the caves.
+	var grove_gate := StaticBody3D.new()
+	grove_gate.name = "BeeGroveGate"
+	grove_gate.position = Vector3(3.0, 0.0, -1.6)
+	grove_gate.set_script(WEB_BELOW_GATE_SCRIPT)
+	grove_gate.set("target_scene", "res://features/world/bee/bee_groves.tscn")
+	grove_gate.set("prompt", "Follow the bees to the flowering groves")
+	yard.add_child(grove_gate)
+	var half := Vector2(3.5, 3.0)
+
+	# Post-and-rail fence, left open on the west side where the path arrives.
+	_apiary_rail(yard, Vector2(-half.x, -half.y), Vector2(half.x, -half.y), timber, pale)
+	_apiary_rail(yard, Vector2(half.x, -half.y), Vector2(half.x, half.y), timber, pale)
+	_apiary_rail(yard, Vector2(half.x, half.y), Vector2(-half.x, half.y), timber, pale)
+	_apiary_rail(yard, Vector2(-half.x, half.y), Vector2(-half.x, 0.7), timber, pale)
+	_apiary_rail(yard, Vector2(-half.x, -0.7), Vector2(-half.x, -half.y), timber, pale)
+
+	# Four working hives, all facing the walkway so the entrances read from the
+	# gate instead of turning their backs on it.
+	for i in 4:
+		_bee_hive(
+			yard, Vector2(-2.6 + float(i) * 1.75, -2.35), timber, pale, dark, honey
+		)
+
+	# Two straw skeps on stone plinths: the older way of keeping a swarm, and a
+	# different silhouette from the stacked boxes.
+	for i in 2:
+		var skep := Vector3(2.75, 0.0, 0.9 + float(i) * 1.15)
+		TownParts.box(
+			yard, "SkepPlinth", skep + Vector3(0, 0.1, 0), Vector3(0.52, 0.2, 0.52), stone
+		)
+		TownParts.cylinder(
+			yard, "Skep", skep + Vector3(0, 0.4, 0), 0.05, 0.24, 0.4, wicker, Vector3.ZERO, 12
+		)
+		TownParts.cylinder(
+			yard, "SkepBand", skep + Vector3(0, 0.24, 0), 0.253, 0.253, 0.03, pale,
+			Vector3.ZERO, 12
+		)
+		TownParts.box(
+			yard, "SkepEntrance", skep + Vector3(0, 0.25, 0.23), Vector3(0.15, 0.05, 0.04),
+			dark
+		)
+		TownParts.collision(yard, Vector3(0.56, 0.66, 0.56), skep + Vector3(0, 0.33, 0))
+
+	# The work table: a smoker, a pair of bellows, a spare frame and a bucket.
+	TownParts.box(
+		yard, "ApiaryTableTop", Vector3(-2.15, 0.82, 1.6), Vector3(1.4, 0.08, 0.75), pale
+	)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			TownParts.box(
+				yard, "ApiaryTableLeg",
+				Vector3(-2.15 + sx * 0.6, 0.41, 1.6 + sz * 0.3), Vector3(0.08, 0.82, 0.08),
+				timber
+			)
+	TownParts.collision(yard, Vector3(1.5, 0.9, 0.85), Vector3(-2.15, 0.45, 1.6))
+	TownParts.cylinder(
+		yard, "ApiarySmoker", Vector3(-2.5, 0.96, 1.5), 0.09, 0.13, 0.2, stone, Vector3.ZERO, 10
+	)
+	TownParts.cylinder(
+		yard, "ApiarySmokerLid", Vector3(-2.5, 1.08, 1.5), 0.02, 0.09, 0.06, dark,
+		Vector3.ZERO, 10
+	)
+	TownParts.box(
+		yard, "ApiarySmokerSpout", Vector3(-2.4, 1.06, 1.5), Vector3(0.12, 0.04, 0.04), stone
+	)
+	TownParts.box(
+		yard, "ApiaryBellows", Vector3(-1.9, 0.9, 1.55), Vector3(0.3, 0.08, 0.16), timber
+	)
+	TownParts.box(
+		yard, "ApiaryBellowsBoard", Vector3(-1.9, 0.97, 1.55), Vector3(0.28, 0.05, 0.14), dark
+	)
+	TownParts.box(
+		yard, "ApiaryBellowsNose", Vector3(-2.08, 0.9, 1.55), Vector3(0.16, 0.03, 0.03), stone
+	)
+	TownParts.box(
+		yard, "ApiarySpareFrame", Vector3(-2.5, 0.9, 1.9), Vector3(0.36, 0.025, 0.26), pale
+	)
+	TownParts.cylinder(
+		yard, "ApiaryBucket", Vector3(-1.72, 0.9, 1.86), 0.09, 0.08, 0.16, timber,
+		Vector3.ZERO, 10
+	)
+
+	# A stone water trough. Bees drown in open water, so it holds a few pebbles
+	# to stand on as well as a sheet of water.
+	TownParts.box(
+		yard, "ApiaryTrough", Vector3(1.1, 0.2, 2.35), Vector3(1.1, 0.4, 0.5), stone
+	)
+	TownParts.box(
+		yard, "ApiaryTroughWater", Vector3(1.1, 0.41, 2.35), Vector3(0.96, 0.04, 0.36), water
+	)
+	for i in 5:
+		var off := Vector3(-0.36 + float(i) * 0.18, 0.43, 2.28 + float(i % 2) * 0.11)
+		TownParts.sphere(yard, "ApiaryPebble", Vector3(1.1, 0.0, 2.35) + off, 0.05, 0.07, stone)
+	TownParts.collision(yard, Vector3(1.2, 0.45, 0.6), Vector3(1.1, 0.22, 2.35))
+
+	# The sign stands outside the fence beside the gate, on the side the spur
+	# lane arrives from, so the yard names itself before it is entered and no
+	# hive stands between the reader and the board.
+	# The post is set behind the board (0.07 m thick against the board's 0.06 m
+	# face) so it cannot show a strip down the middle of the painted name.
+	TownParts.box(
+		yard, "ApiarySignPost", Vector3(-3.9, 0.85, 1.55), Vector3(0.07, 1.7, 0.07),
+		timber
+	)
+	TownParts.box(
+		yard, "ApiarySignBoard", Vector3(-3.95, 1.62, 1.55), Vector3(0.06, 0.4, 1.05), pale
+	)
+	var label := Label3D.new()
+	label.name = "ApiarySign"
+	label.text = "Thatch's Apiary"
+	# The text is rotated onto the board instead of always facing the camera: a
+	# billboard wider than the board pokes through it at an angle. It stands proud
+	# of the board face so it can never sink into the paint.
+	label.position = Vector3(-4.02, 1.62, 1.55)
+	label.rotation.y = -PI * 0.5
+	label.double_sided = false
+	label.font_size = 34
+	label.pixel_size = 0.0034
+	label.outline_size = 8
+	# Dark ink on a cream outline: the board is pale, so pale letters wash out on
+	# the sunlit half and only the outline would read.
+	label.modulate = Color(0.16, 0.11, 0.06, 1)
+	label.outline_modulate = Color(0.94, 0.89, 0.74, 1)
+	yard.add_child(label)
+
+	# Bees, as one cheap CPU particle batch. They never sting and never save:
+	# they are the difference between a yard of boxes and a yard that is alive.
+	var bee_mesh := SphereMesh.new()
+	bee_mesh.radius = 0.012
+	bee_mesh.height = 0.024
+	bee_mesh.radial_segments = 4
+	bee_mesh.rings = 2
+	var bee_mat := StandardMaterial3D.new()
+	bee_mat.albedo_color = Color(1.0, 0.78, 0.22, 1)
+	bee_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bee_mesh.material = bee_mat
+
+	var bees := CPUParticles3D.new()
+	bees.name = "ApiaryBees"
+	bees.mesh = bee_mesh
+	bees.amount = 28
+	bees.lifetime = 6.0
+	bees.lifetime_randomness = 0.6
+	bees.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	bees.emission_box_extents = Vector3(3.2, 1.1, 2.8)
+	bees.direction = Vector3(0, 0, 1)
+	bees.spread = 180.0
+	bees.initial_velocity_min = 0.15
+	bees.initial_velocity_max = 0.55
+	bees.gravity = Vector3.ZERO
+	bees.scale_amount_min = 0.6
+	bees.scale_amount_max = 1.4
+	bees.position = Vector3(0, 1.0, -1.3)
+	bees.emitting = true
+	yard.add_child(bees)
+
+	# A flower bed down the south fence, one colour per drift, so the yard has
+	# something for the bees to work and reads as a garden rather than a pen.
+	for i in 3:
+		_flower_drift(Vector2(at.x - 2.4 + float(i) * 1.5, at.y + 2.6), 0.9)
+
+	TownParts.merge_children(yard)
+
+
+## One straight run of post-and-rail fence, with one cheap collision box along it.
+## The run must be axis-aligned: `TownParts.collision()` only makes unrotated
+## boxes, so a diagonal fence would have to be reported rather than faked.
+func _apiary_rail(
+	yard: Node3D, from: Vector2, to: Vector2, timber: Material, rail_mat: Material
+) -> void:
+	var span := from.distance_to(to)
+	if span < 0.2:
+		return
+	var posts := maxi(1, int(round(span / 1.5)))
+	for i in posts + 1:
+		var p := from.lerp(to, float(i) / float(posts))
+		TownParts.box(
+			yard, "ApiaryFencePost", Vector3(p.x, 0.62, p.y), Vector3(0.11, 1.24, 0.11),
+			timber
+		)
+	var mid := (from + to) * 0.5
+	var along_z := absf(to.y - from.y) >= absf(to.x - from.x)
+	var rail_size := Vector3(0.07, 0.09, span) if along_z else Vector3(span, 0.09, 0.07)
+	for rail_y in [0.42, 0.86]:
+		TownParts.box(yard, "ApiaryFenceRail", Vector3(mid.x, rail_y, mid.y), rail_size, rail_mat)
+	var body_size := Vector3(0.2, 1.25, span) if along_z else Vector3(span, 1.25, 0.2)
+	TownParts.collision(yard, body_size, Vector3(mid.x, 0.62, mid.y))
+
+
+## One stacked box hive on a stand. Written facing +z, because every hive in the
+## yard faces the walkway; the lid overhangs so the boxes read as a roof.
+func _bee_hive(
+	yard: Node3D,
+	spot: Vector2,
+	timber: Material,
+	pale: Material,
+	dark: Material,
+	honey: Material
+) -> void:
+	var base := Vector3(spot.x, 0.0, spot.y)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			TownParts.box(
+				yard, "HiveStandLeg", base + Vector3(sx * 0.26, 0.17, sz * 0.16),
+				Vector3(0.08, 0.34, 0.08), timber
+			)
+	TownParts.box(yard, "HiveStand", base + Vector3(0, 0.38, 0), Vector3(0.72, 0.07, 0.54), pale)
+	TownParts.box(yard, "HiveBox", base + Vector3(0, 0.58, 0), Vector3(0.62, 0.34, 0.46), pale)
+	TownParts.box(
+		yard, "HiveBoxUpper", base + Vector3(0, 0.9, 0), Vector3(0.58, 0.3, 0.44), timber
+	)
+	TownParts.box(yard, "HiveLid", base + Vector3(0, 1.09, 0), Vector3(0.74, 0.07, 0.58), timber)
+	TownParts.box(yard, "HiveRidge", base + Vector3(0, 1.15, 0), Vector3(0.72, 0.05, 0.2), pale)
+	TownParts.box(
+		yard, "HiveEntrance", base + Vector3(0, 0.48, 0.235), Vector3(0.24, 0.05, 0.03), dark
+	)
+	TownParts.box(
+		yard, "HiveLanding", base + Vector3(0, 0.43, 0.29), Vector3(0.3, 0.03, 0.12), pale
+	)
+	TownParts.box(
+		yard, "HiveStrap", base + Vector3(0, 0.72, 0.24), Vector3(0.06, 0.42, 0.02), honey
+	)
+	TownParts.collision(yard, Vector3(0.78, 1.2, 0.6), base + Vector3(0, 0.6, 0))
+
+
+
 
 func _village_gates(definition: Dictionary, doorsteps: Array[Vector2]) -> void:
 	var interiors: Array = definition["interiors"]
@@ -2028,6 +4236,10 @@ func _village_flag(definition: Dictionary) -> void:
 	for side in [-1.0, 1.0]:
 		if definition["emblem"] == &"ash":
 			_ash_emblem(flag, definition, side * 0.045)
+		elif definition["emblem"] == &"marrow":
+			_marrow_emblem(flag, definition, side * 0.045)
+		elif definition["emblem"] == &"cake":
+			_cake_emblem(flag, definition, side * 0.045)
 		else:
 			_thorn_emblem(flag, definition, side * 0.045)
 
@@ -2144,6 +4356,46 @@ func _thorn_emblem(flag: Node3D, definition: Dictionary, z: float) -> void:
 	TownParts.box(flag, "BridgeRail", Vector3(1.27, 4.2 + 0.12, z), Vector3(1.0, 0.04, 0.02), stone)
 	for pier in [-0.33, 0.0, 0.33]:
 		TownParts.box(flag, "BridgePier", Vector3(1.27 + pier, 4.2 - 0.2, z), Vector3(0.06, 0.3, 0.02), stone)
+
+
+## Redmere: a pale bone above a red boundary line.
+func _marrow_emblem(flag: Node3D, definition: Dictionary, z: float) -> void:
+	var swatches: Array = definition["swatches"]
+	var bone := TownParts.material(swatches[1], 0.9)
+	var boundary := TownParts.material(swatches[3], 0.9)
+
+	# Shaft and four knuckles. The bone is deliberately simple: it reads at a
+	# distance, and it is not a skull or a weapon.
+	TownParts.box(flag, "BoneShaft", Vector3(1.27, 4.22, z), Vector3(0.86, 0.09, 0.02), bone)
+	for end in [-0.43, 0.43]:
+		for tip in [-0.11, 0.11]:
+			TownParts.sphere(
+				flag, "BoneKnuckle", Vector3(1.27 + end, 4.22 + tip, z),
+				0.09, 0.09, bone
+			)
+	TownParts.box(flag, "BoundaryLine", Vector3(1.27, 3.76, z), Vector3(1.5, 0.05, 0.02), boundary)
+
+
+## Briarbank: a cake slice above three hoof marks. The guild colours are warm
+## and ordinary; only the red stripe remembers the quarantine.
+func _cake_emblem(flag: Node3D, definition: Dictionary, z: float) -> void:
+	var swatches: Array = definition["swatches"]
+	var crust := TownParts.material(swatches[0], 0.9)
+	var sponge := TownParts.material(swatches[1], 0.95)
+	var hoof := TownParts.material(swatches[2], 0.95)
+	var quarantine := TownParts.material(swatches[3], 0.9)
+
+	TownParts.prism(
+		flag, "CakeSlice", Vector3(1.27, 4.32, z),
+		Vector3(0.9, 0.62, 0.03), sponge
+	)
+	TownParts.box(flag, "CakeCrust", Vector3(1.27, 4.62, z), Vector3(0.94, 0.1, 0.03), crust)
+	for i in 3:
+		TownParts.box(
+			flag, "HoofMark", Vector3(1.27 - 0.34 + float(i) * 0.34, 3.84, z),
+			Vector3(0.14, 0.09, 0.02), hoof
+		)
+	TownParts.box(flag, "QuarantineStripe", Vector3(1.27, 3.7, z), Vector3(1.5, 0.04, 0.02), quarantine)
 
 
 ## Villagers who live in the village rather than the Hollow. Primitive-bodied
@@ -2504,6 +4756,9 @@ func _dressing() -> void:
 	_batch_tufts()
 	_forage()
 	_verge_flowers()
+	# After the verges: the drifts sit beside the lanes and among the flowers the
+	# town already grew, and are queued before the ground art is batched.
+	_flower_patches()
 	_biome_props()
 	_batch_ground_art()
 	_batch_reeds()
@@ -2574,9 +4829,13 @@ func _ground_patches() -> void:
 		add_child(batch)
 
 
-## One patch location: mostly along the town lanes, some loose in the meadow.
-## Inside the town the patch sits just above the town floor (y 0.013); outside
-## it sits above the region floor (y 0.027). Both stay below the path ribbons.
+## One patch location: only along the town lanes now.
+##
+## The old version also scattered these atlas crops out in the meadow ring
+## (110-196 m from the square). At world scale the little cut-outs read as
+## repeated sprite-sheet fragments lying on the forest floor — very obvious at
+## places like (124.9, 0, 11.2). The street patches are subtle under the ribbons;
+## the forest ones are not, so the meadow branch is retired.
 func _patch_spot(lanes: Array[Dictionary], inside: bool) -> Dictionary:
 	if inside and not lanes.is_empty():
 		var road: Dictionary = lanes[_rng.randi_range(0, lanes.size() - 1)]
@@ -2598,19 +4857,9 @@ func _patch_spot(lanes: Array[Dictionary], inside: bool) -> Dictionary:
 			"yaw": _rng.randf() * TAU,
 		}
 
-	# The meadow ring beyond the town's own ground.
-	var angle := _rng.randf() * TAU
-	var radius := sqrt(_rng.randf_range(110.0 * 110.0, 196.0 * 196.0))
-	var at := Vector2(cos(angle), sin(angle)) * radius
-	if not _is_open(at):
-		return {}
-	return {
-		"at": at,
-		"y": 0.027,
-		"width": _rng.randf_range(5.0, 10.0),
-		"squash": _rng.randf_range(0.7, 1.0),
-		"yaw": _rng.randf() * TAU,
-	}
+	# No forest patches. Returning empty here simply makes `_ground_patches()`
+	# skip this draw, leaving the biome floors and ground art as the forest floor.
+	return {}
 
 
 ## Turns one opaque tileset crop into an alpha-keyed flat decal. The atlas has
@@ -2688,6 +4937,168 @@ func _verge_flowers() -> void:
 						_rng.randi_range(0, TEX_FLOWER_CLUSTERS.size() - 1)
 					]
 					_billboard(flower, p, _rng.randf_range(0.28, 0.58), 0.4)
+					# A clump of one colour around the first bloom, so a verge
+					# reads as a patch of flowers rather than a row of stems.
+					# Drawn from the flower stream, so the shared scatter
+					# sequence -- and every tree it places -- is untouched.
+					var clump := _flower_texture()
+					for n in _flower_rng.randi_range(2, 4):
+						var jitter := Vector2(
+							_flower_rng.randf_range(-0.55, 0.55),
+							_flower_rng.randf_range(-0.55, 0.55)
+						)
+						_flower_billboard(
+							clump, p + jitter, _flower_rng.randf_range(0.24, 0.52)
+						)
+
+
+# --- flowers ---------------------------------------------------------------
+
+
+## The built flower palette: the original white bloom first, then one tinted
+## variant per `FLOWER_TINTS` entry. Cached, because building a tint walks every
+## pixel of the source image.
+func _flower_palette() -> Array[Texture2D]:
+	if not _flower_palette_cache.is_empty():
+		return _flower_palette_cache
+	_flower_palette_cache.append(TEX_FLOWER)
+	for i in FLOWER_TINTS.size():
+		var source := TEX_FLOWER_CLUSTERS[i % TEX_FLOWER_CLUSTERS.size()]
+		var tinted := _tinted_flower(source, FLOWER_TINTS[i])
+		if tinted != null:
+			_flower_palette_cache.append(tinted)
+	return _flower_palette_cache
+
+
+## One bloom colour, weighted towards the old white flower so the new colours
+## arrive as patches around the flowers the village already grew.
+func _flower_texture() -> Texture2D:
+	var palette := _flower_palette()
+	if palette.size() <= 1 or _flower_rng.randf() < 0.34:
+		return TEX_FLOWER
+	return palette[_flower_rng.randi_range(1, palette.size() - 1)]
+
+
+## Repaints the pale petals of `source` in `tint`, leaving stem, leaves and
+## outline alone. The atlas clusters are yellow rather than white, which is why
+## the yellow hue band counts as petal as well.
+func _tinted_flower(source: Texture2D, tint: Color) -> Texture2D:
+	var image := source.get_image()
+	if image == null or image.is_empty():
+		return null
+	if image.is_compressed():
+		image.decompress()
+	image = image.duplicate()
+	image.convert(Image.FORMAT_RGBA8)
+
+	for y in image.get_height():
+		for x in image.get_width():
+			var c := image.get_pixel(x, y)
+			if c.a <= 0.05:
+				continue
+			var high := maxf(maxf(c.r, c.g), c.b)
+			var low := minf(minf(c.r, c.g), c.b)
+			var sat := 0.0 if high <= 0.0001 else (high - low) / high
+			if high <= 0.42 or not (sat < 0.34 or (c.h > 0.08 and c.h < 0.20)):
+				continue
+			# Keep the painted shading inside a petal, and only replace its hue.
+			var shade := lerpf(0.62, 1.0, high)
+			image.set_pixel(
+				x, y, Color(tint.r * shade, tint.g * shade, tint.b * shade, c.a)
+			)
+
+	return ImageTexture.create_from_image(image)
+
+
+## A drift of blooms in one colour. Used for the town's flower patches, the
+## apiary bed, and the ground around the authored white flowers.
+func _flower_drift(at: Vector2, radius: float) -> void:
+	var bloom := _flower_texture()
+	for i in _flower_rng.randi_range(5, 11):
+		var angle := _flower_rng.randf() * TAU
+		var distance := sqrt(_flower_rng.randf()) * radius
+		_flower_billboard(
+			bloom,
+			at + Vector2(cos(angle), sin(angle)) * distance,
+			_flower_rng.randf_range(0.24, 0.6)
+		)
+
+
+## Queues one billboard at an exact spot. Unlike `_billboard()` this takes no
+## randomness from the shared stream, so the colour pass cannot move a tree.
+func _flower_billboard(texture: Texture2D, at: Vector2, height: float) -> void:
+	_ground_art.append({"texture": texture, "x": at.x, "z": at.y, "height": height})
+
+
+## Colour in drifts rather than confetti: a patch of blue, then a patch of pink,
+## beside the white flowers the town already grew.
+##
+## Two passes: one around every authored `Flowers*` cluster, so new colour sits
+## *around* the old white; then a scatter through the meadow inside the town
+## walls, kept off the lanes and out of the buildings. Every draw comes from
+## `_flower_rng`, so the rest of the generated world is unchanged.
+func _flower_patches() -> void:
+	var parent := get_parent()
+	if parent != null:
+		for node in parent.find_children("Flowers*", "Node3D", true, false):
+			var cluster := node as Node3D
+			if cluster == null:
+				continue
+			for i in 2:
+				var angle := _flower_rng.randf() * TAU
+				var at := (
+					Vector2(cluster.position.x, cluster.position.z)
+					+ Vector2(cos(angle), sin(angle)) * _flower_rng.randf_range(1.3, 3.0)
+				)
+				_flower_drift(at, _flower_rng.randf_range(0.8, 1.6))
+
+	# The town's own meadow corners. Footprints are read from the authored
+	# `Buildings` node, so no drift sprouts through a wall.
+	var blocked: Array[Vector3] = []
+	if parent != null:
+		var buildings := parent.get_node_or_null("Buildings")
+		if buildings != null:
+			for child in buildings.get_children():
+				var building := child as Node3D
+				if building == null:
+					continue
+				var footprint := Vector2(5.0, 5.0)
+				var value: Variant = building.get("footprint")
+				if value is Vector2:
+					footprint = value
+				blocked.append(
+					Vector3(
+						building.position.x,
+						footprint.length() * 0.5 + 0.8,
+						building.position.z
+					)
+				)
+
+	var made := 0
+	for attempt in 300:
+		if made >= 54:
+			break
+		var angle := _flower_rng.randf() * TAU
+		var p := Vector2(cos(angle), sin(angle)) * sqrt(_flower_rng.randf()) * 98.0
+		if p.distance_to(Vector2(17.0, -9.0)) < 16.0 or _on_a_road(p):
+			continue
+		var clear := true
+		for circle in blocked:
+			if p.distance_to(Vector2(circle.x, circle.z)) < circle.y:
+				clear = false
+				break
+		if not clear:
+			continue
+		_flower_drift(p, _flower_rng.randf_range(1.6, 3.2))
+		made += 1
+
+	# And the meadow ring outside the town, on the way to the outlying villages.
+	for i in 46:
+		var angle := _flower_rng.randf() * TAU
+		var p := Vector2(cos(angle), sin(angle)) * _flower_rng.randf_range(100.0, 205.0)
+		if not _is_open(p):
+			continue
+		_flower_drift(p, _flower_rng.randf_range(1.8, 3.6))
 
 
 func _sample_tufts() -> void:
@@ -2972,7 +5383,10 @@ func _batch_ground_art() -> void:
 
 	var groups: Dictionary = {}
 	for entry in _ground_art:
-		var key := str(entry["texture"].resource_path)
+		# Keyed by texture instance, not by resource path: the tinted flower
+		# variants are built at runtime and share an empty `resource_path`, so a
+		# path key would fold every colour into whichever texture came first.
+		var key: int = entry["texture"].get_instance_id()
 		if not groups.has(key):
 			groups[key] = {"texture": entry["texture"], "items": []}
 		(groups[key]["items"] as Array).append(entry)

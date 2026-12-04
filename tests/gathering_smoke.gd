@@ -79,6 +79,7 @@ func _ready() -> void:
 		_check(stub.inventory.get_amount(&"item.spruce_log") == 2, "two spruce logs granted")
 		_check(stub.inventory.get_amount_with_tag(&"wood") >= 2, "logs carry the wood tag")
 
+		_close_open_dialogue()
 		await get_tree().create_timer(0.9).timeout
 		_check(not tree.get_node("TreeArt").visible, "felled art is hidden")
 		var stump := chop.get_node_or_null("Visual/Stump") as MeshInstance3D
@@ -184,7 +185,7 @@ func _ready() -> void:
 	_check(town.get_node_or_null("Realm/AshfallWatchpost") != null, "Ashfall has a watchpost")
 
 	# --- door plates ------------------------------------------------------
-	var bakery := town.get_node_or_null("Buildings/AuntieBellsBakery") as TownBuilding
+	var bakery := town.get_node_or_null("Buildings/AuntieBellsBakery") as Node3D
 	_check(bakery != null, "the bakery building exists")
 	if bakery != null:
 		var plate := bakery.get_node_or_null("DoorPlate") as Label3D
@@ -193,7 +194,7 @@ func _ready() -> void:
 			_check(plate.text.contains("Auntie Bell"), "the door plate names the owner")
 			_check(plate.position.y < 4.0, "the plate sits at the door, not the roof")
 
-	var empty_house := town.get_node_or_null("Buildings/ThreadkeepersHouse") as TownBuilding
+	var empty_house := town.get_node_or_null("Buildings/ThreadkeepersHouse") as Node3D
 	_check(empty_house != null, "the Threadkeeper's House exists")
 	if empty_house != null:
 		var empty_plate := empty_house.get_node_or_null("DoorPlate") as Label3D
@@ -252,7 +253,7 @@ func _ready() -> void:
 	if machine != null:
 		_check(machine.is_in_group(&"interactable"), "the machine can be used with E")
 		_check(machine.save_id == &"machine.market_square", "the machine has a stable save id")
-		_check(machine.get_offers().size() == 6, "the machine has six unlabelled slots")
+		_check(machine.get_offers().size() >= 6, "the machine has at least six slots")
 		_check(not machine.is_unlocked(), "the machine starts asleep")
 		_check(
 			machine.get_interaction_text() == "Look at the machine",
@@ -273,15 +274,25 @@ func _ready() -> void:
 		_check(machine.is_unlocked(), "the machine stays awake")
 
 		stub.inventory.add_item(ItemDatabase.get_item(&"item.seaglass"), 3)
+		var start_stock := machine.get_remaining(0)
 		var offers := machine.get_offers()
 		_check(offers[0]["pay"] == &"item.seaglass", "the first slot takes sea glass")
 		_check(machine.buy(0, stub), "sea glass buys a moss-covered rock")
 		_check(stub.inventory.get_amount(&"item.moss_rock") == 1, "the goods reach the bag")
 		_check(stub.inventory.get_amount(&"item.seaglass") == 1, "the machine keeps its price")
-		_check(machine.get_remaining(0) == 3, "one vend empties one slot space")
+		_check(machine.get_remaining(0) == start_stock - 1, "one vend empties one slot space")
 
-		_check(offers[4]["pay"] == &"item.gemstone", "the brooch slot takes a gemstone")
-		_check(not machine.buy(4, stub), "a slot refuses without its payment")
+		var brooch_index := -1
+		for index in offers.size():
+			if offers[index]["item"] == &"item.faux_ivory_brooch":
+				brooch_index = index
+		_check(brooch_index >= 0, "the brooch has a slot")
+		if brooch_index >= 0:
+			_check(
+				offers[brooch_index]["pay"] == &"item.gemstone",
+				"the brooch slot takes a gemstone"
+			)
+			_check(not machine.buy(brooch_index, stub), "a slot refuses without its payment")
 		_check(stub.inventory.get_amount(&"item.gemstone") == 0, "a refused vend takes nothing")
 
 		var saved_machine := machine.save_data()
@@ -289,7 +300,7 @@ func _ready() -> void:
 		_check(not machine.is_unlocked(), "a blank load puts the machine to sleep")
 		machine.load_data(saved_machine)
 		_check(machine.is_unlocked(), "a saved machine stays awake")
-		_check(machine.get_remaining(0) == 3, "a saved machine keeps its stock")
+		_check(machine.get_remaining(0) == start_stock - 1, "a saved machine keeps its stock")
 
 		stub.queue_free()
 		await get_tree().process_frame
@@ -421,6 +432,10 @@ func _ready() -> void:
 		garden_bag.add_item(ItemDatabase.get_item(&"item.planting_mushroom"), 1)
 		garden_bag.add_item(ItemDatabase.get_item(&"item.dirt_sack"), 1)
 		_check(plot.plant(town_player), "a mushroom and a dirt sack can be planted")
+		garden_bag.add_item(ItemDatabase.get_item(&"item.flower"), 1)
+		_check(plot.add_companion(town_player), "a flower companion can be planted beside it")
+		garden_bag.add_item(ItemDatabase.get_item(&"item.clean_water"), 1)
+		_check(plot.water(town_player), "clean water can be added")
 		var kept_day := WorldClock.get_day()
 		WorldClock.day += plot.grow_days
 		_check(plot.is_ready(), "the crop is ready after its growing days")
@@ -872,8 +887,8 @@ func _ready() -> void:
 			"Thatch keeps his flower quest"
 		)
 		_check(
-			thatch_teacher.get_lesson_count() == 3,
-			"Thatch's curriculum has three lessons"
+			thatch_teacher.get_lesson_count() == 5,
+			"Thatch's curriculum has five lessons"
 		)
 
 	var corin_teacher := town.get_node_or_null("Villagers/CorinVale") as MagicTeacher
@@ -982,6 +997,14 @@ func _ready() -> void:
 		)
 		_check(wild_gate.interior, "the wild caves return the player to the cleft")
 
+	var bone_gate := town.get_node_or_null("Realm/BoneMeadowGate") as AreaGate
+	_check(bone_gate != null, "a bone arch leads to the Bone Meadow")
+	if bone_gate != null:
+		_check(
+			bone_gate.target_scene == "res://features/world/cave/bone_meadow.tscn",
+			"the bone arch opens onto the meadow"
+		)
+
 	# --- fog surges bite ---------------------------------------------------
 	var fog = town.get_node_or_null("FogSurge")
 	_check(fog != null, "the town has fog surges")
@@ -1016,10 +1039,12 @@ func _ready() -> void:
 		probe_root.free()
 		fog.set("summon_scene", probe_scene)
 		fog.force_surge()
+		_close_open_dialogue()
 		await get_tree().create_timer(0.35).timeout
 		_check(fog_stats.get_memory() < 60.0, "the mist drains memory while it holds")
 		_check(fog_stats.get_silk() < 60.0, "the mist frays silk while it holds")
 		_check(fog.get_summon_count() >= 1, "the mist sends something walking")
+		_check(QuestLog.has_flag(&"fog.first_encounter"), "a fog encounter is remembered for the menu")
 		fog.set("memory_drain_per_second", 0.0)
 		fog.set("silk_drain_per_second", 0.0)
 		fog.set("summon_interval", 9999.0)
@@ -1034,11 +1059,29 @@ func _ready() -> void:
 		await get_tree().process_frame
 		_check(lair.is_lair, "the lair is dressed as a lair")
 		_check(lair.fixed_seed == 20261114, "the lair keeps one seed, so it cannot move")
+		_check(lair.lair_tileset, "the lair uses the painted cave tileset")
+		var tiled_props := lair.get_node_or_null("LairTiledProps")
+		_check(tiled_props != null and tiled_props.get_child_count() > 0, "the painted cave props are placed")
+		var wild_scene := load("res://features/world/cave/wild_caves.tscn") as PackedScene
+		var wild_cave := wild_scene.instantiate() as WildCaves
+		_check(not wild_cave.lair_tileset, "wild caves keep the plain rock")
+		wild_cave.free()
 		_check(
 			lair.get_wall_count() > 20,
 			"the lair is a room in the rock (%d wall blocks)" % lair.get_wall_count()
 		)
 		_check(lair.get_node_or_null("ExitDoor") != null, "the lair has a way back up")
+		var lair_cache := lair.get_node_or_null("SilkCacheFirstStep") as ThreadCache
+		_check(lair_cache != null, "a silk memory waits in the lair")
+		if lair_cache != null:
+			_check(
+				not lair_cache.visible,
+				"a silk memory is hidden until Thread Sight is earned"
+			)
+		var lair_seal := lair.get_node_or_null("UnderrootSeal") as UnderrootSeal
+		_check(lair_seal != null, "the Underroot seal waits in the lair")
+		if lair_seal != null:
+			_check(not lair_seal.visible, "the seal cannot be seen before the spindle")
 		var mother := lair.get_node_or_null("SpiderMother") as SpiderMother
 		_check(mother != null, "the Spider Mother keeps her lair")
 		if mother != null:
@@ -1054,7 +1097,448 @@ func _ready() -> void:
 				mother.get_node_or_null("Model/Head") != null,
 				"the Spider Mother keeps a woman's head"
 			)
+
+			# --- the fight that lives under the lair ----------------------
+			var boss := mother.get_boss()
+			_check(boss != null, "the Mother carries the fight she starts")
+			var quiet_children := 0
+			for child in lair.get_children():
+				if String(child.name).begins_with("CaveSpider"):
+					quiet_children += 1
+			_check(
+				quiet_children >= CaveHunt.get_threshold(),
+				"one visit to the lair can reach the threshold (%d children)" % quiet_children
+			)
+			_check(mother.get_arm_count() == 6, "she has six arms, not two")
+			var weak := mother.get_weak_point()
+			_check(weak != null and weak.is_in_group("enemy"), "her amber sac is the target")
+			_check(
+				lair.get_lair_arena().has("centre"),
+				"the lair knows where the arena is"
+			)
+			var boss_bar := lair.get_node_or_null("HUD/BossBar")
+			_check(boss_bar != null, "the HUD builds a boss bar")
+
+			# The hunt is a saved count, not a scene flag.
+			CaveHunt.reset()
+			for i in CaveHunt.get_threshold():
+				CaveHunt.record_spider_kill()
+			_check(
+				CaveHunt.has_reached_threshold(),
+				"enough quiet children wake her"
+			)
+			var hunt_save := CaveHunt.save_data()
+			CaveHunt.reset()
+			CaveHunt.load_data(hunt_save)
+			_check(
+				CaveHunt.has_reached_threshold(),
+				"the hunt survives a save round-trip (%d kills)" % CaveHunt.get_kill_count()
+			)
+			CaveHunt.reset()
+
+			if boss != null:
+				_check(boss.get_state_name() == &"DORMANT", "she is passive until provoked")
+
+				# Shut silk drinks the blow; the open sac does not.
+				boss.force_awaken()
+				_check(boss.get_state_name() == &"PHASE1", "the fight begins")
+				_check(
+					is_equal_approx(boss.apply_sac_hit(6.0), 0.0),
+					"a blow on shut silk does nothing"
+				)
+				boss.force_expose()
+				var first_hit := boss.apply_sac_hit(6.0)
+				_check(first_hit > 6.0, "the open sac takes extra damage")
+				_check(boss.get_health() < boss.max_health, "her health follows the sac")
+
+				# Enough sac blows walk her through every phase.
+				var guard := 0
+				while boss.get_state_name() == &"PHASE1" and guard < 60:
+					boss.force_expose()
+					boss.apply_sac_hit(12.0)
+					guard += 1
+				_check(boss.get_phase() >= 2, "she moves into the second phase")
+
+				guard = 0
+				while boss.is_hostile() and guard < 120:
+					boss.force_expose()
+					boss.apply_sac_hit(12.0)
+					guard += 1
+				_check(boss.is_beaten(), "she stops at kneeling, never at zero")
+
+				# The quiet ending is a lore gate, not a secret key.
+				_check(
+					not boss.can_release_memories(),
+					"the quiet ending stays locked until she is understood"
+				)
+				DiscoveryLog.unlock(DiscoveryLog.WHAT_SHE_KNOWS)
+				_check(
+					boss.can_release_memories(),
+					"the Seamstress's last lesson opens the quiet ending"
+				)
+
+				boss.release_memories()
+				_check(boss.is_finished(), "the fight can end without a killing blow")
+				_check(boss.get_state_name() == &"RELEASED", "she is left kneeling, not killed")
+				_check(
+					CaveHunt.get_outcome() == CaveHunt.OUTCOME_RELEASED,
+					"the cave remembers that her memories were released"
+				)
+				_check(
+					DiscoveryLog.has(DiscoveryLog.MOTHERS_MEMORIES),
+					"releasing her memories is written down"
+				)
+				_check(
+					not CaveHunt.set_outcome(CaveHunt.OUTCOME_SLAIN),
+					"an ending is written once, never rewritten"
+				)
+
+				var hunt_after := CaveHunt.save_data()
+				CaveHunt.reset()
+				CaveHunt.load_data(hunt_after)
+				_check(
+					CaveHunt.get_outcome() == CaveHunt.OUTCOME_RELEASED,
+					"a released hunt survives the save round-trip"
+				)
+				CaveHunt.reset()
+				DiscoveryLog.reset()
 		lair.queue_free()
+		await get_tree().process_frame
+
+	# --- the other quiet ending: kneel, spare, gone -----------------------
+	var spare_scene := load("res://features/world/cave/spider_lair.tscn") as PackedScene
+	var spare_lair := spare_scene.instantiate() as WildCaves
+	add_child(spare_lair)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var spare_mother := spare_lair.get_node_or_null("SpiderMother") as SpiderMother
+	if spare_mother != null and spare_mother.get_boss() != null:
+		var spare_boss := spare_mother.get_boss()
+		CaveHunt.reset()
+		spare_boss.force_awaken()
+		spare_boss.force_expose()
+		spare_boss.apply_sac_hit(9999.0)
+		_check(spare_boss.is_beaten(), "one clean blow brings her to her knees")
+		spare_boss.spare()
+		_check(
+			CaveHunt.get_outcome() == CaveHunt.OUTCOME_SPARED,
+			"E still spares her"
+		)
+	spare_lair.queue_free()
+	await get_tree().process_frame
+	CaveHunt.reset()
+	BossRewards.reset()
+
+	# --- boss rewards: outcome first, unlocks follow ----------------------
+	var lantern_recipe := RecipeDatabase.get_recipe(&"recipe.memory_lantern")
+	_check(lantern_recipe != null, "the Memory Lantern recipe exists")
+	_check(
+		lantern_recipe != null and not BossRewards.can_use_recipe(lantern_recipe),
+		"the Memory Lantern stays hidden before Thread Sight"
+	)
+	_check(
+		not BossRewards.has_ability(&"thread_sight"),
+		"Thread Sight is not known before the Mother is beaten"
+	)
+
+	var reward_stub := Stub.new()
+	add_child(reward_stub)
+	await get_tree().process_frame
+	var paid := BossRewards.complete(&"spider_mother", &"spared", reward_stub)
+	_check(paid, "the first ending pays the reward")
+	var town_cache := town.get_node_or_null("Realm/TownSilkCache") as ThreadCache
+	_check(town_cache != null, "one silk memory waits in the town")
+	_check(
+		BossRewards.get_outcome(&"spider_mother") == &"spared",
+		"the outcome is what is saved"
+	)
+	_check(BossRewards.has_ability(&"thread_sight"), "the spindle grants Thread Sight")
+	_check(
+		BossRewards.can_use_recipe(lantern_recipe),
+		"Thread Sight unlocks the Memory Lantern"
+	)
+	_check(
+		reward_stub.inventory.has_item(&"item.living_spindle"),
+		"the spared Mother leaves a Living Spindle"
+	)
+	_check(
+		not BossRewards.complete(&"spider_mother", &"slain", reward_stub),
+		"a second ending cannot overwrite the first"
+	)
+
+	var boss_save := BossRewards.save_data()
+	BossRewards.reset()
+	BossRewards.load_data(boss_save)
+	_check(
+		BossRewards.has_ability(&"thread_sight"),
+		"Thread Sight survives a save round-trip"
+	)
+
+	# Thread Sight is what makes the hidden content visible.
+	_close_open_dialogue()
+	var seen_cache := ThreadCache.new()
+	seen_cache.save_id = &"test.cache"
+	add_child(seen_cache)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(seen_cache.visible, "Thread Sight reveals a silk memory")
+	seen_cache.queue_free()
+
+	var opened_seal := UnderrootSeal.new()
+	opened_seal.save_id = &"test.seal"
+	add_child(opened_seal)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	opened_seal.interact(null)
+	_check(opened_seal.opened, "the Underroot seal can be opened")
+	_check(
+		QuestLog.has_flag(&"passage.underroot_open"),
+		"the opened passage is remembered"
+	)
+	QuestLog.clear_flag(&"passage.underroot_open")
+	opened_seal.queue_free()
+	BossRewards.reset()
+	reward_stub.queue_free()
+	await get_tree().process_frame
+
+	# --- the lantern in places already visited -----------------------------
+	for path in [
+		"res://features/world/interiors/rooms/chapel.tscn",
+		"res://features/world/interiors/bakery_interior.tscn",
+	]:
+		var room := (load(path) as PackedScene).instantiate()
+		add_child(room)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var cache_name := "ChapelSilkCache"
+		if path.ends_with("bakery_interior.tscn"):
+			cache_name = "CafeSilkCache"
+		var rich := room.get_node_or_null(cache_name) as ThreadCache
+		_check(rich != null, "a rich silk memory waits in %s" % path.get_file())
+		if rich != null:
+			_check(not rich.visible, "it is hidden without Thread Sight")
+		room.queue_free()
+		await get_tree().process_frame
+
+	# --- the seal opens into a real room -----------------------------------
+	var under_scene := load("res://features/world/interiors/rooms/underroot_passage.tscn") as PackedScene
+	_check(under_scene != null, "the Underroot Passage is a real scene")
+	if under_scene != null:
+		var under := under_scene.instantiate()
+		add_child(under)
+		await get_tree().process_frame
+		_check(
+			under.get_node_or_null("UnderrootCache") != null,
+			"the passage holds a silk memory"
+		)
+		_check(under.get_node_or_null("ExitDoor") != null, "the passage has a way back")
+		under.queue_free()
+		await get_tree().process_frame
+
+	# --- the second boss proves the reward table generalises ---------------
+	var guardian_scene := load("res://features/world/cave/myceliad_hollow.tscn") as PackedScene
+	_check(guardian_scene != null, "the Myceliad Hollow loads")
+	if guardian_scene != null:
+		var hollow := guardian_scene.instantiate()
+		add_child(hollow)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var guardian := hollow.get_node_or_null("Guardian") as MyceliadGuardian
+		_check(guardian != null, "the Guardian waits in the hollow")
+		if guardian != null:
+			_check(
+				guardian.get_state_name() == &"DORMANT",
+				"the Guardian is passive until approached"
+			)
+			var rootwick := RecipeDatabase.get_recipe(&"recipe.rootwick_lantern")
+			_check(
+				rootwick != null and not BossRewards.can_use_recipe(rootwick),
+				"the Rootwick Lantern waits for Root Listening"
+			)
+
+			guardian.force_awaken()
+			_check(
+				is_equal_approx(guardian.apply_core_hit(6.0), 0.0),
+				"the Guardian's cap drinks the blow"
+			)
+			guardian.force_expose()
+			_check(
+				guardian.apply_core_hit(9999.0) > 0.0,
+				"the open core takes real damage"
+			)
+			_check(guardian.is_beaten(), "the Guardian kneels instead of dying")
+			_check(not guardian.can_restore(), "restoring needs Thread Sight")
+			_check(
+				hollow.get_node_or_null("DeepGate") == null,
+				"the Deep Network is sealed before the ending"
+			)
+			BossRewards.complete(&"spider_mother", &"spared", null)
+			_check(guardian.can_restore(), "Thread Sight opens the restore ending")
+			guardian.restore()
+			_check(
+				BossRewards.get_outcome(BossRewards.MYCELIAD_GUARDIAN) == &"restored",
+				"the second boss writes its own outcome"
+			)
+			_check(
+				BossRewards.has_ability(&"root_listening"),
+				"the Rootheart grants Root Listening"
+			)
+			_check(
+				BossRewards.can_use_recipe(rootwick),
+				"Root Listening unlocks the Rootwick Lantern"
+			)
+
+			_close_open_dialogue()
+			var vent := RootVent.new()
+			vent.save_id = &"test.vent"
+			add_child(vent)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_check(vent.visible, "Root Listening reveals a root vent")
+			vent.interact(null)
+			_check(not vent.opened, "a vent cannot be read without the lantern")
+			_close_open_dialogue()
+			var read_stub := Stub.new()
+			add_child(read_stub)
+			await get_tree().process_frame
+			read_stub.inventory.add_item(ItemDatabase.get_item(&"item.rootwick_lantern"), 1)
+			vent.interact(read_stub)
+			_check(vent.opened, "the Rootwick Lantern opens a root vent")
+			_close_open_dialogue()
+			read_stub.queue_free()
+			vent.queue_free()
+
+			var bosses_round := BossRewards.save_data()
+			BossRewards.reset()
+			BossRewards.load_data(bosses_round)
+			_check(
+				BossRewards.get_outcome(BossRewards.MYCELIAD_GUARDIAN) == &"restored",
+				"the Guardian outcome survives a save"
+			)
+
+			# --- the reward panel and the way down --------------------
+			var panel := hollow.get_node_or_null("HUD/BossRewardPanel")
+			_check(panel != null, "the HUD builds a boss reward panel")
+			if panel != null:
+				_check(panel.visible, "the reward panel opens on a boss ending")
+				_check(
+					panel.get_shown_title() == "The Strong Rootheart",
+					"the panel names the reward"
+				)
+				_check(
+					not panel.get_shown_outcome().is_empty(),
+					"the panel carries the ending's own line"
+				)
+
+			_close_open_dialogue()
+			await get_tree().create_timer(0.8, false).timeout
+			_check(
+				hollow.get_node_or_null("DeepGate") != null,
+				"restoring the Guardian opens the Deep Network"
+			)
+			_check(
+				hollow.get_node_or_null("DeepSeal") == null,
+				"the root seal is gone once the way is open"
+			)
+
+			# --- Thatch reacts, once ----------------------------------
+			var thatch := town.get_node_or_null("Villagers/Thatch") as MagicTeacher
+			_check(thatch != null, "Thatch is in the town")
+			if thatch != null:
+				var listener := Stub.new()
+				add_child(listener)
+				await get_tree().process_frame
+				thatch.interact(listener)
+				_check(
+					QuestLog.has_flag(&"reaction.thatch.myceliad_guardian.restored"),
+					"Thatch reacts to the restored Guardian"
+				)
+				_close_open_dialogue()
+				listener.queue_free()
+
+			# --- the Rootheart settles a bloom ------------------------
+			var bloom := SporeBloom.new()
+			bloom.save_id = &"test.bloom"
+			add_child(bloom)
+			await get_tree().process_frame
+			var calm_stub := Stub.new()
+			add_child(calm_stub)
+			await get_tree().process_frame
+			bloom.interact(calm_stub)
+			_check(not bloom.calmed, "a bloom ignores a bag without a Rootheart")
+			calm_stub.inventory.add_item(
+				ItemDatabase.get_item(&"item.living_rootheart"), 1
+			)
+			bloom.interact(calm_stub)
+			_check(bloom.calmed, "a Rootheart calms a hostile bloom")
+			_check(bloom.collision_layer == 0, "a calmed bloom stops blocking")
+			_close_open_dialogue()
+			calm_stub.queue_free()
+			bloom.queue_free()
+		hollow.queue_free()
+		await get_tree().process_frame
+		BossRewards.reset()
+		DiscoveryLog.reset()
+
+	# --- the Deep Network is a real three-room descent ---------------------
+	var deep_scene := load("res://features/world/cave/deep_network.tscn") as PackedScene
+	_check(deep_scene != null, "the Deep Network loads")
+	if deep_scene != null:
+		var deep := deep_scene.instantiate()
+		add_child(deep)
+		await get_tree().process_frame
+		_check(deep.get_node_or_null("RoomA") != null, "the descent has a first room")
+		_check(deep.get_node_or_null("RoomB") != null, "the descent has a river room")
+		_check(deep.get_node_or_null("RoomC") != null, "the descent has an ancient chamber")
+		_check(deep.get_node_or_null("RoomD") != null, "the descent has a fourth room")
+		_check(
+			deep.get_node_or_null("DeepDoorSeal") != null,
+			"the fourth room is held shut by a root door"
+		)
+		_check(
+			deep.get_node_or_null("DeepBloomGate") != null,
+			"a bloom blocks the second room"
+		)
+		_check(deep.get_node_or_null("ExitDoor") != null, "the descent has a way back")
+
+		# A calmable sporeling: hostile without a Rootheart, settled with one.
+		var lurker := deep.get_node_or_null("DeepLurkerB") as FungalLurker
+		_check(lurker != null, "a sporeling guards the river chamber")
+		if lurker != null:
+			var no_root := Stub.new()
+			add_child(no_root)
+			await get_tree().process_frame
+			lurker.interact(no_root)
+			_check(not lurker.calmed, "a sporeling ignores a bag without a Rootheart")
+			no_root.inventory.add_item(ItemDatabase.get_item(&"item.living_rootheart"), 1)
+			lurker.interact(no_root)
+			_check(lurker.calmed, "a Rootheart calms a sporeling instead of fighting it")
+			_check(lurker.collision_layer == 17, "a calmed sporeling stops being an enemy")
+			no_root.queue_free()
+
+		# All three blooms: the root door opens, and each bloom hides a gather.
+		var gate_bloom := deep.get_node_or_null("DeepBloomGate") as SporeBloom
+		var left_bloom := deep.get_node_or_null("DeepBloomLeft") as SporeBloom
+		var right_bloom := deep.get_node_or_null("DeepBloomRight") as SporeBloom
+		_check(
+			gate_bloom != null and left_bloom != null and right_bloom != null,
+			"the three blooms hold the fourth room"
+		)
+		if gate_bloom != null and left_bloom != null and right_bloom != null:
+			gate_bloom.calm(null)
+			_check(
+				gate_bloom.get_node_or_null("Buried0") != null,
+				"a calmed bloom uncovers buried gathering nodes"
+			)
+			left_bloom.calm(null)
+			right_bloom.calm(null)
+			_close_open_dialogue()
+			await get_tree().create_timer(0.8, false).timeout
+			_check(
+				deep.get_node_or_null("DeepDoorSeal") == null,
+				"settling every bloom opens the fourth room"
+			)
+		deep.queue_free()
 		await get_tree().process_frame
 
 	# --- the wild caves are never the same twice --------------------------
@@ -1116,11 +1600,220 @@ func _ready() -> void:
 	# --- the fern billboards are gone -------------------------------------
 	_check(not _uses_texture(town, "fern.png"), "no fern billboards outside town")
 
+	# --- the market reacts to the record ----------------------------------
+	# Placement is the part a smoke test can prove against the real market: the
+	# props are built in code at fixed offsets, so a stall moved onto one of them
+	# should fail here instead of silently swallowing a crate in play.
+	var reactions := town.get_node_or_null("TownReactions") as TownReactions
+	_check(reactions != null, "the town carries a TownReactions node")
+	if reactions != null:
+		_check(
+			reactions.get_prop_count() == TownReactions.PROPS.size(),
+			"every market reaction prop was built (%d)" % reactions.get_prop_count()
+		)
+		_check(
+			reactions.get_blocked_ids().is_empty(),
+			"every market reaction prop found clear floor: %s" % [reactions.get_blocked_ids()]
+		)
+		reactions.refresh()
+
+	# --- Thatch's apiary ---------------------------------------------------
+	# The bee yard is scenery with collision, not a harvest system, so the test
+	# proves it was built (hives, fence, bees, a name) and placed, not that it pays.
+	var apiary := town.get_node_or_null("Realm/ThatchsApiary") as Node3D
+	_check(apiary != null, "Thatch's apiary stands beside the Hive Tower")
+	if apiary != null:
+		_check(
+			apiary.global_position.distance_to(Vector3(61.0, 0.0, -38.0)) < 20.0,
+			"the apiary is close to the Hive Tower"
+		)
+		var apiary_sign := apiary.get_node_or_null("ApiarySign") as Label3D
+		_check(
+			apiary_sign != null and apiary_sign.text.contains("Apiary"),
+			"the apiary names itself on a sign"
+		)
+		var apiary_bees := apiary.get_node_or_null("ApiaryBees") as CPUParticles3D
+		_check(
+			apiary_bees != null and apiary_bees.amount >= 10 and apiary_bees.emitting,
+			"bees are working over the apiary"
+		)
+		var apiary_shapes := 0
+		var apiary_meshes := 0
+		for child in apiary.get_children():
+			# `TownParts.collision()` parents a StaticBody3D named "Collision",
+			# and Godot numbers the duplicates, so count bodies, not names.
+			if child is StaticBody3D:
+				apiary_shapes += 1
+			elif child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+				apiary_meshes += 1
+		_check(
+			apiary_shapes >= 12,
+			"the apiary is solid, not scenery you walk through (%d shapes)" % apiary_shapes
+		)
+		_check(
+			apiary_meshes >= 4,
+			"the apiary is built from many parts (%d merged materials)" % apiary_meshes
+		)
+		_check(
+			town.get_node_or_null("Realm/PathToApiary") != null,
+			"a spur lane runs from the tower to the apiary gate"
+		)
+
+	# --- the flower palette ------------------------------------------------
+	# Colour is a runtime tint of the one painted bloom, so the proof is that the
+	# palette really holds different pixels and that the batches really split.
+	if realm_node != null:
+		var palette: Array = realm_node.call("_flower_palette")
+		_check(
+			palette.size() >= 5,
+			"the flowers come in more than one colour (%d shades)" % palette.size()
+		)
+		var flower_batches := 0
+		var flower_instances := 0
+		var palette_ids: Array[int] = []
+		for entry in palette:
+			palette_ids.append((entry as Texture2D).get_instance_id())
+		var distinct := 0
+		if palette.size() >= 2:
+			var first_image := (palette[0] as Texture2D).get_image()
+			for i in range(1, palette.size()):
+				var image := (palette[i] as Texture2D).get_image()
+				if image != null and first_image != null and image.get_data() != first_image.get_data():
+					distinct += 1
+		_check(
+			distinct >= 3,
+			"the tinted blooms are really different colours (%d)" % distinct
+		)
+		for child in realm_node.get_children():
+			var batch := child as MultiMeshInstance3D
+			if batch == null or batch.multimesh == null:
+				continue
+			var batch_mat := batch.material_override as StandardMaterial3D
+			if batch_mat == null or batch_mat.albedo_texture == null:
+				continue
+			if palette_ids.has(batch_mat.albedo_texture.get_instance_id()):
+				flower_batches += 1
+				flower_instances += batch.multimesh.instance_count
+		_check(
+			flower_batches >= 4,
+			"the meadows are flowers in %d separate colour batches" % flower_batches
+		)
+		_check(
+			flower_instances >= 600,
+			"the meadow holds way more flowers than before (%d quads)" % flower_instances
+		)
+
+	# --- the basket of teeth in Rowan's study ------------------------------
+	var house_scene := load(
+		"res://features/world/interiors/rooms/rowans_house.tscn"
+	) as PackedScene
+	_check(house_scene != null, "Rowan's house loads")
+	if house_scene != null:
+		var teeth_house := house_scene.instantiate()
+		add_child(teeth_house)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var basket := teeth_house.get_node_or_null("TeethBasket") as TeethBasket
+		_check(basket != null, "a wicker basket of teeth sits on Rowan's desk")
+		if basket != null:
+			_check(basket.is_in_group(&"interactable"), "the basket of teeth can be looked at")
+			_check(
+				basket.get_interaction_text().to_lower().contains("basket"),
+				"the prompt names the basket"
+			)
+			# Each tooth is its own saveable pickup under the basket, and the
+			# bowl is batched down to a few material meshes. Measure the teeth,
+			# not the bowl: count the pickups and the crown colours they carry.
+			var teeth := 0
+			var shades: Dictionary = {}
+			var kinds: Dictionary = {}
+			for child in basket.get_children():
+				var pickup := child as StaticBody3D
+				if pickup == null or not String(child.name).begins_with("Tooth"):
+					continue
+				teeth += 1
+				kinds[String(pickup.get("tooth_kind"))] = true
+				for part in pickup.get_children():
+					var mesh := part as MeshInstance3D
+					if mesh == null or mesh.mesh == null:
+						continue
+					var mat := mesh.material_override as StandardMaterial3D
+					if mat != null:
+						shades[mat.albedo_color.to_html(false)] = true
+			_check(teeth >= 15, "the basket holds its teeth (%d)" % teeth)
+			_check(
+				shades.size() >= 3,
+				"the teeth show several crown shades (%d)" % shades.size()
+			)
+			_check(
+				kinds.size() >= 3,
+				"the basket mixes tooth kinds (%d)" % kinds.size()
+			)
+		teeth_house.queue_free()
+		await get_tree().process_frame
+
+	# --- the bench files its recipes on shelves ----------------------------
+	var tabs_bench := station_scene.instantiate() as CraftingStation
+	add_child(tabs_bench)
+	await get_tree().process_frame
+	tabs_bench.call("_refresh")
+	await get_tree().process_frame
+	var bench_tabs := tabs_bench.get("_tabs") as HBoxContainer
+	var bench_rows := tabs_bench.get("_list") as VBoxContainer
+	_check(
+		bench_tabs != null and bench_tabs.get_child_count() >= 4,
+		"the bench files its recipes on shelves (%d tabs)"
+			% (bench_tabs.get_child_count() if bench_tabs != null else 0)
+	)
+	if bench_tabs != null and bench_rows != null:
+		var bench_shelves: Dictionary = {}
+		var bench_hidden := 0
+		for row in bench_rows.get_children():
+			if row is HBoxContainer:
+				bench_shelves[row.get_meta(&"shelf", &"")] = true
+				if not (row as HBoxContainer).visible:
+					bench_hidden += 1
+		_check(
+			bench_shelves.size() >= 4,
+			"one bench offers recipes on %d different shelves" % bench_shelves.size()
+		)
+		_check(bench_hidden > 0, "only the chosen shelf is shown at first")
+		# Switch shelf by hand, the way a tab press does.
+		bench.call("_select_category", &"weapons")
+		var shown_shelves: Dictionary = {}
+		for row in bench_rows.get_children():
+			if row is HBoxContainer and (row as HBoxContainer).visible:
+				shown_shelves[row.get_meta(&"shelf", &"")] = true
+		_check(
+			shown_shelves.size() == 1 and shown_shelves.has(&"weapons"),
+			"picking a shelf shows only that shelf's recipes"
+		)
+	tabs_bench.queue_free()
+	await get_tree().process_frame
+
 	print("GATHERING_CHECKS=%d FAILURES=%d" % [_fail_total, _failures])
 	print("GATHERING_SMOKE_OK" if _failures == 0 else "GATHERING_SMOKE_FAILED")
 	town.queue_free()
 	await get_tree().process_frame
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Dialogue now soft-pauses the world so it is readable. This suite opens a
+## lot of conversations without pressing E through them, so close any window
+## before waiting on a paused timer or checking a polled node.
+func _close_open_dialogue() -> void:
+	for node in _find_named(self, &"DialogueWindow"):
+		if node.visible and node.has_method("close"):
+			node.call("close")
+
+
+func _find_named(root: Node, target: StringName) -> Array[Node]:
+	var found: Array[Node] = []
+	if root.name == target:
+		found.append(root)
+	for child in root.get_children():
+		found.append_array(_find_named(child, target))
+	return found
 
 
 func _check(ok: bool, label: String) -> void:

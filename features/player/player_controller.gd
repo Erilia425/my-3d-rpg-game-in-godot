@@ -21,6 +21,17 @@ const SAVE_ID := &"player"
 ## A save taken at the instant of death is reloaded at 1 HP instead of leaving
 ## the player permanently dead.
 const MIN_LOADED_HEALTH := 1.0
+## Dropped items come back as this scene, with their instance meta intact.
+const WORLD_PICKUP_SCENE := preload("res://features/interaction/world_pickup.tscn")
+## First-person viewmodel of the equipped item, parented to the head camera.
+const HELD_ITEM_SCRIPT := preload("res://features/player/held_item_view.gd")
+## Surface footsteps; water and dry leaves have their own emitters.
+const FOOTSTEP_SCRIPT := preload("res://features/player/footstep_audio.gd")
+## The Cinder Wand is a tool, not a spell: it spends charcoal fuel and only
+## touches ordinary physical silk. No mana, no magic branch.
+const ITEM_CINDER_WAND := &"item.cinder_wand"
+const ITEM_CINDER_FUEL := &"item.cinder_fuel"
+const TOOL_RANGE := 4.0
 
 @export_group("Movement")
 @export var walk_speed: float = 5.0
@@ -34,6 +45,9 @@ const MIN_LOADED_HEALTH := 1.0
 @export var jump_stamina_cost: float = 12.0
 ## A second forward tap inside this window starts running.
 @export var run_double_tap_window: float = 0.3
+## Quick Step: a short, stamina-paid dash on the `dodge` action.
+const DODGE_SPEED := 14.0
+const DODGE_STAMINA_COST := 18.0
 ## How far the camera/head lowers while crouching, in metres.
 @export var crouch_head_drop: float = 0.45
 ## How fast the head blends in and out of the crouch height.
@@ -43,6 +57,10 @@ const MIN_LOADED_HEALTH := 1.0
 
 @export_group("Camera")
 @export var mouse_sensitivity: float = 0.0022
+## Controller right-stick look. The curve slows the centre and accelerates the
+## edge, so fine aim is possible without the stick feeling dead.
+@export var gamepad_look_speed: float = 2.6
+@export var gamepad_look_curve: float = 1.6
 @export var min_pitch_degrees: float = -85.0
 @export var max_pitch_degrees: float = 85.0
 
@@ -71,6 +89,12 @@ var _last_forward_press_msec := -100000
 ## Multiplier applied to every ground speed while standing in an environment
 ## that slows the player (river wading, later mud or snow). `1.0` is normal.
 var _environment_speed_scale := 1.0
+## World-space drift from an environment volume (a river's current). Kept small
+## and separate from input so the player can always walk against it.
+var _environment_current := Vector3.ZERO
+## Aiming slows movement while a ranged weapon is drawn.
+var _aiming := false
+var _aim_speed_scale := 1.0
 
 # Base values captured once, before any skill or shop bonus is applied. Every
 # call to `apply_progression()` recomputes the totals from these, so buying a
@@ -87,6 +111,10 @@ var _airborne := false
 var _ground_y := 0.0
 var _peak_y := 0.0
 var _air_time := 0.0
+## Partial practice counters, banked only once a whole unit is reached.
+var _practice_distance := 0.0
+var _practice_stealth_time := 0.0
+var _sense_timer := 0.0
 
 
 func _ready() -> void:
@@ -100,6 +128,15 @@ func _ready() -> void:
 	_base_max_stamina = _stats.max_stamina
 	_base_inventory_capacity = _inventory.capacity
 	apply_progression()
+	apply_character_profile()
+
+	# The held-item view lives on the camera, so it never appears in third
+	# person and never has to be hidden by the camera rig.
+	_first_person_camera.add_child(HELD_ITEM_SCRIPT.new())
+
+	var footsteps := FOOTSTEP_SCRIPT.new()
+	footsteps.name = "FootstepAudio"
+	add_child(footsteps)
 
 	_set_camera_mode(CameraMode.FIRST_PERSON, false)
 	# Announce once after the whole scene is ready, so the HUD can match its
@@ -109,6 +146,76 @@ func _ready() -> void:
 
 func _announce_camera_mode() -> void:
 	Events.camera_mode_changed.emit(is_first_person())
+
+
+## Applies the name-and-looks choice from CharacterProfile without touching
+## collision, camera height or any gameplay stat. The saved profile is loaded
+## after the player scene is built, so `load_data()` calls this again.
+func apply_character_profile() -> void:
+	var tint := CharacterProfile.get_tint()
+	if is_instance_valid(_visual):
+		_visual.scale = Vector3.ONE * CharacterProfile.get_build_scale()
+		var portrait := _visual.get_node_or_null("Portrait") as Sprite3D
+		if portrait != null:
+			portrait.modulate = tint
+		var model := _visual.get_node_or_null("Model")
+		if model != null:
+			for node in model.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				if mesh == null or mesh.name == &"FacingMarker":
+					continue
+				var source := mesh.get_surface_override_material(0) as StandardMaterial3D
+				if source == null:
+					continue
+				# One duplicated material per part, reused on later loads. The
+				# original sub-resource stays untouched for other instances.
+				var base: Color = source.albedo_color
+				var copy: StandardMaterial3D
+				if mesh.has_meta("profile_base_color"):
+					base = mesh.get_meta("profile_base_color") as Color
+					copy = mesh.get_meta("profile_material") as StandardMaterial3D
+				else:
+					mesh.set_meta("profile_base_color", base)
+					copy = source.duplicate() as StandardMaterial3D
+					mesh.set_meta("profile_material", copy)
+					mesh.set_surface_override_material(0, copy)
+				if is_instance_valid(copy):
+					copy.albedo_color = base * tint
+
+
+## Controller look. Mouse motion arrives as events; a stick arrives as an axis,
+## so it needs a per-frame curve instead of the mouse handler.
+func _process(delta: float) -> void:
+	if Game.state != Game.State.PLAYING or _ui_blocked:
+		return
+	if Input.get_connected_joypads().is_empty():
+		return
+
+	var look := Vector2(
+		Input.get_joy_axis(0, JOY_AXIS_RIGHT_X),
+		Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+	)
+	var deadzone := clampf(
+		float(Settings.get_setting(&"input/deadzone", 0.15)), 0.0, 0.6
+	)
+	var magnitude := look.length()
+	if magnitude < maxf(deadzone, 0.01):
+		return
+	look = look.normalized() * clampf(
+		(magnitude - deadzone) / maxf(1.0 - deadzone, 0.01), 0.0, 1.0
+	)
+
+	var curved := Vector2(
+		signf(look.x) * pow(absf(look.x), gamepad_look_curve),
+		signf(look.y) * pow(absf(look.y), gamepad_look_curve)
+	)
+	rotate_y(-curved.x * gamepad_look_speed * delta)
+	_pitch = clampf(
+		_pitch - curved.y * gamepad_look_speed * delta,
+		deg_to_rad(min_pitch_degrees),
+		deg_to_rad(max_pitch_degrees)
+	)
+	_head.rotation.x = _pitch
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -137,12 +244,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event.is_action_pressed("dodge"):
+		if try_dodge():
+			get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("use_tool"):
+		if use_tool():
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("interact"):
 		if _sitting:
 			stand_up()
 			get_viewport().set_input_as_handled()
 			return
 		if _interaction_component.interact():
+			get_viewport().set_input_as_handled()
+		return
+
+	# The second verb. Only consumed when the thing being looked at actually
+	# offers one, so right-click still reaches a boss fight that wants it.
+	if event.is_action_pressed("block"):
+		if _interaction_component.secondary_interact():
 			get_viewport().set_input_as_handled()
 
 
@@ -163,7 +287,11 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not is_on_floor():
-		velocity.y -= gravity * delta
+		# Slow Fall only softens the descent, never the jump itself.
+		var fall_gravity := gravity
+		if velocity.y < 0.0 and Progression.has_skill(Progression.SKILL_SLOW_FALL):
+			fall_gravity *= 0.55
+		velocity.y -= fall_gravity * delta
 
 	var input_vector := Input.get_vector(
 		"move_left", "move_right", "move_forward", "move_back"
@@ -176,13 +304,17 @@ func _physics_process(delta: float) -> void:
 	_update_run_state(crouching)
 	_update_crouch(crouching, delta)
 
-	var target_speed := walk_speed
+	var target_speed := walk_speed + _equipment.get_move_speed_bonus()
 	if crouching:
-		target_speed = crouch_speed
+		target_speed = crouch_speed + _equipment.get_move_speed_bonus()
 	elif _run_engaged and input_vector.length_squared() > 0.0:
-		target_speed = sprint_speed
+		target_speed = sprint_speed + _equipment.get_move_speed_bonus()
+	target_speed = maxf(target_speed, 1.0)
 
-	var target_velocity := direction * target_speed * _environment_speed_scale
+	var target_velocity := (
+		direction * target_speed * _environment_speed_scale * _aim_speed_scale
+		+ _environment_current
+	)
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var acceleration_rate := acceleration if is_on_floor() else acceleration * air_control
 	horizontal = horizontal.move_toward(target_velocity, acceleration_rate * delta)
@@ -205,14 +337,25 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			_air_jumps_left -= 1
 			MovementStats.record_jump()
+			_bank_jump_practice()
 
 	if Input.is_action_pressed("jump") and is_on_floor() and not crouching:
 		if _stats.spend_stamina(jump_stamina_cost):
 			velocity.y = jump_velocity
 			MovementStats.record_jump()
+			_bank_jump_practice()
 
+	var before_move := global_position
 	move_and_slide()
+	_bank_travel_practice(before_move, crouching, delta)
 	_track_air(delta)
+
+	# Thread Sense and Memory Awareness are passive; the scan is throttled to
+	# twice a second and also earns the practice for the two skills.
+	_sense_timer -= delta
+	if _sense_timer <= 0.0:
+		_sense_timer = 0.5
+		MemoryReveal.sense(global_position)
 
 	_update_animation()
 
@@ -234,8 +377,105 @@ func _track_air(delta: float) -> void:
 	_peak_y = maxf(_peak_y, global_position.y)
 	if on_floor:
 		MovementStats.record_landing(_ground_y, _peak_y, global_position.y, _air_time)
+		if _air_time >= 0.8 and _peak_y - global_position.y > 1.0:
+			Progression.record_practice(Progression.PRACTICE_FALL)
 		_airborne = false
 		_ground_y = global_position.y
+
+
+## Jumping is the practice for Double Jump; the stamina spent is the practice
+## for Improved Stamina. Both are earned before the skill is bought.
+func _bank_jump_practice() -> void:
+	Progression.record_practice(Progression.PRACTICE_JUMP)
+	Progression.record_practice(Progression.PRACTICE_STAMINA)
+
+
+## Walking on foot and moving quietly are the evidence for Long Stride, Quiet
+## Steps and Quiet Presence. Whole metres and whole seconds are banked so the
+## practice dictionary changes a few times a second at most.
+func _bank_travel_practice(from: Vector3, crouching: bool, delta: float) -> void:
+	var moved := Vector2(
+		global_position.x - from.x, global_position.z - from.z
+	).length()
+	_practice_distance += moved
+	while _practice_distance >= 1.0:
+		_practice_distance -= 1.0
+		Progression.record_practice(Progression.PRACTICE_TRAVEL)
+
+	if crouching and moved > 0.001:
+		_practice_stealth_time += delta
+		while _practice_stealth_time >= 1.0:
+			_practice_stealth_time -= 1.0
+			Progression.record_practice(Progression.PRACTICE_STEALTH)
+			Progression.record_practice(Progression.PRACTICE_UNDETECTED)
+	elif _run_engaged and moved > 0.001:
+		_practice_stealth_time += delta
+		while _practice_stealth_time >= 1.0:
+			_practice_stealth_time -= 1.0
+			Progression.record_practice(Progression.PRACTICE_STEALTH)
+
+
+## How loud Rowan currently is. Creatures read this to shorten their detection
+## range. There is no sound propagation system, so this one number is the whole
+## stealth model: walking, running and landing change it, and armour does not.
+func get_noise_level() -> float:
+	var noise := 1.0
+	if Progression.has_skill(Progression.SKILL_QUIET_STEPS):
+		noise -= 0.2 * float(
+			Progression.get_skill_level(Progression.SKILL_QUIET_STEPS)
+		)
+	if _run_engaged and Progression.has_skill(Progression.SKILL_REDUCED_FOOTSTEPS):
+		noise -= 0.3
+	if not is_on_floor() and Progression.has_skill(Progression.SKILL_QUIET_LANDING):
+		noise -= 0.3
+	return clampf(noise, 0.15, 1.0)
+
+
+## How easily a scent-tracker can follow Rowan. Water washes the trail, running
+## leaves more of it, and Hidden Scent thins what is left. Creatures read this
+## beside `get_noise_level()` when they decide whether to give chase.
+func get_scent_level() -> float:
+	var scent := 1.0
+	if _run_engaged:
+		scent += 0.15
+	if get_environment_speed() < 1.0:
+		scent -= 0.35
+	if Progression.has_skill(Progression.SKILL_HIDDEN_SCENT):
+		scent -= 0.35
+	return clampf(scent, 0.15, 1.0)
+
+
+## Double-tapping forward still banks dodge practice for players who have not
+## bought Quick Step; the real dash is on the `dodge` action.
+## The `dodge` action works as practice even before Quick Step is owned. Once
+## the skill is bought it becomes a real short dash paid for with stamina.
+func try_dodge() -> bool:
+	if not Progression.has_skill(Progression.SKILL_QUICK_STEP):
+		Progression.record_practice(Progression.PRACTICE_DODGE)
+		return false
+	if _sitting or not is_on_floor():
+		return false
+	if not _stats.spend_stamina(DODGE_STAMINA_COST):
+		Events.notification_requested.emit("Too tired to dodge")
+		return false
+	var direction := Input.get_vector(
+		"move_left", "move_right", "move_forward", "move_back"
+	)
+	var local := Vector3(direction.x, 0.0, direction.y)
+	var world := Vector3.ZERO
+	if local.length_squared() < 0.01:
+		world = -global_basis.z
+	else:
+		world = (global_basis * local.normalized()).normalized()
+	velocity = (world * DODGE_SPEED) + Vector3(0.0, velocity.y, 0.0)
+	Progression.record_practice(Progression.PRACTICE_DODGE)
+	return true
+
+
+func _bank_dodge_practice() -> void:
+	# Double-tapping forward stays a practice source for players who have not
+	# bought Quick Step yet. The real dash lives on the dodge action above.
+	Progression.record_practice(Progression.PRACTICE_DODGE)
 
 
 ## Double-tapping forward starts running and it lasts while forward is held.
@@ -252,6 +492,7 @@ func _update_run_state(crouching: bool) -> void:
 		var now := Time.get_ticks_msec()
 		if now - _last_forward_press_msec <= int(run_double_tap_window * 1000.0):
 			_run_engaged = true
+			_bank_dodge_practice()
 		_last_forward_press_msec = now
 
 
@@ -356,6 +597,8 @@ func apply_progression() -> void:
 
 	var new_max_health := _base_max_health + (
 		15.0 * Progression.get_skill_level(Progression.SKILL_IRON_SKIN)
+		+ 15.0 * Progression.get_skill_level(Progression.SKILL_MAX_HEALTH_I)
+		+ 15.0 * Progression.get_skill_level(Progression.SKILL_MAX_HEALTH_II)
 		+ 10.0 * Progression.get_upgrade_level(Progression.UPGRADE_CHARM)
 	)
 	_apply_max_health(new_max_health)
@@ -428,6 +671,13 @@ func get_inventory_component() -> InventoryComponent:
 	return _inventory
 
 
+## Called by `PlayerRanged` while a bow is drawn. A scale of 1.0 restores normal
+## movement; silk and water still multiply on top of it.
+func set_aiming(on: bool, scale: float = 0.55) -> void:
+	_aiming = on
+	_aim_speed_scale = clampf(scale, 0.1, 1.0) if on else 1.0
+
+
 func get_equipment_component() -> EquipmentComponent:
 	return _equipment
 
@@ -439,8 +689,75 @@ func get_spell_caster() -> SpellCaster:
 
 
 ## Called by interactables that hand the player loot (chests, pickups).
-func add_item(data: ItemData, amount: int = 1) -> int:
-	return _inventory.add_item(data, amount)
+## The optional instance meta lets a dropped sword keep its smith level and
+## charm when it is picked up again. Existing two-argument callers are unchanged.
+func add_item(
+	data: ItemData, amount: int = 1, uid: int = 0,
+	level: int = 0, enchant: StringName = &""
+) -> int:
+	return _inventory.add_item(data, amount, uid, level, enchant)
+
+
+## Thatch's smoker is used from the inventory: the nearest flying bee within
+## 9 m is calmed for a few seconds. No charge is spent unless it worked.
+func _use_smoker() -> bool:
+	var best: Node3D = null
+	var best_distance := 9.0
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var bee := node as FlyingBeeBoss
+		if bee == null or not bee.has_method("calm_by_smoke"):
+			continue
+		var distance := global_position.distance_to(bee.global_position)
+		if distance < best_distance:
+			best = bee
+			best_distance = distance
+	if best == null or not bool(best.call("calm_by_smoke")):
+		Events.notification_requested.emit("No nearby swarm to calm")
+		return false
+	_inventory.remove_item(&"item.bee_smoker", 1)
+	return true
+
+
+## Number-key quick use. Slots 1-3 equip the first matching item from the bag
+## (weapon, tool, armour); slot 4 uses the first consumable. Nothing is spent
+## when there is no matching item, and input is ignored while a panel owns the
+## screen. See the ToolBelt for the matching on-screen labels.
+func use_quick_slot(index: int) -> bool:
+	if index < 0 or index > 3:
+		return false
+	if Game.state != Game.State.PLAYING or _ui_blocked:
+		return false
+
+	var wanted: ItemData = null
+	if index == 3:
+		for stack in _inventory.get_slots():
+			var data := stack["data"] as ItemData
+			if data != null and data.is_consumable():
+				wanted = data
+				break
+		if wanted == null:
+			Events.notification_requested.emit("Nothing to use in quick slot 4")
+			return false
+		return use_item(wanted.id)
+
+	var slot := ItemData.EquipSlot.MAIN_HAND
+	match index:
+		1:
+			slot = ItemData.EquipSlot.TOOL
+		2:
+			slot = ItemData.EquipSlot.BODY
+	for stack in _inventory.get_slots():
+		var data := stack["data"] as ItemData
+		if data != null and data.equip_slot == slot:
+			wanted = data
+			break
+	if wanted == null:
+		Events.notification_requested.emit("Nothing to equip in quick slot %d" % (index + 1))
+		return false
+	if not try_equip(wanted.id):
+		return false
+	Events.notification_requested.emit("Equipped %s" % wanted.display_name)
+	return true
 
 
 ## Equips an item from the inventory. Returns false when it cannot be equipped.
@@ -454,9 +771,34 @@ func use_item(id: StringName) -> bool:
 	if data == null or not data.is_consumable() or not _inventory.has_item(id):
 		return false
 
+	if id == &"item.bee_smoker":
+		return _use_smoker()
+
+	if not data.enchant_id.is_empty():
+		var slot := Enchantments.slot_for(data.enchant_id)
+		if _equipment.get_equipped(slot) == null:
+			Events.notification_requested.emit(
+				"Equip the piece you want to enchant first."
+			)
+			return false
+		_equipment.set_equipped_enchant(slot, data.enchant_id)
+		_inventory.remove_item(id, 1)
+		Events.notification_requested.emit(
+			"%s enchanted: %s" % [
+				data.display_name, Enchantments.get_line(data.enchant_id)
+			]
+		)
+		return true
+
 	var restored := 0.0
 	if data.restore_health > 0.0:
-		restored += _health.heal(data.restore_health)
+		var heal_amount := data.restore_health
+		if Progression.has_skill(Progression.SKILL_STRONGER_HEALING):
+			heal_amount *= 1.0 + 0.25 * float(
+				Progression.get_skill_level(Progression.SKILL_STRONGER_HEALING)
+			)
+		restored += _health.heal(heal_amount)
+		Progression.record_practice(Progression.PRACTICE_POTION)
 	if data.restore_stamina > 0.0:
 		restored += _stats.restore_stamina(data.restore_stamina)
 	if data.restore_mana > 0.0:
@@ -473,14 +815,124 @@ func use_item(id: StringName) -> bool:
 	return true
 
 
+## Drops one item from an inventory row into the world in front of Rowan.
+## The exact instance (smith level and charm) travels with it, so dropping a
+## tempered sword and picking it back up does not lose the work.
+func drop_item_at(index: int) -> bool:
+	var taken := _inventory.take_one_at(index)
+	if taken.is_empty():
+		return false
+	var id := StringName(taken.get("id", &""))
+	var data := ItemDatabase.get_item(id)
+	var meta: Dictionary = taken.get("meta", {})
+	if data == null:
+		push_warning("Drop: unknown item %s" % String(id))
+		return false
+	var pickup := WORLD_PICKUP_SCENE.instantiate() as StaticBody3D
+	if pickup == null:
+		_inventory.add_item(data, 1, int(meta.get("uid", 0)), int(meta.get("level", 0)),
+			StringName(meta.get("enchant", &"")))
+		return false
+
+	pickup.set("item_id", id)
+	pickup.set("amount", 1)
+	if data.icon != null:
+		pickup.set("sprite_texture", data.icon)
+	pickup.set("item_uid", int(meta.get("uid", 0)))
+	pickup.set("item_level", int(meta.get("level", 0)))
+	pickup.set("item_enchant", StringName(meta.get("enchant", &"")))
+	pickup.set("save_id", StringName("drop.%d" % WorldState.add_counter(&"item.drop", 1)))
+
+	var forward := -global_basis.z
+	pickup.global_position = global_position + forward * 1.5
+	pickup.global_position.y = maxf(global_position.y - 0.2, 0.0)
+	var scene := get_tree().current_scene
+	if scene == null:
+		scene = get_tree().root
+	scene.add_child(pickup)
+	Events.notification_requested.emit("Dropped %s" % data.display_name)
+	return true
+
+
+## The middle-mouse tool action. It refuses to spend fuel unless there is real
+## ordinary silk in reach, so a missed click never wastes a charge.
+func use_tool() -> bool:
+	var equipped := _equipment.get_equipped(ItemData.EquipSlot.TOOL)
+	var has_wand := (
+		_inventory.has_item(ITEM_CINDER_WAND)
+		or (equipped != null and equipped.id == ITEM_CINDER_WAND)
+	)
+	if not has_wand:
+		Events.notification_requested.emit("You need a tool that makes fire")
+		return false
+	if not _inventory.has_item(ITEM_CINDER_FUEL):
+		Events.notification_requested.emit("No charcoal fuel left")
+		return false
+
+	# Anything in the group promises a `try_burn` method and a `burned` flag:
+	# a static silk curtain or the boss's outer web both satisfy it.
+	var best: Node3D = null
+	var best_distance := CinderUpgrades.burn_range(TOOL_RANGE)
+	for node in get_tree().get_nodes_in_group(&"burnable_silk"):
+		var silk := node as Node3D
+		if silk == null or not silk.has_method("try_burn"):
+			continue
+		if silk.get("burned") == true:
+			continue
+		var distance := global_position.distance_to(silk.global_position)
+		if distance < best_distance:
+			best = silk
+			best_distance = distance
+
+	if best == null:
+		Events.notification_requested.emit("Nothing here that fire would help with")
+		return false
+	if not bool(best.call("try_burn", self)):
+		return false
+	_inventory.remove_item(ITEM_CINDER_FUEL, 1)
+	_scorch_nearby_spiders(best.global_position)
+	return true
+
+
+## An Ember Core makes the passing flame bite physical spiders. Ghost threads
+## are not enemies and are never touched by this.
+func _scorch_nearby_spiders(at: Vector3) -> void:
+	var damage := CinderUpgrades.flame_damage()
+	if damage <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group(&"enemy"):
+		var spider := node as Node3D
+		if spider == null or not spider.has_method("take_fire_damage"):
+			continue
+		if spider.global_position.distance_to(at) > 4.0:
+			continue
+		spider.call("take_fire_damage", damage)
+
+
 ## Called by environment volumes (see `RiverWade`). A scale of 1.0 is normal.
 ## Clamped so a bad value cannot freeze or rocket the player.
 func set_environment_speed(scale: float) -> void:
-	_environment_speed_scale = clampf(scale, 0.2, 2.0)
+	var value := clampf(scale, 0.2, 2.0)
+	if value < 1.0:
+		# Wading is the practice for Root Grip, whether or not it is owned yet.
+		Progression.record_practice(Progression.PRACTICE_WADE)
+		if Progression.has_skill(Progression.SKILL_ROOT_GRIP):
+			value = minf(1.0, value + 0.25)
+	_environment_speed_scale = value
 
 
 func get_environment_speed() -> float:
 	return _environment_speed_scale
+
+
+## Called by `RiverWade` alongside the speed change. Limited so a bad value
+## cannot sweep the player away; a zero vector clears the drift on exit.
+func set_environment_current(push: Vector3) -> void:
+	_environment_current = push.limit_length(0.8)
+
+
+func get_environment_current() -> Vector3:
+	return _environment_current
 
 
 ## UI calls this while a panel owns the mouse. Movement and look are suspended.
@@ -555,7 +1007,12 @@ func play_attack_animation() -> void:
 	if clip == null:
 		return
 
-	_attack_lock = clip.length
+	var lock := clip.length
+	if Progression.has_skill(Progression.SKILL_FASTER_ATTACKS):
+		lock *= 1.0 - 0.12 * float(
+			Progression.get_skill_level(Progression.SKILL_FASTER_ATTACKS)
+		)
+	_attack_lock = lock
 	_current_animation = &"attack"
 	_animation_player.play(&"attack", 0.08)
 
@@ -614,6 +1071,7 @@ func load_data(data: Dictionary) -> void:
 	# Progression is restored before saveables, so the new maximums exist before
 	# the saved current values are clamped into them.
 	apply_progression()
+	apply_character_profile()
 
 	_health.set_health(maxf(float(data.get("health", _health.get_max_health())), MIN_LOADED_HEALTH))
 	_stats.set_stamina(float(data.get("stamina", _stats.get_max_stamina())))

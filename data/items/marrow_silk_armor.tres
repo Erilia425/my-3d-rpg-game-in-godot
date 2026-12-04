@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://1evs5f8jxyn1"]
+
+[ext_resource type="Script" uid="uid://365gsrblw7dq" path="res://data/items/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://om8yk5argvwe" path="res://assets/icons/items/marrow_silk_armor.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"item.marrow_silk_armor"
+display_name = "Marrow Silk Armour"
+icon = ExtResource("2_icon")
+description = "Marrow silk wound tight and layered like a second skin. The web under the Hollow recognizes it, which is not always a comfort."
+kind = 2
+value = 140
+equip_slot = 2
+armor = 5.0
+move_speed_bonus = 0.2
+set_id = &"set.marrow"

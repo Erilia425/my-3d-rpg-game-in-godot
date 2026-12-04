@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BossRewardData" format=3 uid="uid://doqw7771leu2o"]
+
+[ext_resource type="Script" uid="uid://wp5fh6y2evmd" path="res://data/boss_rewards/boss_reward_data.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+boss_id = &"spider_mother"
+outcome_id = &"spared"
+title = "The Living Spindle"
+items = Array[StringName]([&"item.living_spindle", &"item.marrow_silk", &"item.memory_honey"])
+item_amounts = Array[int]([1, 2, 1])
+xp = 120
+coins = 60
+abilities = Array[StringName]([&"thread_sight"])
+recipes = Array[StringName]([&"recipe.memory_lantern"])
+world_flags = Array[StringName]([&"world.spider_mother.spared", &"world.spider_mother.silk_living"])
+discovery_id = &"discovery.spider_mother"
+outcome_line = "You let her go deeper. The web stays whole, and the Hollow keeps its floor."
+summary = "She keeps her word and goes deeper. The web stays whole, and a few of her children keep the old passages swept."
