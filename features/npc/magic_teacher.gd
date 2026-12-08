@@ -80,6 +80,7 @@ func interact(interactor: Node) -> void:
 	if lesson >= get_lesson_count():
 		lines.append_array(MagicLessons.get_repeat_lines(get_curriculum()))
 		lines.append_array(_boss_quest_lines(inventory))
+		lines.append_array(_respond_extra(inventory))
 		Events.dialogue_requested.emit(npc_name, role, lines)
 		return
 
@@ -94,6 +95,7 @@ func interact(interactor: Node) -> void:
 
 	_refresh_lesson_marker()
 	lines.append_array(_boss_quest_lines(inventory))
+	lines.append_array(_respond_extra(inventory))
 	Events.dialogue_requested.emit(npc_name, role, lines)
 
 

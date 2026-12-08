@@ -33,6 +33,10 @@ extends Npc
 ## the quest reveals no discovery.
 @export var unlock_discovery: StringName = &""
 
+## Additional verified quests on this same villager. Each dictionary reuses the
+## quest reward fields above; no second NPC or quest service is created.
+@export var extra_quests: Array[Dictionary] = []
+
 ## Lines used when the quest is first offered (falls back to `greeting_lines`).
 @export_multiline var offer_lines: PackedStringArray = PackedStringArray()
 ## Lines used while the quest is still waiting for its item.
@@ -91,12 +95,18 @@ extends Npc
 @export_multiline var gift_after_lines: PackedStringArray = PackedStringArray()
 
 
+func _ready() -> void:
+	super()
+	QuestlineExpansion.attach_to_npc(self)
+
+
 func interact(interactor: Node) -> void:
 	if interactor is Node3D:
 		_face(interactor as Node3D)
 
 	var inventory := _inventory_of(interactor)
 	var lines := _respond(inventory)
+	lines.append_array(_respond_extra(inventory))
 	lines.append_array(CharacterKnowledge.take_lines(get_person_id()))
 	if lines.is_empty():
 		return
@@ -173,8 +183,109 @@ func _gift_flag() -> StringName:
 	return StringName("gift.%s" % npc_name.to_snake_case())
 
 
-# --- what the village remembers ---------------------------------------------
+## Conversation for additional verified quests on this same villager. The
+## original `offers_quest` conversation always runs first and is never replaced.
+func _respond_extra(inventory: InventoryComponent) -> PackedStringArray:
+	var result := PackedStringArray()
+	for raw_quest in extra_quests:
+		if not (raw_quest is Dictionary):
+			continue
+		result.append_array(_respond_extra_quest(raw_quest as Dictionary, inventory))
+	return result
 
+
+func _respond_extra_quest(quest: Dictionary, inventory: InventoryComponent) -> PackedStringArray:
+	var id := StringName(quest.get("id", &""))
+	if id == &"" or WorldState.is_outcome(id, WorldState.OUTCOME_REFUSED):
+		return PackedStringArray()
+	if QuestLog.is_completed(id):
+		return PackedStringArray()
+
+	var offer_lines := _packed_lines(quest.get("offer_lines", PackedStringArray()))
+	var waiting_lines := _packed_lines(quest.get("waiting_lines", PackedStringArray()))
+	var turn_in_lines := _packed_lines(quest.get("turn_in_lines", PackedStringArray()))
+
+	if QuestLog.is_active(id):
+		var deliver_item := StringName(quest.get("deliver_item", &""))
+		var deliver_amount := maxi(int(quest.get("deliver_amount", 1)), 1)
+		var item_ok := true
+		if not deliver_item.is_empty():
+			item_ok = inventory != null and inventory.has_item(deliver_item, deliver_amount)
+
+		# `QuestlineExpansion` tracks ordered source-supplied objectives. Its
+		# return checks are no-ops for original/shipped quests without a def.
+		QuestlineExpansion.mark_return(id)
+		if item_ok and QuestlineExpansion.conditions_met(id):
+			if not deliver_item.is_empty() and inventory != null:
+				inventory.remove_item(deliver_item, deliver_amount)
+			if QuestLog.complete(id):
+				_complete_extra_quest(quest, inventory, id)
+			return _lines_or(turn_in_lines, _greeting_lines())
+
+		return _lines_or(waiting_lines, _greeting_lines())
+
+	if QuestLog.start(id):
+		QuestlineExpansion.mark_speak(id)
+		Events.notification_requested.emit(
+			"Quest started: %s" % QuestLog.get_title(id)
+		)
+		return _lines_or(offer_lines, _greeting_lines())
+	return PackedStringArray()
+
+
+func _complete_extra_quest(quest: Dictionary, inventory: InventoryComponent, id: StringName) -> void:
+	Events.notification_requested.emit("Quest complete: %s" % QuestLog.get_title(id))
+
+	_give(inventory, StringName(quest.get("reward_item", &"")), int(quest.get("reward_amount", 1)))
+	_give(
+		inventory, StringName(quest.get("extra_reward_item", &"")),
+		int(quest.get("extra_reward_amount", 1))
+	)
+
+	var reward_favor := int(quest.get("reward_favor", 0))
+	if reward_favor > 0:
+		Progression.add_favor(get_person_id(), reward_favor)
+	var reward_xp := int(quest.get("reward_xp", 0))
+	if reward_xp > 0:
+		Progression.add_xp(reward_xp)
+	var reward_coins := int(quest.get("reward_coins", 0))
+	if reward_coins > 0:
+		Progression.add_coins(reward_coins)
+		Events.notification_requested.emit("%d coins received" % reward_coins)
+	var reward_relief := float(quest.get("reward_relief", 0.0))
+	if reward_relief > 0.0:
+		Ledger.relieve_imbalance(reward_relief)
+
+	var unlock_discovery := StringName(quest.get("unlock_discovery", &""))
+	if not unlock_discovery.is_empty() and DiscoveryLog.unlock(unlock_discovery):
+		Events.notification_requested.emit(
+			"Discovery: %s" % DiscoveryLog.get_title(unlock_discovery)
+		)
+
+	WorldState.record_outcome(id, WorldState.OUTCOME_COMPLETED)
+	var trust_on_complete := int(quest.get("trust_on_complete", trust_on_complete))
+	if trust_on_complete != 0:
+		WorldState.remember(get_person_id(), WorldState.DEED_HELPED, trust_on_complete)
+	var mood_on_complete := int(quest.get("mood_on_complete", mood_on_complete))
+	if mood_on_complete != 0:
+		WorldState.add_mood(mood_on_complete)
+	Events.town_state_changed.emit()
+
+
+func _packed_lines(value: Variant) -> PackedStringArray:
+	if value == null:
+		return PackedStringArray()
+	if value is PackedStringArray:
+		return value as PackedStringArray
+	if value is Array:
+		var lines := PackedStringArray()
+		for line in value as Array:
+			lines.append(String(line))
+		return lines
+	return PackedStringArray()
+
+
+# --- what the village remembers ---------------------------------------------
 
 ## Stable id this villager is remembered by. It is the same `npc.<name>` id the
 ## market's favor discount already uses, so trust and price describe one person.

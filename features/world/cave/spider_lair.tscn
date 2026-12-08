@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://features/world/cave/wild_caves.gd" id="1_cave"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://features/npc/quest_npc.tscn" id="7_npc"]
 [ext_resource type="Script" path="res://features/npc/spider_mother.gd" id="8_mother"]
 [ext_resource type="Script" path="res://features/npc/spider_mother_boss.gd" id="9_boss"]
+[ext_resource type="Script" path="res://features/world/final_ending_gate.gd" id="10_final_ending"]
 
 [node name="SpiderLair" type="Node3D"]
 script = ExtResource("1_cave")
@@ -51,3 +52,7 @@ facing_degrees = 180.0
 
 [node name="Boss" type="Node3D" parent="SpiderMother"]
 script = ExtResource("9_boss")
+
+[node name="FinalEndingGate" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.3, 3.2)
+script = ExtResource("10_final_ending")

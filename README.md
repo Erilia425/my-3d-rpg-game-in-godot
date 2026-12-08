@@ -1,3 +1,7 @@
+[Play the game](https://erilia425.github.io/my-3d-rpg-game-in-godot/)
+
+[Credits](CREDITS.md)
+
 # rpg game
 
 A 3D open-world sandbox adventure RPG built in **Godot 4.7.2**, inspired by the

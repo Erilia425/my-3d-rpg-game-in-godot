@@ -85,6 +85,7 @@ func try_recall(target: Node = null) -> bool:
 	var leaked := not _stats.can_contain(RECALL_SILK_REQUIRED)
 	if leaked:
 		Ledger.add_imbalance(RECALL_LEAK_IMBALANCE)
+		QuestLog.set_flag(&"weight_of_a_tooth.ledger_noticed")
 
 	var lines := PackedStringArray()
 	lines.append(String(memory.call("get_memory_text")))
@@ -131,6 +132,7 @@ func try_anchor() -> bool:
 	_stats.spend_memory(ANCHOR_MEMORY_COST)
 	_stats.spend_anchoring(ANCHOR_TOOTH_COST)
 	_stats.hold_anchor()
+	QuestLog.set_flag(&"weight_of_a_tooth.anchor_cast")
 
 	Events.notification_requested.emit(
 		"Anchored. Your silk cannot leak for %d seconds."

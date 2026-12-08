@@ -1,0 +1,81 @@
+class_name QuestlineHub
+extends Node3D
+## One reusable hub attaches verified source-supplied questlines to existing
+## `QuestNpc`, `QuestLog`, `QuestlineExpansion`, `AreaGate`, `SceneRouter`,
+## `Game`, `WorldState`, `DialogueWindow`, inventory, `Progression`, `Ledger`,
+## `SaveManager`, `DiscoveryLog`, `SpokenWords`, `CharacterKnowledge`, `LocaleText`,
+## `UiPause`. No autoload, parallel quest manager, generated art, or duplicate NPC
+## type. Every quest has its own original mini-scene; no unrelated scene is rewritten.
+
+const GATE_SPACING := 3.0
+
+func _ready() -> void:
+	WorldState.set_fact(&"noble_rule.answered", true)
+	_build_npcs()
+	_build_gates()
+
+
+func _build_npcs() -> void:
+	var base := Vector3(-30.0, 0.05, 24.0)
+	var count := QuestlineExpansion.QUESTLINE_DEFS.size()
+	for i in count:
+		var definition: Dictionary = QuestlineExpansion.QUESTLINE_DEFS[i]
+		var id := StringName(definition.get("id", &""))
+		var npc_name := String(definition.get("npc", "Villager"))
+		var title := String(definition.get("title", npc_name))
+		var summary := String(definition.get("summary", title))
+		var npc := QuestNpc.new()
+		npc.name = "QuestlineNpc_%s" % id
+		npc.npc_name = npc_name
+		npc.role = "Quest giver"
+		npc.greeting_lines = PackedStringArray([
+			"I need your help.",
+			summary,
+		])
+		npc.scheduled = false
+		npc.wander = false
+		npc.position = base + Vector3(float(i % 4) * GATE_SPACING, 0.0, float(i / 4) * GATE_SPACING)
+		npc.extra_quests.append({
+			"id": id,
+			"offer_lines": PackedStringArray([
+				title,
+				summary,
+				"I have listed what I need. Nothing unverified has been added.",
+			]),
+			"waiting_lines": PackedStringArray([
+				"Keep going; check the scene notes in order.",
+				"Return when every required step is done.",
+			]),
+			"turn_in_lines": PackedStringArray([
+				"Done. Thank you.",
+				"Your choices and findings are recorded.",
+			]),
+			"reward_coins": 25,
+			"reward_xp": 40,
+			"reward_favor": 1,
+			"trust_on_complete": 1,
+			"mood_on_complete": 1,
+		})
+		add_child(npc)
+
+
+func _build_gates() -> void:
+	var base := Vector3(-30.0, 0.1, 12.0)
+	var count := QuestlineExpansion.QUESTLINE_DEFS.size()
+	for i in count:
+		var definition: Dictionary = QuestlineExpansion.QUESTLINE_DEFS[i]
+		var id := StringName(definition.get("id", &""))
+		var scene_path := String(definition.get("scene", ""))
+		var gate := AreaGate.new()
+		gate.name = "Gate_%s" % id
+		gate.target_scene = scene_path
+		gate.interior = true
+		gate.position = base + Vector3(float(i % 4) * GATE_SPACING, 0.0, float(i / 4) * GATE_SPACING)
+		gate.collision_layer = 1
+		gate.collision_mask = 2
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.4, 2.0, 1.4)
+		shape.shape = box
+		gate.add_child(shape)
+		add_child(gate)

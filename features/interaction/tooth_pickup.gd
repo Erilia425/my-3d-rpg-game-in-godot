@@ -53,13 +53,21 @@ func interact(interactor: Node) -> void:
 	var stats := interactor.call("get_stats_component") as StatsComponent
 	if stats == null:
 		return
-	if stats.grant_anchoring(1) != 1:
-		Events.notification_requested.emit("You cannot carry another anchor tooth yet")
-		return
+
+	# Recovering a physical tooth and receiving an Anchor charge are separate.
+	# The tooth remains recovered even when every Anchor slot is already full.
+	var anchor_granted := stats.grant_anchoring(1)
 	collected = true
 	visible = false
 	collision_layer = 0
-	Events.notification_requested.emit("%s recovered. Anchor charge increased." % tooth_name)
+	WorldState.add_counter(&"counter.teeth_collected", 1)
+	if not save_id.is_empty():
+		WorldState.set_fact(StringName("fact.tooth.%s" % save_id), true)
+
+	if anchor_granted == 1:
+		Events.notification_requested.emit("%s recovered. Anchor charge increased." % tooth_name)
+	else:
+		Events.notification_requested.emit("%s recovered. No Anchor slot is free." % tooth_name)
 
 
 func get_save_id() -> StringName:

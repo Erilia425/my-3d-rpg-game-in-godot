@@ -64,6 +64,7 @@
 [ext_resource type="Texture2D" uid="uid://cdofg8xiftt7m" path="res://assets/from_2d/sprites/crow_collector.png" id="71_crow"]
 [ext_resource type="PackedScene" path="res://features/npc/little_made.tscn" id="72_littlemade"]
 [ext_resource type="PackedScene" path="res://features/world/structures/dark_stone_cottage_02.tscn" id="73_cottage"]
+[ext_resource type="Script" path="res://features/world/questline_hub.gd" id="74_questlinehub"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qflhy"]
 sky_top_color = Color(0.22, 0.42, 0.66, 1)
@@ -4061,3 +4062,6 @@ track = ExtResource("48_theme")
 
 [node name="Weather" type="Node3D" parent="." unique_id=571769986]
 script = ExtResource("49_weather")
+
+[node name="QuestlineHub" type="Node3D" parent="." unique_id=571769987]
+script = ExtResource("74_questlinehub")

@@ -36,8 +36,58 @@ const LEDGER_IMPOSSIBLE := &"quest.ledger_impossible_entry"
 ## Boss errands from the two teachers who understand the materials.
 const SEAMSTRESS_SPIDERS := &"quest.seamstress_spiders"
 const THATCH_BEES := &"quest.thatch_bees"
+## Corin's recovered-tooth investigation. A physical tooth, a tracked creature,
+## an Anchor, and a Ledger consequence are recorded independently.
+const WEIGHT_OF_TOOTH := &"quest.weight_of_a_tooth"
 
 const DEFS: Dictionary = {
+	WEIGHT_OF_TOOTH: {
+		"title": "Weight of a Tooth",
+		"summary": (
+			"Recover a tooth, follow a creature's trail, spend an Anchor, "
+			+ "and return to Corin Vale."
+		),
+	},
+	&"quest.trouble_at_old_mill": {
+		"title": "Trouble at the Old Mill",
+		"summary": "Miller asks you to investigate noises beneath an abandoned mill.",
+	},
+	&"quest.hunters_last_trail": {
+		"title": "Hunter's Last Trail",
+		"summary": "Hunter's Family needs help finding a renowned hunter pursuing a legendary beast.",
+	},
+	&"quest.forgotten_fort": {
+		"title": "The Forgotten Fort",
+		"summary": "Veteran wants an abandoned military fort cleared and its hidden records investigated.",
+	},
+	&"quest.shadows_on_main_street": {
+		"title": "Shadows on Main Street",
+		"summary": "Shopkeeper asks for help after townspeople disappear after sunset.",
+	},
+	&"quest.lost_spellbook": {
+		"title": "The Lost Spellbook",
+		"summary": "Mage needs an apprentice's dangerous spellbook recovered and what it affected dealt with.",
+	},
+	&"quest.debt_collector": {
+		"title": "Debt Collector",
+		"summary": "Merchant needs help finding three debtors and resolving a dispute.",
+	},
+	&"quest.echoes_of_battlefield": {
+		"title": "Echoes of the Battlefield",
+		"summary": "Priest seeks fallen soldiers' belongings, haunting source, crypt, and rest.",
+	},
+	&"quest.devils_mine": {
+		"title": "The Devil's Mine",
+		"summary": "Miner wants an old silver mine explored and valuable ore recovered.",
+	},
+	&"quest.noble_favor": {
+		"title": "A Noble Favor",
+		"summary": "Noble asks for help recovering a stolen family heirloom.",
+	},
+	&"quest.traveler_in_black": {
+		"title": "The Traveler in Black",
+		"summary": "A mysterious stranger requests help retrieving an artifact.",
+	},
 	LEDGER_IMPOSSIBLE: {
 		"title": "The Ledger's Impossible Entry",
 		"summary": (
