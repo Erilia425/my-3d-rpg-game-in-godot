@@ -633,6 +633,7 @@ func apply_progression() -> void:
 
 	_inventory.capacity = _base_inventory_capacity + (
 		6 * Progression.get_upgrade_level(Progression.UPGRADE_BACKPACK)
+		+ GunUpgrades.extra_ammo_spaces()
 	)
 
 

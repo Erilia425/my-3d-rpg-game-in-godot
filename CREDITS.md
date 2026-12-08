@@ -12,6 +12,13 @@ Art and audio shipped in the project that are labelled original, generated, pain
 
 ---
 
+## Original expansion art
+
+- `assets/icons/items/gun.svg`, `GunUpgradeStation`, `PlayerRanged._build_gun`, and `Webley Mk IV Revolver` are original simplified project additions; no external model, scan, generated image, or third-party art was copied.
+- Historical reference for an original simplified revolver illustration: [The Royal Navy during the Second World War A8363](https://commons.wikimedia.org/wiki/File:The_Royal_Navy_during_the_Second_World_War_A8363.jpg), photographer **Pelman, L (Lt), Royal Navy official photographer**, **Imperial War Museums**, **public domain**, verified Wikimedia Commons. The historical **Webley Mk IV** British World War II service revolver / .38 calibre name is accurate; no claim of a verified in-game historical provenance is added.
+
+---
+
 ## Third-party assets
 
 ### Poly Haven — CC0

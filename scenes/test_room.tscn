@@ -342,6 +342,12 @@ position = Vector3(2, 0.1, 0)
 item_id = &"item.gun"
 save_id = &"pickup.test_room.gun"
 
+[node name="GunAmmoPickup" parent="." instance=ExtResource("21_world_pickup")]
+position = Vector3(2, 0.1, 1)
+item_id = &"item.gun_ammo"
+amount = 6
+save_id = &"pickup.test_room.gun_ammo"
+
 [node name="Dressing" parent="." instance=ExtResource("10_dress")]
 
 [node name="Bed" parent="Dressing" index="4"]

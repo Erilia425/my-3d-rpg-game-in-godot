@@ -65,6 +65,7 @@
 [ext_resource type="PackedScene" path="res://features/npc/little_made.tscn" id="72_littlemade"]
 [ext_resource type="PackedScene" path="res://features/world/structures/dark_stone_cottage_02.tscn" id="73_cottage"]
 [ext_resource type="Script" path="res://features/world/questline_hub.gd" id="74_questlinehub"]
+[ext_resource type="Script" path="res://features/interaction/gun_upgrade_station.gd" id="75_gun_upgrade"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qflhy"]
 sky_top_color = Color(0.22, 0.42, 0.66, 1)
@@ -4021,6 +4022,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 0.05, 5)
 
 [node name="VendingMachine" parent="." unique_id=590626828 instance=ExtResource("42_vending")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 10.5, 0, 0.5)
+
+[node name="GunUpgradeStation" type="StaticBody3D" parent="." unique_id=481584842]
+position = Vector3(4.5, 0.1, 3.5)
+script = ExtResource("75_gun_upgrade")
 
 [node name="BountyBoard" parent="." unique_id=1219513090 instance=ExtResource("44_board")]
 transform = Transform3D(0.25881907, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.25881907, 29, 0, -13.5)

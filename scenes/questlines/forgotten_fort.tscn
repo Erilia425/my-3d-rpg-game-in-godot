@@ -1,13 +1,20 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/world/questline_adventure.gd" id="1_adventure"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://features/ui/hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://features/ui/pause_menu.tscn" id="4_pause"]
+[ext_resource type="PackedScene" path="res://features/interaction/world_pickup.tscn" id="5_world_pickup"]
 
 [node name="ForgottenFort" type="Node3D"]
 script = ExtResource("1_adventure")
 quest_id = &"quest.forgotten_fort"
+
+[node name="GunAmmoPickup" parent="." instance=ExtResource("5_world_pickup")]
+position = Vector3(4, 0.1, 3)
+item_id = &"item.gun_ammo"
+amount = 6
+save_id = &"pickup.forgotten_fort.gun_ammo"
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.2, 8)

@@ -42,6 +42,7 @@ var _interact_key := "E"
 var _inventory_key := "I"
 var _toast_tween: Tween
 var _damage_tween: Tween
+var _crosshair_first_person := true
 var _prompt_glyph: TextureRect
 var _prompt_second_panel: PanelContainer
 var _prompt_second_glyph: TextureRect
@@ -503,6 +504,7 @@ func _refresh_clock() -> void:
 func _on_town_state_changed() -> void:
 	if _town_label != null:
 		_town_label.text = "Town: %s" % WorldState.get_mood_word()
+	_refresh_crosshair()
 
 
 ## The escalation is the one part of the Ledger the world acts on, so a rise is
@@ -776,6 +778,26 @@ func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 
 func _on_camera_mode_changed(is_first_person: bool) -> void:
 	# In third person the player's body sits between the camera and the
-	# crosshair, so the crosshair is hidden. The interaction prompt still shows
-	# what you are looking at.
-	_crosshair.visible = is_first_person
+	# crosshair, so the crosshair is hidden unless an original Gun upgrade asks
+	# for a readable reticle. The interaction prompt still shows what is found.
+	_crosshair_first_person = is_first_person
+	_refresh_crosshair()
+
+
+func _refresh_crosshair() -> void:
+	var scope := GunUpgrades.has_upgrade(GunUpgrades.SCOPE)
+	var crosshair_upgrade := GunUpgrades.has_upgrade(GunUpgrades.CROSSHAIR)
+	_crosshair.visible = _crosshair_first_person or scope or crosshair_upgrade
+	var mark := _crosshair.get_node_or_null("Mark") as Label
+	if mark == null:
+		return
+	if scope:
+		mark.text = "[+]"
+	elif crosshair_upgrade:
+		mark.text = "+"
+	else:
+		mark.text = "+"
+	if scope or crosshair_upgrade:
+		mark.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55, 0.92))
+	else:
+		mark.add_theme_color_override("font_color", Color(1, 1, 1, 0.72))

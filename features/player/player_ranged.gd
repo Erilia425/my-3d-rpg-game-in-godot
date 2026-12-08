@@ -69,8 +69,9 @@ func _process(delta: float) -> void:
 		return
 
 	_draw = minf(_draw + delta * 5.0, 1.0)
+	var zoom_steps_active := _active_zoom_steps()
 	if is_instance_valid(_aim_camera):
-		var target := zoom_steps[clampi(_zoom_index, 0, zoom_steps.size() - 1)]
+		var target := zoom_steps_active[clampi(_zoom_index, 0, zoom_steps_active.size() - 1)]
 		_aim_camera.fov = lerpf(_aim_camera.fov, target, clampf(10.0 * delta, 0.0, 1.0))
 
 	# Controller zoom: shoulder buttons step the same presets as the wheel.
@@ -80,7 +81,7 @@ func _process(delta: float) -> void:
 			_zoom_index = maxi(_zoom_index - 1, 0)
 			_zoom_wait = 0.25
 		elif Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER):
-			_zoom_index = mini(_zoom_index + 1, zoom_steps.size() - 1)
+			_zoom_index = mini(_zoom_index + 1, zoom_steps_active.size() - 1)
 			_zoom_wait = 0.25
 
 
@@ -96,7 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_zoom_index = mini(_zoom_index + 1, zoom_steps.size() - 1)
+			_zoom_index = mini(_zoom_index + 1, _active_zoom_steps().size() - 1)
 			get_viewport().set_input_as_handled()
 			return
 
@@ -124,7 +125,11 @@ func _begin_aim() -> void:
 	if _aim_camera != null:
 		_base_fov = _aim_camera.fov
 	_play(_snd_draw, -11.0)
-	_build_pose(_equipment.get_ranged_weapon().projectile_kind)
+	var equipped := _equipment.get_ranged_weapon()
+	if _is_gun(equipped):
+		_build_pose(&"gun")
+	else:
+		_build_pose(equipped.projectile_kind)
 	_player.set_aiming(true, aim_speed_scale)
 
 
@@ -149,6 +154,19 @@ func is_aiming() -> bool:
 
 func get_zoom_index() -> int:
 	return _zoom_index
+
+
+func _is_gun(weapon: ItemData) -> bool:
+	return weapon != null and weapon.id == &"item.gun"
+
+
+func _active_zoom_steps() -> Array[float]:
+	var weapon := _equipment.get_ranged_weapon()
+	if _is_gun(weapon):
+		if GunUpgrades.has_upgrade(GunUpgrades.SCOPE):
+			return [40.0, 24.0, 12.0]
+		return [40.0]
+	return zoom_steps
 
 
 ## Fires one shot when everything is ready. Returns false only when there is no
@@ -191,8 +209,15 @@ func try_fire() -> bool:
 	var assist := clampf(
 		float(Settings.get_setting(&"input/aim_assist", 0.35)), 0.0, 1.0
 	)
+	var weapon_is_gun := _is_gun(weapon)
+	if weapon_is_gun and GunUpgrades.has_upgrade(GunUpgrades.STABILIZATION):
+		assist = maxf(assist, GunUpgrades.STABILIZATION_ASSIST)
 	if assist > 0.0:
 		forward = _assisted_forward(origin, forward, assist)
+
+	var ranged_range := weapon.ranged_range
+	if weapon_is_gun and GunUpgrades.has_upgrade(GunUpgrades.RANGE):
+		ranged_range *= GunUpgrades.RANGE_MULTIPLIER
 
 	var shot := PROJECTILE.new()
 	shot.name = "Projectile"
@@ -203,7 +228,7 @@ func try_fire() -> bool:
 		weapon.ranged_damage + _player.get_bonus_damage()
 		+ _equipment.get_ranged_damage_bonus(),
 		weapon.projectile_speed,
-		maxf(weapon.ranged_range / maxf(weapon.projectile_speed, 1.0), 0.35),
+		maxf(ranged_range / maxf(weapon.projectile_speed, 1.0), 0.35),
 		weapon.projectile_kind,
 		weapon.memory_shot
 	)
@@ -235,8 +260,9 @@ func _build_pose(kind: StringName) -> void:
 		return
 
 	# A rigged/skinned asset wins when it exists; the node rig is the fallback.
+	# Gun has its own original code-built revolver pose rather than a bow.
 	var external := "res://assets/models/first_person_bow.glb"
-	if ResourceLoader.exists(external):
+	if kind != &"gun" and ResourceLoader.exists(external):
 		var packed := load(external) as PackedScene
 		if packed != null:
 			_pose = packed.instantiate() as Node3D
@@ -265,6 +291,8 @@ func _build_pose(kind: StringName) -> void:
 		_pose.rotation = Vector3(0.0, deg_to_rad(-8.0), deg_to_rad(-10.0))
 
 	match kind:
+		&"gun":
+			_build_gun()
 		&"bolt":
 			_build_crossbow()
 		&"spore":
@@ -276,6 +304,32 @@ func _build_pose(kind: StringName) -> void:
 		_build_arms()
 
 	_build_animation()
+
+
+func _build_gun() -> void:
+	# Original WWII service-revolver silhouette; no external model or art is
+	# required. Webley Mk IV-inspired proportions, not a scan or reused bow.
+	var metal := _material(Color(0.26, 0.29, 0.31, 1), 0.42)
+	var bright_metal := _material(Color(0.58, 0.63, 0.65, 1), 0.34)
+	var wood := _material(Color(0.36, 0.20, 0.12, 1), 0.82)
+
+	_pose_box("RevolverBarrel", Vector3(0.0, 0.045, -0.38), Vector3(0.045, 0.045, 0.46), metal)
+	_pose_box("RevolverFrame", Vector3(0.0, -0.015, -0.16), Vector3(0.07, 0.105, 0.30), metal)
+	_pose_box("RevolverCylinder", Vector3(0.0, 0.01, -0.19), Vector3(0.075, 0.075, 0.13), bright_metal)
+	_pose_box("RevolverBreech", Vector3(0.0, 0.02, -0.09), Vector3(0.08, 0.08, 0.055), metal)
+	var grip := _pose_box("RevolverGrip", Vector3(0.0, -0.20, -0.075), Vector3(0.062, 0.30, 0.12), wood)
+	grip.rotation.x = deg_to_rad(16.0)
+	_pose_box("RevolverTrigger", Vector3(0.0, -0.08, -0.07), Vector3(0.018, 0.055, 0.02), bright_metal)
+	_pose_box("RevolverTriggerGuard", Vector3(0.0, -0.105, -0.055), Vector3(0.055, 0.015, 0.12), metal)
+	_pose_box("RevolverHammer", Vector3(0.0, 0.11, -0.02), Vector3(0.035, 0.065, 0.045), bright_metal)
+	_pose_box("RevolverSightFront", Vector3(0.0, 0.075, -0.59), Vector3(0.012, 0.025, 0.012), bright_metal)
+	_pose_box("RevolverSightRear", Vector3(0.0, 0.075, -0.02), Vector3(0.035, 0.02, 0.012), bright_metal)
+
+	if GunUpgrades.has_upgrade(GunUpgrades.SCOPE):
+		_pose_box("ScopeRail", Vector3(0.0, 0.095, -0.18), Vector3(0.035, 0.018, 0.24), metal)
+		_pose_box("ScopeBody", Vector3(0.0, 0.125, -0.18), Vector3(0.035, 0.035, 0.22), metal)
+		_pose_box("ScopeEyepiece", Vector3(0.0, 0.125, -0.065), Vector3(0.028, 0.028, 0.025), bright_metal)
+		_pose_box("ScopeObjective", Vector3(0.0, 0.125, -0.30), Vector3(0.034, 0.034, 0.025), bright_metal)
 
 
 func _build_bow() -> void:
@@ -405,6 +459,13 @@ func _box(node_name: String, size: Vector3, material: Material) -> MeshInstance3
 	instance.name = node_name
 	instance.mesh = mesh
 	instance.material_override = material
+	return instance
+
+
+func _pose_box(node_name: String, at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var instance := _box(node_name, size, material)
+	instance.position = at
+	_pose.add_child(instance)
 	return instance
 
 

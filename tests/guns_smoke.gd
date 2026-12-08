@@ -22,13 +22,14 @@ func _ready() -> void:
 		return
 
 	_check(gun.id == &"item.gun", "stable Gun id")
-	_check(gun.display_name == "Gun", "Gun name")
+	_check(gun.display_name == "Webley Mk IV Revolver", "Gun name")
 	_check(gun.kind == ItemData.Kind.WEAPON, "Gun is a weapon")
 	_check(gun.equip_slot == ItemData.EquipSlot.RANGED, "Gun uses ranged slot")
 	_check(gun.ranged_damage > 0.0, "Gun has damage")
 	_check(gun.ranged_range > 0.0, "Gun has range")
 	_check(gun.projectile_speed > 0.0, "Gun has projectile speed")
-	_check(gun.ammo_item.is_empty(), "Gun needs no ammunition")
+	_check(gun.ammo_item == &"item.gun_ammo", "Gun uses Revolver Ammunition")
+	_check(ItemDatabase.get_item(&"item.gun_ammo") != null, "Gun ammunition registered")
 	_check(!gun.memory_shot, "Gun does not require memory reveal")
 
 	var player_packed := load("res://features/player/player.tscn") as PackedScene
@@ -56,6 +57,14 @@ func _ready() -> void:
 		var shots_before_scene := 0
 		for node in scene_before.find_children("*", "Projectile", true, false):
 			shots_before_scene += 1
+		# No ammunition: safely refuses, no projectile, no cooldown reliance.
+		var refused := bool(ranged.call("try_fire"))
+		_check(refused, "Gun no-ammo attempt safely handled")
+		var shots_without_ammo := 0
+		for node in scene_before.find_children("*", "Projectile", true, false):
+			shots_without_ammo += 1
+		_check(shots_without_ammo == shots_before_scene, "Gun cannot fire without Revolver Ammunition")
+		_check(player.add_item(ItemDatabase.get_item(&"item.gun_ammo"), 1) == 1, "Revolver Ammunition enters inventory")
 		var handled := bool(ranged.call("try_fire"))
 		_check(handled, "Gun shot accepted by PlayerRanged")
 		var shots_after := 0

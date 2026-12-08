@@ -1,24 +1,24 @@
 [gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://data/items/item_data.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://assets/icons/items/crossbow.svg" id="2_icon"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/gun.svg" id="2_icon"]
 
 [resource]
 script = ExtResource("1_item")
 id = &"item.gun"
-display_name = "Gun"
+display_name = "Webley Mk IV Revolver"
 icon = ExtResource("2_icon")
-description = "An original simple ranged weapon. Fires without ammunition; no canonical lore or reward is attached."
+description = "An original World War II British Webley Mk IV revolver in .38 calibre. Uses Revolver Ammunition; optional GunUpgrades add scope, crosshair, range, stabilization, and ammo spaces."
 kind = 1
 stack_size = 1
 value = 0
-tags = PackedStringArray("weapon", "ranged", "gun", "original")
+tags = PackedStringArray("weapon", "ranged", "gun", "revolver", "world_war_ii", "original")
 equip_slot = 4
 ranged_damage = 14.0
 ranged_range = 30.0
 ranged_cooldown = 1.1
 projectile_speed = 55.0
-ammo_item = &""
+ammo_item = &"item.gun_ammo"
 ammo_amount = 1
 projectile_kind = &"bolt"
 memory_shot = false
