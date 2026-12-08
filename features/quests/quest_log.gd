@@ -74,7 +74,7 @@ const DEFS: Dictionary = {
 	},
 	&"quest.echoes_of_battlefield": {
 		"title": "Echoes of the Battlefield",
-		"summary": "Priest seeks fallen soldiers' belongings, haunting source, crypt, and rest.",
+		"summary": "Priest seeks fallen soldiers' belongings, haunting source, crypt, and rest on a World War II battlefield.",
 	},
 	&"quest.devils_mine": {
 		"title": "The Devil's Mine",

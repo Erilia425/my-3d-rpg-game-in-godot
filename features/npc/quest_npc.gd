@@ -215,7 +215,10 @@ func _respond_extra_quest(quest: Dictionary, inventory: InventoryComponent) -> P
 		# `QuestlineExpansion` tracks ordered source-supplied objectives. Its
 		# return checks are no-ops for original/shipped quests without a def.
 		QuestlineExpansion.mark_return(id)
-		if item_ok and QuestlineExpansion.conditions_met(id):
+		var conditions_ready := QuestlineExpansion.conditions_met(id)
+		if id == BossQuests.SEAMSTRESS_SPIDERS:
+			conditions_ready = BossQuests.is_defeated(id)
+		if item_ok and conditions_ready:
 			if not deliver_item.is_empty() and inventory != null:
 				inventory.remove_item(deliver_item, deliver_amount)
 			if QuestLog.complete(id):

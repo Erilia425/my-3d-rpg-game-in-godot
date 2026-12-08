@@ -56,6 +56,25 @@ func _build_npcs() -> void:
 			"trust_on_complete": 1,
 			"mood_on_complete": 1,
 		})
+
+		# A Noble can also point the player to the shipped spider dungeon. This
+		# is another route to one quest, not a duplicate dungeon or reward.
+		if npc_name == "Noble":
+			var spider_def := BossQuests.get_def(BossQuests.SEAMSTRESS_SPIDERS)
+			var reward_items: Array = spider_def.get("items", [])
+			var reward_amounts: Array = spider_def.get("amounts", [])
+			npc.extra_quests.append({
+				"id": BossQuests.SEAMSTRESS_SPIDERS,
+				"offer_lines": PackedStringArray(spider_def.get("offer", [])),
+				"waiting_lines": PackedStringArray(spider_def.get("waiting", [])),
+				"turn_in_lines": PackedStringArray(spider_def.get("complete", [])),
+				"reward_coins": int(spider_def.get("coins", 0)),
+				"reward_item": StringName(reward_items[0]) if not reward_items.is_empty() else &"",
+				"reward_amount": int(reward_amounts[0]) if not reward_amounts.is_empty() else 1,
+				"reward_favor": 0,
+				"trust_on_complete": 1,
+				"mood_on_complete": 0,
+			})
 		add_child(npc)
 
 
