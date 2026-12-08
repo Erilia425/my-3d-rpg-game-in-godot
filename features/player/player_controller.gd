@@ -218,9 +218,32 @@ func _process(delta: float) -> void:
 	_head.rotation.x = _pitch
 
 
+## Whether this click should only restore released mouse capture. Callers have
+## already checked that gameplay, not a UI panel, owns input.
+func _should_restore_mouse_capture(event: InputEvent) -> bool:
+	if not event is InputEventMouseButton:
+		return false
+	var mouse_button := event as InputEventMouseButton
+	return (
+		mouse_button.pressed
+		and mouse_button.button_index == MOUSE_BUTTON_LEFT
+		and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if Game.state != Game.State.PLAYING or _ui_blocked:
 		return
+
+	# A click inside gameplay restores capture after a menu, title bar, or other
+	# shell action released it. A click that only restores capture does not also
+	# swing, fire, or interact.
+	if event is InputEventMouseButton:
+		if _should_restore_mouse_capture(event):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+			return
 
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
