@@ -148,15 +148,16 @@ func _button(text: String, parent: Node, callback: Callable) -> Button:
 	return button
 
 
-func _refresh() -> void:
+func _refresh(preserve_info: bool = false) -> void:
 	var hour := WorldClock.get_hour()
 	var raining := Weather.kind_for_day(WorldClock.get_day()) == Weather.RAIN
 	var mastery := FishingLog.mastery()
-	_info.text = "Cast in the green window. Watch the line: pull against the fish.\n" + (
-		"Night water. " if hour >= 20.0 or hour < 6.0 else "Daylight water. "
-	) + ("Rain on the river. " if raining else "") + (
-		"Personal best: %.2f" % FishingLog.best_cast()
-	)
+	if not preserve_info:
+		_info.text = "Cast in the green window. Watch the line: pull against the fish.\n" + (
+			"Night water. " if hour >= 20.0 or hour < 6.0 else "Daylight water. "
+		) + ("Rain on the river. " if raining else "") + (
+			"Personal best: %.2f" % FishingLog.best_cast()
+		)
 	_zone.size.x = lerpf(80.0, 26.0, mastery)
 	_marker.show()
 	_cast_button.disabled = _phase == 2 or _phase == 3
@@ -183,7 +184,7 @@ func _process(delta: float) -> void:
 			_pull = 1 if randf() < 0.5 else -1
 			_pull_timer = 0.9 - FishingLog.mastery() * 0.3
 			_info.text = "BITE! Reel when the line is slack. Pull against the arrow."
-			_refresh()
+			_refresh(true)
 	elif _phase == 3:
 		_tension += delta * (0.30 + FishingLog.mastery() * 0.22)
 		_pull_timer -= delta
@@ -211,12 +212,12 @@ func _on_cast() -> void:
 			FishingLog.miss()
 			WorldClock.advance(2.0)
 			_phase = 0
-			_refresh()
+			_refresh(true)
 			return
 		_phase = 2
 		_wait = 2.6 - FishingLog.mastery() * 1.2 + randf_range(-0.4, 0.5)
 		_info.text = "The bobber settles. Watch the ripples..."
-		_refresh()
+		_refresh(true)
 
 
 func _on_reel() -> void:
@@ -245,7 +246,7 @@ func _line_snap() -> void:
 	_phase = 0
 	_tension = 0.0
 	_progress = 0.0
-	_refresh()
+	_refresh(true)
 
 
 ## Locations have their own small ecosystems. Rare catches need knowledge of
@@ -280,19 +281,22 @@ func _catch() -> void:
 	var mastery := FishingLog.mastery()
 	var kind := _pick_kind(hour, raining, mastery)
 
+	var item_id := StringName(CATCH_ITEMS[kind])
+	var added := 0
+	if is_instance_valid(_player) and _player.has_method("add_item"):
+		added = int(_player.call("add_item", ItemDatabase.get_item(item_id), 1))
+	if added <= 0:
+		_info.text = "The bag is full. The fish slips back into the dark water."
+		_phase = 0
+		_refresh(true)
+		return
+
+	# A fish that cannot enter the bag is not a landed catch. Do not spend
+	# time, advance discovery, or improve mastery/streak unless it fits.
 	FishingLog.record(kind, _cast_quality)
 	if not QuestLog.has_flag(StringName("fishing.seen.%s" % String(kind))):
 		QuestLog.set_flag(StringName("fishing.seen.%s" % String(kind)))
 	WorldClock.advance(4.0)
-
-	var item_id := StringName(CATCH_ITEMS[kind])
-	if is_instance_valid(_player) and _player.has_method("add_item"):
-		var added := int(_player.call("add_item", ItemDatabase.get_item(item_id), 1))
-		if added <= 0:
-			_info.text = "The bag is full. The fish slips back into the dark water."
-			_phase = 0
-			_refresh()
-			return
 
 	if kind == FishingLog.VOICE:
 		QuestLog.set_flag(&"fishing.heard_the_call")
@@ -314,7 +318,7 @@ func _catch() -> void:
 	_phase = 0
 	_tension = 0.0
 	_progress = 0.0
-	_refresh()
+	_refresh(true)
 
 
 func close() -> void:
