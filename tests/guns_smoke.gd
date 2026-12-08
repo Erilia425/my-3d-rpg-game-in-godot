@@ -66,6 +66,18 @@ func _ready() -> void:
 			node.queue_free()
 		await get_tree().process_frame
 
+	# Original testing-room pickup makes the additive Gun obtainable in play.
+	var test_room_packed := load("res://scenes/test_room.tscn") as PackedScene
+	if test_room_packed != null:
+		var test_room := test_room_packed.instantiate()
+		add_child(test_room)
+		await get_tree().process_frame
+		var pickup = test_room.get_node_or_null("GunPickup")
+		_check(pickup != null, "GunPickup placed in testing room")
+		_check(pickup != null and pickup.get("item_id") == &"item.gun", "GunPickup grants item.gun")
+		_check(pickup != null and pickup.get("save_id") == &"pickup.test_room.gun", "GunPickup stable save id")
+		test_room.free()
+
 	_finish()
 
 

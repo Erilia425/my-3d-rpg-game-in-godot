@@ -21,6 +21,7 @@
 [ext_resource type="Texture2D" path="res://assets/from_2d/sprites/chest.png" id="18_chest_sprite"]
 [ext_resource type="PackedScene" path="res://features/interaction/bed.tscn" id="19_bed"]
 [ext_resource type="PackedScene" path="res://features/interaction/chair.tscn" id="20_chair"]
+[ext_resource type="PackedScene" path="res://features/interaction/world_pickup.tscn" id="21_world_pickup"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_main"]
 sky_top_color = Color(0.16, 0.28, 0.46, 1)
@@ -335,6 +336,11 @@ save_id = &"chest.test_room.armor"
 [node name="Enemy" parent="." instance=ExtResource("7_enemy")]
 position = Vector3(-6, 0, -4)
 save_id = &"enemy.test_room.grunt"
+
+[node name="GunPickup" parent="." instance=ExtResource("21_world_pickup")]
+position = Vector3(2, 0.1, 0)
+item_id = &"item.gun"
+save_id = &"pickup.test_room.gun"
 
 [node name="Dressing" parent="." instance=ExtResource("10_dress")]
 
