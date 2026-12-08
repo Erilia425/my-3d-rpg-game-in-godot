@@ -102,7 +102,7 @@ func _build_quest() -> void:
 			)
 			_step(&"resolve_dispute", "Resolve the dispute", Vector3(4, 0.3, 4), ["The dispute is resolved."])
 		&"quest.echoes_of_battlefield":
-			_step(&"investigate_battlefield", "Investigate battlefield", Vector3(4, 0.3, 3), ["An old battlefield from the nation's independence war."])
+			_step(&"investigate_battlefield", "Investigate World War II battlefield", Vector3(4, 0.3, 3), ["An old World War II battlefield."])
 			_step(&"recover_fallen_soldiers_belongings", "Recover fallen soldiers' belongings", Vector3(-4, 0.3, 3), ["Fallen soldiers' belongings."])
 			_step(&"discover_haunting_source", "Discover haunting source", Vector3(0, 0.3, -3), ["The source of the haunting."])
 			_step(&"enter_crypt_beneath_field", "Enter a crypt beneath the field", Vector3(4, 0.3, -4), ["A crypt beneath the field."])
