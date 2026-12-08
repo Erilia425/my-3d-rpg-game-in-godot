@@ -4942,7 +4942,7 @@ func _verge_flowers() -> void:
 					# Drawn from the flower stream, so the shared scatter
 					# sequence -- and every tree it places -- is untouched.
 					var clump := _flower_texture()
-					for n in _flower_rng.randi_range(2, 4):
+					for n in _flower_rng.randi_range(1, 2):
 						var jitter := Vector2(
 							_flower_rng.randf_range(-0.55, 0.55),
 							_flower_rng.randf_range(-0.55, 0.55)
@@ -5014,7 +5014,7 @@ func _tinted_flower(source: Texture2D, tint: Color) -> Texture2D:
 ## apiary bed, and the ground around the authored white flowers.
 func _flower_drift(at: Vector2, radius: float) -> void:
 	var bloom := _flower_texture()
-	for i in _flower_rng.randi_range(5, 11):
+	for i in _flower_rng.randi_range(3, 7):
 		var angle := _flower_rng.randf() * TAU
 		var distance := sqrt(_flower_rng.randf()) * radius
 		_flower_billboard(
@@ -5044,7 +5044,7 @@ func _flower_patches() -> void:
 			var cluster := node as Node3D
 			if cluster == null:
 				continue
-			for i in 2:
+			for i in 1:
 				var angle := _flower_rng.randf() * TAU
 				var at := (
 					Vector2(cluster.position.x, cluster.position.z)
@@ -5076,7 +5076,7 @@ func _flower_patches() -> void:
 
 	var made := 0
 	for attempt in 300:
-		if made >= 54:
+		if made >= 36:
 			break
 		var angle := _flower_rng.randf() * TAU
 		var p := Vector2(cos(angle), sin(angle)) * sqrt(_flower_rng.randf()) * 98.0
@@ -5093,7 +5093,7 @@ func _flower_patches() -> void:
 		made += 1
 
 	# And the meadow ring outside the town, on the way to the outlying villages.
-	for i in 46:
+	for i in 30:
 		var angle := _flower_rng.randf() * TAU
 		var p := Vector2(cos(angle), sin(angle)) * _flower_rng.randf_range(100.0, 205.0)
 		if not _is_open(p):
