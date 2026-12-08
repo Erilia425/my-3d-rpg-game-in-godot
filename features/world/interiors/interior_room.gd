@@ -943,8 +943,27 @@ func _abandoned() -> void:
 ## room shell around them stays 3D. See the AGENTS.md decision log.
 func _hollow_house() -> void:
 	# Hearth against the back wall.
-	_sprite_prop(SPRITE_FIREPLACE, Vector3(0.0, 0.0, -_half.y + 0.5), 1.55)
+	var fireplace_at := Vector3(0.0, 0.0, -_half.y + 0.5)
+	_sprite_prop(SPRITE_FIREPLACE, fireplace_at, 1.55)
 	TownParts.collision(self, Vector3(1.45, 1.25, 0.45), Vector3(0.0, 0.62, -_half.y + 0.5))
+
+	# Additive flame + low/high kindling in front of the retained painted art.
+	var flame := FireplaceFlame.new()
+	flame.name = "FireplaceFlame"
+	flame.position = Vector3(0.0, 0.42, -_half.y + 0.39)
+	flame.flame_height = 0.35
+	add_child(flame)
+	var logs_rig := Node3D.new()
+	logs_rig.name = "FireplaceLogsRig"
+	add_child(logs_rig)
+	TownParts.cylinder(
+		logs_rig, "FireplaceLogsLow", Vector3(0.0, 0.16, -_half.y + 0.46), 0.075, 0.085, 0.65,
+		_timber, Vector3(0.0, 0.0, PI * 0.5), 6
+	)
+	TownParts.cylinder(
+		logs_rig, "FireplaceLogsHigh", Vector3(0.0, 0.34, -_half.y + 0.46), 0.06, 0.07, 0.5,
+		_timber, Vector3(PI * 0.5, 0.0, PI * 0.35), 6
+	)
 
 	# Writing desk in the back-left corner, with Rowan's ledger open on it.
 	_sprite_prop(SPRITE_DESK, Vector3(-1.95, 0.0, -2.0), 1.0)
