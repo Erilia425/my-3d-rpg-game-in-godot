@@ -18,7 +18,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 
 	var defs := QuestlineExpansion.QUESTLINE_DEFS
-	_check(defs.size() == 10, "all ten originally unsupported named questlines are registered")
+	_check(defs.size() == 11, "all ten originally unsupported named questlines + Farm Main are registered")
 	_check(QuestLog.DEFS.has(&"quest.weight_of_a_tooth"), "Weight of a Tooth preserved + added")
 	_check(QuestLog.DEFS.has(&"quest.thatch_bees"), "Honeyed Threat shipped bee boss component preserved")
 	_check(QuestLog.DEFS.has(&"quest.seamstress_spiders"), "Trouble Beneath the Webs shipped spider component preserved")

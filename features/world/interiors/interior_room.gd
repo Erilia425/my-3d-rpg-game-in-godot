@@ -538,8 +538,21 @@ func _outhouse() -> void:
 	TownParts.box(self, "OuthouseBoard", Vector3(_half.x - 0.35, 0.75, -_half.y + 0.35), Vector3(0.12, 0.65, 0.45), _timber)
 
 
+func _add_farm_quest_step(objective_id: StringName, title: String, at: Vector3, lines: Array) -> void:
+	var step := QuestlineStep.new()
+	step.name = "FarmQuest_%s" % objective_id
+	step.quest_id = &"quest.farm_main"
+	step.objective_id = objective_id
+	step.title = title
+	step.lines = PackedStringArray(lines)
+	step.position = at
+	add_child(step)
+
+
 func _farmhouse() -> void:
 	_cottage()
+	_add_farm_quest_step(&"inspect_farmhouse", "Inspect the Farmhouse", Vector3(0.0, 0.3, 0.0), ["The Farmhouse needs inspection."])
+	_add_farm_quest_step(&"restore_farm_work", "Restore farm work", Vector3(1.2, 0.3, -0.4), ["Farm work can resume once the other checks are complete."])
 	# A lived-in farm home: baskets and a child-sized perch beside the hearth.
 	for i in 3:
 		var basket := Vector3(-_half.x + 1.25 + i * 0.42, 0.22, 0.0)
@@ -554,6 +567,7 @@ func _farmhouse() -> void:
 
 
 func _farm_barn() -> void:
+	_add_farm_quest_step(&"inspect_farm_barn", "Inspect the Farm Barn", Vector3(0.0, 0.3, 0.0), ["The Barn needs inspection."])
 	# Open work floor with hay, a feed trough, and a loft ladder along the wall.
 	var hay := TownParts.material(Color(0.72, 0.59, 0.31, 1), 1.0)
 	for i in 4:
@@ -569,6 +583,7 @@ func _farm_barn() -> void:
 
 
 func _cider_mill() -> void:
+	_add_farm_quest_step(&"inspect_cider_mill", "Inspect the Cider Mill", Vector3(0.0, 0.3, 0.0), ["The Cider Mill needs inspection."])
 	# The press and casks are arranged around an open central work aisle.
 	TownParts.box(self, "PressBase", Vector3(-_half.x + 2.1, 0.45, -0.8), Vector3(2.1, 0.85, 1.6), _timber)
 	TownParts.box(self, "PressFrameLeft", Vector3(-_half.x + 1.25, 1.6, -0.8), Vector3(0.18, 2.3, 0.18), _plank)

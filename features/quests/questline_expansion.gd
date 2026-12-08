@@ -204,6 +204,23 @@ static var QUESTLINE_DEFS: Array[Dictionary] = [
 			{"id": &"deal_with_consequences", "title": "Deal with the consequences."},
 		],
 	},
+	{
+		"id": &"quest.farm_main",
+		"title": "Farm Main Quest",
+		"summary": "Mara Vale asks you to inspect the Farmhouse, Barn, and Cider Mill, restore farm work, and return.",
+		"npc": "Mara Vale",
+		"scene": "res://features/world/interiors/rooms/farmhouse.tscn",
+		"speak": &"speak_with_farmkeeper",
+		"return": &"return_to_farmkeeper",
+		"objectives": [
+			{"id": &"speak_with_farmkeeper", "title": "Speak with Mara Vale."},
+			{"id": &"inspect_farmhouse", "title": "Inspect the Farmhouse."},
+			{"id": &"inspect_farm_barn", "title": "Inspect the Farm Barn."},
+			{"id": &"inspect_cider_mill", "title": "Inspect the Cider Mill."},
+			{"id": &"restore_farm_work", "title": "Restore farm work."},
+			{"id": &"return_to_farmkeeper", "title": "Return to Mara Vale."},
+		],
+	},
 ]
 
 ## **NobleRule**, source did not contain a canonical rule. This is a deliberately

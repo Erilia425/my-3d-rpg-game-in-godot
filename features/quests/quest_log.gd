@@ -88,6 +88,10 @@ const DEFS: Dictionary = {
 		"title": "The Traveler in Black",
 		"summary": "A mysterious stranger requests help retrieving an artifact.",
 	},
+	&"quest.farm_main": {
+		"title": "Farm Main Quest",
+		"summary": "Mara Vale asks you to inspect the Farmhouse, Barn, and Cider Mill, restore farm work, and return.",
+	},
 	LEDGER_IMPOSSIBLE: {
 		"title": "The Ledger's Impossible Entry",
 		"summary": (

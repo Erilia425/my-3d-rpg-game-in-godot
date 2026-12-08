@@ -31,6 +31,17 @@ hair_color = Color(0.24, 0.18, 0.12, 1)
 scheduled = true
 active_from_hour = 18
 active_to_hour = 8
+extra_quests = Array[Dictionary]([{
+	"id": &"quest.farm_main",
+	"offer_lines": PackedStringArray("Farm Main Quest", "The Farm needs careful eyes. Inspect the house, barn, and Cider Mill, restore farm work, then return.", "No unverified Farm history or reward has been added."),
+	"waiting_lines": PackedStringArray("Keep going; check the Farm scene notes in order.", "Return when every required Farm step is done."),
+	"turn_in_lines": PackedStringArray("The Farm can work again.", "Your inspection and restored work are recorded."),
+	"reward_coins": 25,
+	"reward_xp": 40,
+	"reward_favor": 1,
+	"trust_on_complete": 1,
+	"mood_on_complete": 1
+}])
 
 [node name="OrenVale" parent="." instance=ExtResource("5_npc")]
 position = Vector3(2.5, 0.05, -1.6)
