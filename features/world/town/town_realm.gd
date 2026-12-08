@@ -195,6 +195,7 @@ const HOLLOW_OAK := Vector2(-2.0, -8.0)
 const OLD_SETTLEMENT := Vector2(11.0, -74.0)
 const FARMHOUSE_SCENE := "res://features/world/interiors/rooms/farmhouse.tscn"
 const FARM_BARN_SCENE := "res://features/world/interiors/rooms/farm_barn.tscn"
+const OUTHOUSE_SCENE := "res://features/world/interiors/rooms/outhouse.tscn"
 const CIDER_MILL_SCENE := "res://features/world/interiors/rooms/cider_mill.tscn"
 
 ## Safe arrival points for map fast travel, keyed by village kind. Filled while
@@ -1553,6 +1554,15 @@ func _farm_cider_mill() -> void:
 	_lore_site_sign("CiderMillSign", "CIDER MILL", CIDER_MILL + Vector2(-5.0, 2.0), timber, pale_wood)
 	_lore_building_gate("FarmhouseDoorGate", Vector3(house.x, 1.2, house_front + 0.55), Vector3(1.8, 2.4, 1.1), FARMHOUSE_SCENE)
 	_lore_building_gate("FarmBarnDoorGate", Vector3(barn.x, 1.2, barn_front + 0.55), Vector3(3.7, 2.4, 1.1), FARM_BARN_SCENE)
+
+	# Original standalone outhouse, additive beside the shipped Farmhouse and
+	# Barn; no canonical location is claimed.
+	var outhouse_at := Vector3(house.x - 4.0, 0.0, house.y + 5.5)
+	TownParts.box(self, "OuthouseBuilding", outhouse_at + Vector3(0.0, 0.9, 0.0), Vector3(1.5, 1.8, 1.5), dark)
+	TownParts.box(self, "OuthouseRoof", outhouse_at + Vector3(0.0, 2.05, 0.0), Vector3(1.9, 0.22, 1.9), pale_wood)
+	TownParts.box(self, "OuthouseDoorPanel", outhouse_at + Vector3(0.0, 0.75, 0.76), Vector3(0.8, 1.2, 0.08), timber)
+	TownParts.collision(self, Vector3(1.5, 1.8, 1.5), outhouse_at + Vector3(0.0, 0.9, 0.0))
+	_lore_building_gate("OuthouseDoor", outhouse_at + Vector3(0.0, 1.2, 0.86), Vector3(1.4, 2.4, 1.1), OUTHOUSE_SCENE)
 	_lore_building_gate("CiderMillDoorGate", Vector3(mill.x, 1.2, mill_front + 0.55), Vector3(1.8, 2.4, 1.1), CIDER_MILL_SCENE)
 	_farm_residents()
 

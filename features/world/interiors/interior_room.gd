@@ -123,6 +123,8 @@ func _ready() -> void:
 			_farmhouse()
 		&"farm_barn":
 			_farm_barn()
+		&"outhouse":
+			_outhouse()
 		&"cider_mill":
 			_cider_mill()
 		_:
@@ -521,6 +523,19 @@ func _cottage() -> void:
 				)
 
 	TownParts.box(self, "Rug", Vector3(0, 0.02, 0.6), Vector3(2.2, 0.03, 1.4), _cloth)
+
+
+func _outhouse() -> void:
+	# Small original outhouse. No claim is made about a verified canonical
+	# placement, history, or privacy ritual; it reuses the shipped room shell.
+	var seat_at := Vector3(0.0, 0.0, -0.25)
+	TownParts.box(self, "OuthouseSeatTop", seat_at + Vector3(0.0, 0.48, 0.0), Vector3(0.72, 0.12, 1.25), _timber)
+	TownParts.box(self, "OuthouseSeatBack", seat_at + Vector3(0.0, 0.72, -0.55), Vector3(0.72, 0.65, 0.12), _timber)
+	TownParts.box(self, "OuthouseSeatSupportL", seat_at + Vector3(-0.24, 0.2, 0.0), Vector3(0.12, 0.4, 1.05), _timber)
+	TownParts.box(self, "OuthouseSeatSupportR", seat_at + Vector3(0.24, 0.2, 0.0), Vector3(0.12, 0.4, 1.05), _timber)
+	TownParts.collision(self, Vector3(0.8, 0.55, 1.35), seat_at + Vector3(0.0, 0.28, 0.0))
+	TownParts.box(self, "OuthouseShelf", Vector3(_half.x - 0.35, 1.15, -_half.y + 0.35), Vector3(0.18, 0.06, 0.8), _timber)
+	TownParts.box(self, "OuthouseBoard", Vector3(_half.x - 0.35, 0.75, -_half.y + 0.35), Vector3(0.12, 0.65, 0.45), _timber)
 
 
 func _farmhouse() -> void:
