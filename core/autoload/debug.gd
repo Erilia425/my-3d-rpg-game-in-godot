@@ -16,6 +16,7 @@ const CHEAT_HELP := (
 	+ "\nbosses: outcome spider_mother spared · outcome myceliad_guardian restored"
 	+ "\nday <n> jumps the calendar; read the notice board again to see an errand lapse"
 	+ "\nprogression: practice <id> <n> · ability <id> · point <n> · xp <n>"
+	+ "\nnpc: kill_npcs · revive_npcs"
 	+ "\ncave: wbelow <1-9> warps to a Web Below room (1 Foundations, 9 Quiet Chamber)"
 )
 
@@ -331,6 +332,24 @@ func run_cheat(line: String) -> String:
 					]
 				else:
 					result = "no player to move"
+		"kill_npcs":
+			var killed_count := 0
+			for npc in get_tree().get_nodes_in_group(&"npc"):
+				if not bool(npc.get("killable")) or bool(npc.get("killed")):
+					continue
+				npc.call("kill")
+				killed_count += 1
+			result = "killed %d NPC placement(s); use revive_npcs to restore" % killed_count
+			changed = killed_count > 0
+		"revive_npcs":
+			var revived_count := 0
+			for npc in get_tree().get_nodes_in_group(&"npc"):
+				if not bool(npc.get("killed")):
+					continue
+				npc.call("revive")
+				revived_count += 1
+			result = "revived %d NPC placement(s)" % revived_count
+			changed = revived_count > 0
 		"reset":
 			WorldState.reset()
 			result = "world state cleared"

@@ -67,6 +67,10 @@ const SCHEDULE_CHECK_INTERVAL := 0.5
 @export_range(0.3, 1.5, 0.01) var model_scale: float = 1.0
 
 @export_group("Behaviour")
+## Optional additive kill state. Killing only hides and disables this villager;
+## it invents no combat drop, quest consequence, faction reaction, or respawn.
+@export var killable: bool = true
+@export var killed: bool = false
 @export var wander: bool = false
 ## World-space points walked between, in order and then looping.
 @export var wander_points: PackedVector3Array = PackedVector3Array()
@@ -122,6 +126,8 @@ const GLB_BY_NAME: Dictionary = {
 func _ready() -> void:
 	add_to_group(&"interactable")
 	add_to_group(&"npc")
+	if killable:
+		killed = killed or WorldState.get_fact(_killed_fact())
 	rotation.y = deg_to_rad(facing_degrees)
 	_prepare_wander()
 	_build_model()
@@ -129,6 +135,7 @@ func _ready() -> void:
 	_collect_walk_parts()
 	_build_labels()
 	_update_schedule(true)
+	_apply_killed()
 
 
 ## Fills in a generated ring when the scene asked for one. The route is seeded
@@ -166,6 +173,9 @@ func _prepare_wander() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if killed:
+		velocity = Vector3.ZERO
+		return
 	if dance_idle and _model != null:
 		var t := float(Time.get_ticks_msec()) * 0.0016
 		_model.rotation.z = sin(t) * 0.07
@@ -206,15 +216,30 @@ func _update_schedule(force: bool = false) -> void:
 		return
 
 	var should_be_active := _hour_in_window(WorldClock.get_hour())
+	if killed:
+		_apply_killed()
+		return
 	if not force and should_be_active == _active:
 		return
 
 	_active = should_be_active
-	visible = _active
-	collision_layer = ACTIVE_COLLISION_LAYER if _active else 0
+	_apply_killed()
 	if not _active:
 		velocity = Vector3.ZERO
 		_rest = 0.0
+
+
+func _apply_killed() -> void:
+	if killed:
+		visible = false
+		collision_layer = 0
+		velocity = Vector3.ZERO
+		return
+	visible = _active if scheduled else true
+	if not scheduled or _active:
+		collision_layer = ACTIVE_COLLISION_LAYER
+	else:
+		collision_layer = 0
 
 
 func _hour_in_window(hour: float) -> bool:
@@ -232,14 +257,68 @@ func is_scheduled_active() -> bool:
 	return _active
 
 
+# --- killing / restoration -------------------------------------------------
+
+
+## Marks this villager killed and hides/disables this placement. Persistence
+## uses an existing WorldState fact keyed by the shipped NPC name, not a scene
+## or NodePath. Scheduled day/night placements share the killed flag; revive
+## restores both. No canonical post-death consequence is added.
+func kill() -> void:
+	if killed or not killable:
+		return
+	_set_killed(true)
+
+
+func revive() -> void:
+	if not killed and not WorldState.get_fact(_killed_fact()):
+		return
+	_set_killed(false)
+
+
+func _set_killed(value: bool) -> void:
+	WorldState.set_fact(_killed_fact(), value)
+	killed = value
+	if value:
+		_apply_killed()
+	else:
+		_update_schedule(true)
+		_apply_killed()
+
+	for placement in get_tree().get_nodes_in_group(&"npc"):
+		if placement == self or not (placement is Npc):
+			continue
+		var other_npc := placement as Npc
+		if not other_npc.killable or other_npc._killed_fact() != _killed_fact():
+			continue
+		other_npc.killed = value
+		if value:
+			other_npc._apply_killed()
+		else:
+			other_npc._update_schedule(true)
+			other_npc._apply_killed()
+
+
+func is_killed() -> bool:
+	return killed
+
+
+func _killed_fact() -> StringName:
+	return StringName("npc.%s.killed" % npc_name.to_snake_case())
+
+
 # --- talking ---------------------------------------------------------------
 
 
 func get_interaction_text() -> String:
+	if killed:
+		return ""
 	return "Talk to %s" % npc_name
 
 
 func interact(interactor: Node) -> void:
+	if killed:
+		return
 	if interactor is Node3D:
 		_face(interactor as Node3D)
 
