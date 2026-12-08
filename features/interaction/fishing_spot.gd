@@ -203,7 +203,7 @@ func _on_cast() -> void:
 		_cast_button.text = "Set the hook"
 		return
 	if _phase == 1:
-		var centre := 210.0
+		var centre := _zone.position.x + _zone.size.x * 0.5
 		_cast_quality = clampf(1.0 - absf(_marker.position.x - centre) / 120.0, 0.0, 1.0)
 		_cast_button.text = "Cast"
 		if _cast_quality < 0.2:
