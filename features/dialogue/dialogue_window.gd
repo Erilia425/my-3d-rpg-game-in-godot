@@ -1,3 +1,4 @@
+class_name DialogueWindow
 extends Control
 ## Storybook dialogue window for villagers.
 ## Optionally ends with a choice: the caller supplies choices through

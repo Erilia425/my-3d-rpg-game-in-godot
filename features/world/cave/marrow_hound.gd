@@ -5,7 +5,11 @@ extends CharacterBody3D
 ##
 ## Simple melee AI like `enemy.gd`, but with its own bone silhouette and a drop
 ## of bone shards. Dead hounds stay dead through a save, so the meadow can be
-## cleared once.
+## cleared once. Capturable placements can instead leave intact, disabled and
+## hidden; `captured` satisfies verified kill-or-capture quest objectives without
+## paying kill rewards.
+
+signal capture_completed
 
 const DROP_SCENE := preload("res://features/interaction/world_pickup.tscn")
 const HURT := preload("res://assets/audio/sfx/enemy_hurt.wav")
@@ -20,8 +24,10 @@ const DEATH := preload("res://assets/audio/sfx/enemy_death.wav")
 @export var attack_cooldown: float = 1.5
 @export var xp_reward: int = 18
 @export var coin_reward: int = 6
+@export var capturable: bool = false
 
 var dead := false
+var captured := false
 
 var _health: HealthComponent
 var _player: PlayerController
@@ -31,9 +37,10 @@ var _model: Node3D
 
 func _ready() -> void:
 	add_to_group(&"enemy")
+	add_to_group(&"interactable")
 	if not save_id.is_empty():
 		add_to_group(&"saveable")
-	collision_layer = 4
+	collision_layer = 4 | (16 if capturable else 0)
 	collision_mask = 1
 	floor_snap_length = 0.25
 
@@ -114,6 +121,29 @@ func _box(node_name: String, size: Vector3, material: Material) -> MeshInstance3
 	instance.mesh = mesh
 	instance.material_override = material
 	return instance
+
+
+func get_interaction_text() -> String:
+	if dead or captured or not capturable:
+		return ""
+	return "Capture"
+
+
+func interact(_interactor: Node) -> void:
+	if capturable:
+		capture()
+
+
+func capture() -> void:
+	if dead or captured or not capturable:
+		return
+	captured = true
+	dead = true
+	visible = false
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	set_physics_process(false)
+	capture_completed.emit()
 
 
 func _physics_process(delta: float) -> void:
@@ -214,9 +244,16 @@ func get_save_id() -> StringName:
 
 
 func save_data() -> Dictionary:
-	return {"dead": dead}
+	return {"dead": dead, "captured": captured}
 
 
 func load_data(data: Dictionary) -> void:
-	if bool(data.get("dead", false)):
+	if bool(data.get("captured", false)):
+		captured = true
+		dead = true
+		visible = false
+		collision_layer = 0
+		velocity = Vector3.ZERO
+		set_physics_process(false)
+	elif bool(data.get("dead", false)):
 		_apply_dead(false)

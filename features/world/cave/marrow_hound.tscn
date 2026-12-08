@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/world/cave/marrow_hound.gd" id="1_marrow_hound"]
+
+[node name="MarrowHound" type="CharacterBody3D"]
+script = ExtResource("1_marrow_hound")

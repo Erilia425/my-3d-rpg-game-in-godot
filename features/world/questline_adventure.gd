@@ -62,7 +62,7 @@ func _build_quest() -> void:
 			_enemy(MARROW_HOUND, &"defeat_hostile_wildlife", Vector3(0, 0.1, -1))
 			_step(&"locate_cave_system", "Locate a cave system", Vector3(4, 0.3, -3), ["A cave system opens ahead."])
 			_step(&"find_hunter", "Find the hunter", Vector3(-4, 0.3, -4), ["The renowned hunter is still here."])
-			_step(&"kill_or_capture_beast", "Kill or capture the beast", Vector3(4, 0.3, -4), ["The legendary beast can be dealt with by killing or capture."])
+			_enemy(MARROW_HOUND, &"kill_or_capture_beast", Vector3(4, 0.1, -4))
 		&"quest.forgotten_fort":
 			_step(&"travel_to_fort", "Travel to Fort", Vector3(4, 0.3, 3), ["An abandoned military fort has become occupied."])
 			_enemy(GUEST, &"eliminate_guards_outside", Vector3(0, 0.1, 2))
@@ -183,18 +183,29 @@ func _enemy(scene_path: String, objective_id: StringName, at: Vector3) -> void:
 	relay.quest_id = quest_id
 	relay.objective_id = objective_id
 	enemy.add_child(relay)
+	if objective_id == &"kill_or_capture_beast":
+		enemy.set("capturable", true)
+		if enemy.has_signal("capture_completed"):
+			var capture_relay := QuestlineCaptureRelay.new()
+			capture_relay.quest_id = quest_id
+			capture_relay.objective_id = objective_id
+			enemy.add_child(capture_relay)
 	add_child(enemy)
 
 
 const GHOST_SPIDER := "res://features/combat/ghost_spider.tscn"
 const MARROW_HOUND := "res://features/world/cave/marrow_hound.tscn"
 const GUEST := "res://features/combat/guest.tscn"
+const INTERIOR_EXIT_SCRIPT := preload("res://features/world/interiors/interior_exit.gd")
 
 
 func _add_exit() -> void:
-	var exit := InteriorExit.new()
+	var exit := Area3D.new()
 	exit.name = "ExitDoor"
 	exit.position = Vector3(0.0, 0.1, 8.0)
+	exit.collision_layer = 0
+	exit.collision_mask = 2
+	exit.set_script(INTERIOR_EXIT_SCRIPT)
 	add_child(exit)
 	# `InteriorExit` expects to sit just inside a door; add a visible prompt body.
 	var shape := CollisionShape3D.new()
