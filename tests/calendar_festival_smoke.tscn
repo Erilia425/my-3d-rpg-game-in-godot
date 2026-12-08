@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/calendar_festival_smoke.gd" id="1_test"]
+
+[node name="CalendarFestivalSmoke" type="Node"]
+script = ExtResource("1_test")
