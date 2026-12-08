@@ -116,6 +116,7 @@ const ITEMS: Dictionary = {
 	&"item.heartstone": preload("res://data/items/heartstone.tres"),
 	&"item.hunting_bow": preload("res://data/items/hunting_bow.tres"),
 	&"item.crossbow": preload("res://data/items/crossbow.tres"),
+	&"item.gun": preload("res://data/items/gun.tres"),
 	&"item.spore_staff": preload("res://data/items/spore_staff.tres"),
 	&"item.memory_bow": preload("res://data/items/memory_bow.tres"),
 	&"item.arrow": preload("res://data/items/arrow.tres"),
