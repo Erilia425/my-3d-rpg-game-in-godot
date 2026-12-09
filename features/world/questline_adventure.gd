@@ -351,5 +351,22 @@ func _add_exit() -> void:
 	box.size = Vector3(1.2, 1.8, 0.4)
 	shape.shape = box
 	exit.add_child(shape)
+
+	# A visible door frame so the way out is not an invisible trigger.
+	PART.box(self, "ExitDoorPanel", Vector3(4.8, 1.0, 3.5),
+		Vector3(1.25, 2.05, 0.1), _trim_mat)
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		PART.box(self, "ExitDoorPost", Vector3(4.8 + side * 0.7, 1.05, 3.5),
+			Vector3(0.15, 2.25, 0.15), _wall_mat)
+	var sign_label := Label3D.new()
+	sign_label.name = "ExitSign"
+	sign_label.text = "Way out"
+	sign_label.position = Vector3(4.8, 2.2, 3.45)
+	sign_label.font_size = 64
+	sign_label.pixel_size = 0.006
+	sign_label.modulate = Color(0.95, 0.88, 0.68)
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	add_child(sign_label)
 	# No visual is added; shipped interaction ray can see the collider + prompt is
 	# not exposed by `InteriorExit`. A `QuestlineStep`-style return is not used.

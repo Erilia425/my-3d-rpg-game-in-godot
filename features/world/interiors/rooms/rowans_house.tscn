@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/world/interiors/interior_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -12,8 +12,6 @@
 [ext_resource type="Script" path="res://features/world/interiors/pie_note.gd" id="10_pienote"]
 [ext_resource type="Script" path="res://features/audio/music_player.gd" id="11_music"]
 [ext_resource type="AudioStream" path="res://assets/audio/music/hollow_theme.wav" id="12_home_theme"]
-[ext_resource type="Texture2D" path="res://assets/icons/items/gun.svg" id="13_gun_icon"]
-[ext_resource type="Texture2D" path="res://assets/icons/items/gun_ammo.svg" id="14_ammo_icon"]
 
 [node name="RowansHouseInterior" type="Node3D"]
 script = ExtResource("1_room")
@@ -33,21 +31,6 @@ position = Vector3(0, 0.2, 3.2)
 script = ExtResource("11_music")
 track = ExtResource("12_home_theme")
 volume_db = -14.0
-
-[node name="HomeRevolver" parent="." instance=ExtResource("5_pickup")]
-position = Vector3(2.1, 0.86, 2.1)
-save_id = &"pickup.rowans_house.revolver"
-item_id = &"item.gun"
-sprite_texture = ExtResource("13_gun_icon")
-keep_authored_height = true
-
-[node name="HomeRevolverAmmo" parent="." instance=ExtResource("5_pickup")]
-position = Vector3(2.65, 0.86, 2.1)
-save_id = &"pickup.rowans_house.revolver_ammo"
-item_id = &"item.gun_ammo"
-amount = 6
-sprite_texture = ExtResource("14_ammo_icon")
-keep_authored_height = true
 
 [node name="OddCoin" parent="." instance=ExtResource("5_pickup")]
 position = Vector3(-5.35, 0.6, 3.55)

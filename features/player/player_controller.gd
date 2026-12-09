@@ -164,11 +164,18 @@ func apply_character_profile() -> void:
 	var tint := CharacterProfile.get_tint()
 	if is_instance_valid(_visual):
 		_visual.scale = Vector3.ONE * CharacterProfile.get_build_scale()
+		# Third person shows the real articulated humanoid, not a flat portrait.
+		# The billboard is kept for first-person-free scenes but never worn.
 		var portrait := _visual.get_node_or_null("Portrait") as Sprite3D
 		if portrait != null:
 			portrait.modulate = tint
+			portrait.visible = false
 		var model := _visual.get_node_or_null("Model")
 		if model != null:
+			model.visible = true
+			var marker := model.get_node_or_null("FacingMarker") as MeshInstance3D
+			if marker != null:
+				marker.visible = false
 			for node in model.find_children("*", "MeshInstance3D", true, false):
 				var mesh := node as MeshInstance3D
 				if mesh == null or mesh.name == &"FacingMarker":
@@ -610,6 +617,15 @@ func _set_camera_mode(mode: CameraMode, announce: bool = true) -> void:
 	_first_person_camera.current = first_person
 	_third_person_camera.current = not first_person
 	_visual.visible = not first_person
+	if not first_person and is_instance_valid(_visual):
+		# The 3D body is what the player sees from behind; the portrait sprite
+		# stays hidden so a flat PNG never replaces the model again.
+		var portrait := _visual.get_node_or_null("Portrait") as Sprite3D
+		if portrait != null:
+			portrait.visible = false
+		var model := _visual.get_node_or_null("Model")
+		if model != null:
+			model.visible = true
 
 	if announce:
 		Events.camera_mode_changed.emit(first_person)

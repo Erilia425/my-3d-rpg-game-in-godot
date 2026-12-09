@@ -74,7 +74,9 @@ func _rebuild() -> void:
 		return
 
 	var id := String(_item_id)
-	if id.contains("bow") or id.contains("crossbow"):
+	if id.contains("gun") or id.contains("revolver"):
+		_build_gun()
+	elif id.contains("bow") or id.contains("crossbow"):
 		_build_bow()
 	elif id.contains("staff"):
 		_build_staff()
@@ -150,6 +152,56 @@ func _build_hammer() -> void:
 	_cylinder("Shaft", Vector3(0.0, 0.3, 0.0), 0.035, 1.0, WOOD)
 	_box("Head", Vector3(0.0, 0.82, 0.0), Vector3(0.38, 0.2, 0.2), STEEL)
 	_box("Band", Vector3(0.0, 0.82, 0.0), Vector3(0.1, 0.24, 0.23), GOLD)
+
+
+## An original code-built revolver: frame, cylinder, barrel and grip. The gun
+## used to fall through to the sword branch, so holding it showed the wrong
+## weapon entirely.
+func _build_gun() -> void:
+	var steel := _mat(Color(0.32, 0.33, 0.36), 0.85)
+	var dark := _mat(Color(0.14, 0.12, 0.11), 0.2)
+	var wood := _mat(Color(0.34, 0.2, 0.11), 0.05)
+
+	var frame := BoxMesh.new()
+	frame.size = Vector3(0.05, 0.07, 0.16)
+	var frame_node := MeshInstance3D.new()
+	frame_node.mesh = frame
+	frame_node.material_override = steel
+	add_child(frame_node)
+
+	var barrel := CylinderMesh.new()
+	barrel.top_radius = 0.014
+	barrel.bottom_radius = 0.014
+	barrel.height = 0.2
+	var barrel_node := MeshInstance3D.new()
+	barrel_node.mesh = barrel
+	barrel_node.material_override = dark
+	barrel_node.rotation.x = deg_to_rad(90.0)
+	barrel_node.position = Vector3(0, 0.015, -0.17)
+	add_child(barrel_node)
+
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.035
+	cylinder.bottom_radius = 0.035
+	cylinder.height = 0.06
+	var cylinder_node := MeshInstance3D.new()
+	cylinder_node.mesh = cylinder
+	cylinder_node.material_override = steel
+	cylinder_node.rotation.x = deg_to_rad(90.0)
+	cylinder_node.position = Vector3(0, 0.0, -0.04)
+	add_child(cylinder_node)
+
+	var grip := BoxMesh.new()
+	grip.size = Vector3(0.045, 0.13, 0.05)
+	var grip_node := MeshInstance3D.new()
+	grip_node.mesh = grip
+	grip_node.material_override = wood
+	grip_node.position = Vector3(0, -0.09, 0.05)
+	grip_node.rotation.x = deg_to_rad(-14.0)
+	add_child(grip_node)
+
+	position = Vector3(0.26, -0.2, -0.42)
+	rotation = Vector3(0, deg_to_rad(3.0), 0)
 
 
 func _build_bow() -> void:

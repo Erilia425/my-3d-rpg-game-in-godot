@@ -11,7 +11,8 @@ signal hit_landed(target: Node, damage: float)
 @export var reach: float = 2.4
 @export var swing_radius: float = 0.8
 ## Enemy collision layer (see AGENTS.md section 9.2).
-@export var collision_mask: int = 4
+## Enemy bit (4) plus the NPC bit (8), so a swing can also land on a villager.
+@export var collision_mask: int = 12
 @export var damage: float = 6.0
 
 var _shape: SphereShape3D
@@ -37,7 +38,9 @@ func try_hit() -> Node:
 	var best_distance := INF
 	for result in get_world_3d().direct_space_state.intersect_shape(query, 16):
 		var collider := result.get("collider") as Node3D
-		if collider == null or not collider.is_in_group("enemy"):
+		if collider == null:
+			continue
+		if not collider.is_in_group("enemy") and not collider.is_in_group("npc"):
 			continue
 		var distance := global_position.distance_squared_to(collider.global_position)
 		if distance < best_distance:
@@ -46,6 +49,13 @@ func try_hit() -> Node:
 
 	if best == null:
 		return null
+
+	# A villager has no HealthComponent; a landed blow calls `Npc.kill()`, which
+	# records the persisted `npc.<name>.killed` fact and hides that placement.
+	if best.is_in_group("npc") and best.has_method("kill"):
+		best.call("kill")
+		hit_landed.emit(best, damage)
+		return best
 
 	var health := best.get_node_or_null("HealthComponent") as HealthComponent
 	if health == null or health.is_dead():

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://features/world/cave/web_below.gd" id="1_below"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -8,6 +8,16 @@
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
 size = Vector3(3.6, 2.2, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_exit_wood"]
+albedo_color = Color(0.34, 0.24, 0.15, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_exit_panel"]
+size = Vector3(2.4, 2.1, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_exit_post"]
+size = Vector3(0.22, 2.3, 0.22)
 
 [node name="WebBelow" type="Node3D"]
 script = ExtResource("1_below")
@@ -27,3 +37,18 @@ script = ExtResource("5_exit")
 
 [node name="Collision" type="CollisionShape3D" parent="ExitDoor"]
 shape = SubResource("BoxShape3D_exit")
+
+[node name="DoorPanel" type="MeshInstance3D" parent="ExitDoor"]
+position = Vector3(0, -0.2, 0.4)
+mesh = SubResource("BoxMesh_exit_panel")
+surface_material_override/0 = SubResource("StandardMaterial3D_exit_wood")
+
+[node name="PostL" type="MeshInstance3D" parent="ExitDoor"]
+position = Vector3(-1.3, -0.15, 0.4)
+mesh = SubResource("BoxMesh_exit_post")
+surface_material_override/0 = SubResource("StandardMaterial3D_exit_wood")
+
+[node name="PostR" type="MeshInstance3D" parent="ExitDoor"]
+position = Vector3(1.3, -0.15, 0.4)
+mesh = SubResource("BoxMesh_exit_post")
+surface_material_override/0 = SubResource("StandardMaterial3D_exit_wood")

@@ -328,6 +328,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 13
 text = "Tools: none"
 
+[node name="MapScreen" parent="." instance=ExtResource("2_map")]
+
 [node name="InventoryPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -407,8 +409,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Ledger"
-
-[node name="MapScreen" parent="." instance=ExtResource("2_map")]
 
 [node name="QuestJournal" parent="." instance=ExtResource("4_journal")]
 

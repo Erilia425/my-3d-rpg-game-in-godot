@@ -1180,6 +1180,20 @@ func _test_room_gate() -> void:
 	shape.shape = box
 	gate.add_child(shape)
 
+	# A real door on the back wall. The gate itself is an invisible trigger, so
+	# without this the workshop entrance read as a blank stretch of wall.
+	var door_x := _half.x - 1.0
+	var door_z := -_half.y + 0.42
+	TownParts.box(self, "WorkshopDoorPanel",
+		Vector3(door_x, 1.0, door_z), Vector3(1.1, 2.0, 0.08), _timber)
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "WorkshopDoorPost",
+			Vector3(door_x + side * 0.62, 1.05, door_z), Vector3(0.14, 2.2, 0.14), _plank)
+	TownParts.box(self, "WorkshopDoorLintel",
+		Vector3(door_x, 2.18, door_z), Vector3(1.38, 0.16, 0.16), _plank)
+	TownParts.box(self, "WorkshopDoorHandle",
+		Vector3(door_x + 0.38, 1.0, door_z - 0.06), Vector3(0.07, 0.07, 0.06), _honey)
+
 
 ## Rowan's own record cabinet. It reuses the cart-storage service so deposits
 ## and withdrawals save under a stable id, but it is built as house furniture:
