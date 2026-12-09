@@ -73,6 +73,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("attack"):
+		# A gun in the main hand fires on the ordinary attack button. Holding
+		# right-click still aims; left-click now shoots instead of swinging an
+		# empty hand, which is what a revolver in the hand should do.
+		var gun := _equipment.get_active_ranged()
+		if gun != null and gun.id == &"item.gun":
+			var ranged := _player.get_node_or_null("PlayerRanged")
+			if ranged != null and bool(ranged.call("try_fire")):
+				get_viewport().set_input_as_handled()
+				return
 		if try_attack():
 			get_viewport().set_input_as_handled()
 

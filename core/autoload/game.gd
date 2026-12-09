@@ -225,6 +225,12 @@ func load_game(slot: int = MANUAL_SLOT) -> bool:
 	if scene_path.is_empty() or not ResourceLoader.exists(scene_path):
 		push_warning("Game: save in slot %d points at a missing scene; using the test room." % slot)
 		scene_path = TEST_ROOM
+	# An older build autosaved while the final-ending screen was open. That is
+	# not a playable place, so Continue must come home instead of reopening it.
+	if scene_path.ends_with("final_ending.tscn"):
+		scene_path = TEST_ROOM
+		data.erase("saveables")
+		world_state.clear()
 
 	current_slot = slot
 	world_state = (data.get("saveables", {}) as Dictionary).duplicate(true)

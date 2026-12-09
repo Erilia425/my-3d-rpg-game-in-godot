@@ -40,18 +40,18 @@ layout_mode = 2
 [node name="Margin" type="MarginContainer" parent="PauseRoot/Center/Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 34
-theme_override_constants/margin_top = 28
+theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="PauseRoot/Center/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="PauseRoot/Center/Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.78, 0.55, 1)
-theme_override_font_sizes/font_size = 40
+theme_override_font_sizes/font_size = 34
 text = "PAUSED"
 horizontal_alignment = 1
 
@@ -74,34 +74,34 @@ horizontal_alignment = 1
 
 [node name="SlotOption" type="OptionButton" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 40)
+custom_minimum_size = Vector2(320, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 
 [node name="ResumeButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 50)
+custom_minimum_size = Vector2(320, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 text = "Resume"
 
 [node name="SaveButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 44)
+custom_minimum_size = Vector2(320, 38)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Save Game"
 
 [node name="LoadButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 44)
+custom_minimum_size = Vector2(320, 38)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Load Game"
 
 [node name="AutosaveButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 40)
+custom_minimum_size = Vector2(320, 34)
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Load Autosave"
@@ -116,14 +116,14 @@ horizontal_alignment = 1
 
 [node name="MainMenuButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 50)
+custom_minimum_size = Vector2(320, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 text = "Return to Main Menu"
 
 [node name="QuitButton" type="Button" parent="PauseRoot/Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 50)
+custom_minimum_size = Vector2(320, 42)
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
 text = "Quit to Desktop"

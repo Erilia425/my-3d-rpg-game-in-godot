@@ -27,4 +27,8 @@ func interact(_interactor: Node) -> void:
 	if not CaveHunt.is_finished():
 		return
 	QuestLog.set_flag(FINAL_ENDING_FLAG)
+	# Leave the playing state before the scene change. Otherwise the scene-change
+	# autosave records the read-only ending screen as if it were a place, and
+	# Continue later reopens the ending instead of the game.
+	Game.set_state(Game.State.MAIN_MENU)
 	SceneRouter.goto_scene(FINAL_ENDING_SCENE)

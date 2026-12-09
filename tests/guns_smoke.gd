@@ -89,6 +89,15 @@ func _ready() -> void:
 		_check(pickup != null and pickup.get("save_id") == &"pickup.test_room.gun", "GunPickup stable save id")
 		test_room.free()
 
+	# The starting room is Rowan's house, so the revolver must be reachable there
+	# and not only in the old test room behind it.
+	var house_text := FileAccess.get_file_as_string(
+		"res://features/world/interiors/rooms/rowans_house.tscn"
+	)
+	_check(house_text.contains("HomeRevolver"), "Revolver is placed in the starting house")
+	_check(house_text.contains("HomeRevolverAmmo"), "Revolver ammunition is beside it")
+	_check(house_text.contains("HomeMusic"), "Rowan's house has its own music bed")
+
 	_finish()
 
 
