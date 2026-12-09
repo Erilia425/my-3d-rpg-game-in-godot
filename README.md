@@ -126,6 +126,21 @@ Working now:
   decoration only — no collision, no groups, no save data — and the existing
   particle swarm stays as the background haze.
 
+### Market traders
+
+- **Ivenna Quartz**, lapidary — amethyst, emerald, ruby, sapphire and heartstone.
+- **Rook Venn**, hunter — hunting bow, arrows, bone daggers and bone shards.
+- **Mara Pike**, river fisher — riverfish, bellfish and the rare threadfin.
+- Each has their own counter, fixed stock and favor discount, and stands behind it.
+
+### Questline adventures
+
+- The ten expanded questlines (Old Mill, Hunter's Trail, Forgotten Fort, Shadows
+  on Main Street, Lost Spellbook, Debt Collector, Echoes of the Battlefield,
+  Devil's Mine, A Noble Favor, Traveler in Black) are now **six-chamber
+  adventures** with walls, doorways, lighting, a readable quest board, enemies
+  placed through the hall, a saveable reward chest and an exit.
+
 Not built yet:
 
 - More than two fixed save slots (manual + autosave)

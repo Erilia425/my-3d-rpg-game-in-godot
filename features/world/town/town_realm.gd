@@ -582,6 +582,7 @@ func _ready() -> void:
 	_liminal_crossings()
 	_woldings()
 	_more_district_stories()
+	_new_vendors()
 	_cemetery_hiding()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
@@ -3937,6 +3938,91 @@ func _road_sign_text(from: Vector2) -> String:
 ## the bees live. A player can check the hives once each game day and take one
 ## existing Hollow Honey item. Its saveable interaction preserves the daily
 ## limit across reloads.
+## Three market traders the town was missing: a lapidary, a hunter and a river
+## fisher. Each is a `VendorCounter` (fixed stock, favor discount) with its own
+## villager standing behind it. They are built here instead of editing the
+## authored market, so no existing stall, path or save id moves.
+const VENDOR_COUNTER_SCENE := preload("res://features/interaction/vendor_counter.tscn")
+const VENDOR_NPC_SCENE := preload("res://features/npc/npc.tscn")
+
+const VENDORS: Array[Dictionary] = [
+	{
+		"table": &"gem",
+		"vendor": &"npc.gem_merchant",
+		"name": "Ivenna Quartz",
+		"role": "Lapidary",
+		"title": "Ivenna's Stones",
+		"greeting": "Cut stones and raw seams. No teeth, no promises.",
+		"at": Vector3(7.6, 0.0, -2.4),
+		"lines": [
+			"Bring me a seam stone and I will tell you what it wants to be.",
+			"Rubies come out of the east hills. Sapphires, the cold cracks.",
+		],
+		"coat": Color(0.34, 0.24, 0.42),
+		"trim": Color(0.72, 0.62, 0.86),
+	},
+	{
+		"table": &"hunter",
+		"vendor": &"npc.hunter",
+		"name": "Rook Venn",
+		"role": "Hunter",
+		"title": "Rook's Outfitting",
+		"greeting": "Bow, shafts, and a blade for when the bow is empty.",
+		"at": Vector3(-8.4, 0.0, -3.2),
+		"lines": [
+			"Track it first. A bad shot costs more than a lost arrow.",
+			"Bone daggers? Quiet. That is the whole point of them.",
+		],
+		"coat": Color(0.28, 0.3, 0.22),
+		"trim": Color(0.55, 0.58, 0.34),
+	},
+	{
+		"table": &"fisher",
+		"vendor": &"npc.fisher",
+		"name": "Mara Pike",
+		"role": "River fisher",
+		"title": "Pike's Catch",
+		"greeting": "Fresh from the south bend. The deep ones cost more.",
+		"at": Vector3(8.8, 0.0, 4.6),
+		"lines": [
+			"Bellfish ring when they leave the water. You will hear it.",
+			"Threadfin only bite when the river is low. Patience.",
+		],
+		"coat": Color(0.2, 0.32, 0.38),
+		"trim": Color(0.5, 0.72, 0.76),
+	},
+]
+
+
+func _new_vendors() -> void:
+	for vendor in VENDORS:
+		var at: Vector3 = vendor["at"]
+		_clear.append(Vector3(at.x, 3.0, at.z))
+
+		var counter := VENDOR_COUNTER_SCENE.instantiate() as StaticBody3D
+		counter.name = "Vendor_%s" % String(vendor["table"])
+		counter.position = at
+		counter.rotation.y = PI
+		counter.set("table_id", vendor["table"])
+		counter.set("vendor_id", vendor["vendor"])
+		counter.set("title", vendor["title"])
+		counter.set("greeting", vendor["greeting"])
+		add_child(counter)
+
+		var keeper := VENDOR_NPC_SCENE.instantiate() as Node3D
+		keeper.name = "Keeper_%s" % String(vendor["table"])
+		keeper.position = at + Vector3(0.0, 0.05, 0.95)
+		keeper.rotation.y = PI
+		keeper.set("npc_name", vendor["name"])
+		keeper.set("role", vendor["role"])
+		keeper.set("greeting_lines", PackedStringArray(vendor["lines"]))
+		keeper.set("coat_color", vendor["coat"])
+		keeper.set("trim_color", vendor["trim"])
+		keeper.set("scheduled", false)
+		keeper.set("wander", false)
+		add_child(keeper)
+
+
 ## A weathered cabinet at the edge of the grave plot, beside the path that
 ## comes down from the square. It gives the graveyard something to sneak around
 ## and a place to disappear when the mist thickens.

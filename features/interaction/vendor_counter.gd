@@ -87,6 +87,87 @@ const TABLES: Dictionary = {
 			"note": "Solid, slow, and honest.",
 		},
 	],
+	# A lapidary who buys from the cave seams and sells the cut stones back.
+	&"gem": [
+		{
+			"item": &"item.amethyst",
+			"amount": 1,
+			"price": 35,
+			"note": "Violet, clear enough to hold a light.",
+		},
+		{
+			"item": &"item.emerald",
+			"amount": 1,
+			"price": 45,
+			"note": "Green as the marsh under frost.",
+		},
+		{
+			"item": &"item.ruby",
+			"amount": 1,
+			"price": 55,
+			"note": "A deep red. Mind the flaws along the edge.",
+		},
+		{
+			"item": &"item.sapphire",
+			"amount": 1,
+			"price": 60,
+			"note": "Cold blue, cut in the old way.",
+		},
+		{
+			"item": &"item.heartstone",
+			"amount": 1,
+			"price": 90,
+			"note": "Rare. The meadow keeps most of them.",
+		},
+	],
+	# A hunter who outfits the trail: bow, arrows, a blade and bone stock.
+	&"hunter": [
+		{
+			"item": &"item.hunting_bow",
+			"amount": 1,
+			"price": 45,
+			"note": "Draws quiet. The forest hears everything anyway.",
+		},
+		{
+			"item": &"item.arrow",
+			"amount": 10,
+			"price": 12,
+			"note": "Ten shafts, fletched by hand.",
+		},
+		{
+			"item": &"item.bone_daggers",
+			"amount": 1,
+			"price": 40,
+			"note": "Light in the hand. Good for close work.",
+		},
+		{
+			"item": &"item.bone_shard",
+			"amount": 3,
+			"price": 8,
+			"note": "Spare stock from the meadow.",
+		},
+	],
+	# A river fisher who sells the morning's catch and the rare deep fish.
+	&"fisher": [
+		{
+			"item": &"item.riverfish",
+			"amount": 2,
+			"price": 5,
+			"note": "Caught at the south bend before dawn.",
+		},
+		{
+			"item": &"item.bellfish",
+			"amount": 1,
+			"price": 8,
+			"note": "It rings once when it comes out of the water.",
+		},
+		{
+			"item": &"item.threadfin",
+			"amount": 1,
+			"price": 25,
+			"note": "Rare. Thin as a thread and twice as stubborn.",
+		},
+	],
 }
 
 ## Which table this counter sells. `bell`, `thatch` and `orrin` are authored.

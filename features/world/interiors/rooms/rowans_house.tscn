@@ -32,7 +32,7 @@ position = Vector3(0, 0.2, 3.2)
 [node name="HomeMusic" type="Node" parent="."]
 script = ExtResource("11_music")
 track = ExtResource("12_home_theme")
-volume_db = -22.0
+volume_db = -14.0
 
 [node name="HomeRevolver" parent="." instance=ExtResource("5_pickup")]
 position = Vector3(2.1, 0.86, 2.1)

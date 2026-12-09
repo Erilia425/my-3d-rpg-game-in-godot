@@ -1,4 +1,4 @@
-[gd_scene load_steps=49 format=3]
+[gd_scene load_steps=51 format=3]
 
 [ext_resource type="Script" path="res://features/world/test_room.gd" id="1_room"]
 [ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://features/world/chunk_manager.gd" id="8_chunks"]
 [ext_resource type="Script" path="res://features/world/area_gate.gd" id="9_gate"]
 [ext_resource type="Script" path="res://features/world/interiors/test_room_return.gd" id="99_return"]
+[ext_resource type="Script" path="res://features/audio/music_player.gd" id="100_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/hollow_theme.wav" id="101_theme"]
 [ext_resource type="PackedScene" path="res://features/world/dressing/cottage_dressing.tscn" id="10_dress"]
 [ext_resource type="PackedScene" path="res://features/combat/guest.tscn" id="11_guest"]
 [ext_resource type="Texture2D" path="res://assets/from_2d/sprites/desk.png" id="12_desk"]
@@ -378,6 +380,11 @@ position = Vector3(0, 0.1, 7)
 [node name="HUD" parent="." instance=ExtResource("4_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("3_pause")]
+
+[node name="TestRoomMusic" type="Node" parent="."]
+script = ExtResource("100_music")
+track = ExtResource("101_theme")
+volume_db = -18.0
 
 [node name="HintPanel" type="PanelContainer" parent="."]
 layout_mode = 3

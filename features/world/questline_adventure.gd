@@ -6,46 +6,182 @@ extends Node3D
 
 @export var quest_id: StringName = &""
 
+## A shared dungeon shape, not a shared level: the adventure is a hall of six
+## chambers with a doorway between each. Each quest fills the same rooms with
+## its own points, enemies, reward and colour, so it is a real place to walk
+## rather than one flat box with markers on it.
+const ROOMS := 6
+const ROOM_WIDTH := 14.0
+const ROOM_DEPTH := 13.0
+const WALL_HEIGHT := 4.2
+const DOOR_WIDTH := 3.4
+const PART := preload("res://features/world/town/town_parts.gd")
+
+const QUEST_PALETTES: Dictionary = {
+	&"quest.trouble_at_old_mill": [Color(0.24, 0.2, 0.15), Color(0.5, 0.38, 0.22)],
+	&"quest.hunters_last_trail": [Color(0.16, 0.22, 0.14), Color(0.35, 0.5, 0.28)],
+	&"quest.forgotten_fort": [Color(0.2, 0.2, 0.21), Color(0.45, 0.45, 0.47)],
+	&"quest.shadows_on_main_street": [Color(0.12, 0.12, 0.17), Color(0.35, 0.32, 0.45)],
+	&"quest.lost_spellbook": [Color(0.17, 0.14, 0.23), Color(0.48, 0.36, 0.6)],
+	&"quest.debt_collector": [Color(0.22, 0.18, 0.13), Color(0.55, 0.43, 0.25)],
+	&"quest.echoes_of_battlefield": [Color(0.18, 0.19, 0.16), Color(0.42, 0.45, 0.38)],
+	&"quest.devils_mine": [Color(0.13, 0.12, 0.12), Color(0.4, 0.33, 0.26)],
+	&"quest.noble_favor": [Color(0.23, 0.17, 0.19), Color(0.6, 0.45, 0.4)],
+	&"quest.traveler_in_black": [Color(0.11, 0.11, 0.14), Color(0.4, 0.38, 0.5)],
+}
+
+const REWARD_ITEMS: Dictionary = {
+	&"quest.trouble_at_old_mill": &"item.iron_ore",
+	&"quest.hunters_last_trail": &"item.bone_shard",
+	&"quest.forgotten_fort": &"item.arrow",
+	&"quest.shadows_on_main_street": &"item.health_potion",
+	&"quest.lost_spellbook": &"item.memory_honey",
+	&"quest.debt_collector": &"item.honey",
+	&"quest.echoes_of_battlefield": &"item.iron_ore",
+	&"quest.devils_mine": &"item.amethyst",
+	&"quest.noble_favor": &"item.amethyst",
+	&"quest.traveler_in_black": &"item.amethyst",
+}
+
+const CHEST_SCENE := preload("res://features/interaction/chest.tscn")
+const NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
+
+var _place_index := 0
+var _palette: Array = []
+var _floor_mat: Material
+var _wall_mat: Material
+var _trim_mat: Material
+
+
 func _ready() -> void:
+	_palette = QUEST_PALETTES.get(quest_id, [Color(0.18, 0.16, 0.13), Color(0.4, 0.35, 0.28)])
+	_floor_mat = PART.material(_palette[0], 0.97)
+	_wall_mat = PART.material(Color(_palette[0]).lightened(0.12), 0.96)
+	_trim_mat = PART.material(_palette[1], 0.9)
 	_build_shell()
 	_build_quest()
+	_build_entrance_note()
+	_build_reward()
 	_add_exit()
+	# The thin scenes still spawn the player at z = 8, which is behind the
+	# entrance wall. Put them inside the first chamber instead.
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player != null:
+		player.global_position = Vector3(0.0, 0.2, 2.6)
 	if Game.state == Game.State.PLAYING:
 		return
 	Game.set_state(Game.State.PLAYING)
 
 
+func _room_center_z(index: int) -> float:
+	return -float(index) * ROOM_DEPTH
+
+
+## The hall runs south-to-north from the entrance. Every chamber has a lit
+## ceiling, side walls with collision, and a wide doorway to the next one.
 func _build_shell() -> void:
-	var floor_body := StaticBody3D.new()
-	floor_body.name = "Floor"
-	floor_body.collision_layer = 1
-	floor_body.collision_mask = 0
-	add_child(floor_body)
-	var floor_shape := CollisionShape3D.new()
-	var floor_box := BoxShape3D.new()
-	floor_box.size = Vector3(24.0, 0.4, 24.0)
-	floor_shape.shape = floor_box
-	floor_shape.position = Vector3(0.0, -0.2, 0.0)
-	floor_body.add_child(floor_shape)
+	var length := float(ROOMS) * ROOM_DEPTH + 6.0
+	var start_z := 5.0
+	var end_z := start_z - length
 
-	var floor_visual := MeshInstance3D.new()
-	floor_visual.name = "FloorVisual"
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(24.0, 24.0)
-	floor_visual.mesh = plane
-	floor_visual.position = Vector3(0.0, 0.01, 0.0)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.18, 0.16, 0.13)
-	floor_visual.material_override = material
-	add_child(floor_visual)
+	PART.box(self, "Floor", Vector3(0, -0.2, (start_z + end_z) * 0.5),
+		Vector3(ROOM_WIDTH, 0.4, length), _floor_mat)
+	PART.collision(self, Vector3(ROOM_WIDTH, 0.4, length),
+		Vector3(0, -0.2, (start_z + end_z) * 0.5))
 
-	var light := OmniLight3D.new()
-	light.name = "QuestLight"
-	light.position = Vector3(0.0, 4.5, 0.0)
-	light.light_energy = 1.4
-	light.omni_range = 24.0
-	light.shadow_enabled = false
-	add_child(light)
+	# Long side walls and the two end walls.
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		PART.box(self, "SideWall", Vector3(side * ROOM_WIDTH * 0.5, WALL_HEIGHT * 0.5, (start_z + end_z) * 0.5),
+			Vector3(0.4, WALL_HEIGHT, length), _wall_mat)
+		PART.collision(self, Vector3(0.4, WALL_HEIGHT, length),
+			Vector3(side * ROOM_WIDTH * 0.5, WALL_HEIGHT * 0.5, (start_z + end_z) * 0.5))
+	for end in [start_z, end_z]:
+		PART.box(self, "EndWall", Vector3(0, WALL_HEIGHT * 0.5, end),
+			Vector3(ROOM_WIDTH, WALL_HEIGHT, 0.4), _wall_mat)
+		PART.collision(self, Vector3(ROOM_WIDTH, WALL_HEIGHT, 0.4),
+			Vector3(0, WALL_HEIGHT * 0.5, end))
+
+	# Cross walls split the hall into chambers, each with a central doorway.
+	for i in ROOMS - 1:
+		var z := _room_center_z(i) - ROOM_DEPTH * 0.5
+		var remainder := (ROOM_WIDTH - DOOR_WIDTH) * 0.5
+		for side_value in [-1.0, 1.0]:
+			var side: float = float(side_value)
+			var x: float = side * (DOOR_WIDTH * 0.5 + remainder * 0.5)
+			PART.box(self, "ChamberWall%d%s" % [i, "a" if side < 0.0 else "b"],
+				Vector3(x, WALL_HEIGHT * 0.5, z),
+				Vector3(remainder, WALL_HEIGHT, 0.4), _wall_mat)
+			PART.collision(self, Vector3(remainder, WALL_HEIGHT, 0.4),
+				Vector3(x, WALL_HEIGHT * 0.5, z))
+		PART.box(self, "DoorLintel", Vector3(0, WALL_HEIGHT - 0.4, z),
+			Vector3(DOOR_WIDTH, 0.8, 0.4), _trim_mat)
+
+	# One warm lamp per chamber so no room is a black box.
+	for i in ROOMS:
+		var lamp := OmniLight3D.new()
+		lamp.name = "ChamberLight%d" % i
+		lamp.position = Vector3(0, 3.4, _room_center_z(i))
+		lamp.light_color = Color(0.82, 0.72, 0.55).lerp(_palette[1], 0.4)
+		lamp.light_energy = 1.6
+		lamp.omni_range = 16.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
+
+	# A few crates and a barrel per chamber break the long sightline without
+	# blocking the doorway.
+	for i in ROOMS:
+		var z := _room_center_z(i)
+		PART.box(self, "Crate", Vector3(-4.4, 0.45, z + 2.2), Vector3(1.0, 0.9, 1.0), _trim_mat)
+		PART.box(self, "Crate", Vector3(4.6, 0.35, z - 2.6), Vector3(1.2, 0.7, 0.9), _trim_mat)
+		PART.cylinder(self, "Barrel", Vector3(4.2, 0.55, z + 2.4), 0.42, 0.42, 1.1, _trim_mat,
+			Vector3.ZERO, 8)
+
+
+## Spreads objective points and enemies through the chambers instead of piling
+## them into one room. Points keep their authored x/z shape but land in a
+## different chamber each time.
+func _place(at: Vector3) -> Vector3:
+	var room := mini(int(_place_index / 3.0), ROOMS - 2)
+	_place_index += 1
+	return Vector3(
+		clampf(at.x, -5.2, 5.2),
+		at.y,
+		_room_center_z(room) + clampf(at.z * 0.45, -4.6, 4.6)
+	)
+
+
+func _build_entrance_note() -> void:
+	var note := NOTE_SCRIPT.new() as StaticBody3D
+	if note == null:
+		return
+	note.name = "QuestBoard"
+	note.position = Vector3(-4.6, 0.9, 4.4)
+	var definition := QuestlineExpansion.find_questline(quest_id)
+	if not definition.is_empty():
+		note.set("note_title", String(definition.get("title", "Quest")))
+		note.set("note_role", "Quest note")
+		note.set("lines", PackedStringArray([String(definition.get("summary", ""))]))
+	note.collision_layer = 16
+	note.collision_mask = 0
+	note.add_to_group("interactable")
+	add_child(note)
+	PART.box(self, "BoardPost", Vector3(-4.6, 0.55, 4.4), Vector3(0.12, 1.1, 0.12), _trim_mat)
+
+
+## A reward chest in the last chamber. The quest still pays through its giver;
+## this is the place's own find, and it is saveable per quest.
+func _build_reward() -> void:
+	var chest := CHEST_SCENE.instantiate() as StaticBody3D
+	if chest == null:
+		return
+	chest.name = "QuestRewardChest"
+	chest.position = Vector3(0, 0.05, _room_center_z(ROOMS - 1) - 3.6)
+	chest.set("save_id", StringName("questline.%s.reward" % quest_id))
+	chest.set("loot_id", REWARD_ITEMS.get(quest_id, &"item.iron_ore"))
+	chest.set("amount", 2 if quest_id == &"quest.forgotten_fort" else 1)
+	chest.set("use_sprite", false)
+	add_child(chest)
 
 
 func _build_quest() -> void:
@@ -149,7 +285,7 @@ func _step(objective_id: StringName, title: String, at: Vector3, lines: Array) -
 	step.objective_id = objective_id
 	step.title = title
 	step.lines = PackedStringArray(lines)
-	step.position = at
+	step.position = _place(at)
 	add_child(step)
 
 
@@ -164,7 +300,7 @@ func _choice(
 	choice_node.title = title
 	choice_node.lines = PackedStringArray(lines)
 	choice_node.choices = choices.duplicate(true)
-	choice_node.position = at
+	choice_node.position = _place(at)
 	add_child(choice_node)
 
 
@@ -178,7 +314,7 @@ func _enemy(scene_path: String, objective_id: StringName, at: Vector3) -> void:
 	if enemy == null:
 		return
 	enemy.name = "QuestEnemy_%s" % objective_id
-	enemy.position = at
+	enemy.position = _place(at)
 	var relay := QuestlineDeathRelay.new()
 	relay.quest_id = quest_id
 	relay.objective_id = objective_id
@@ -200,9 +336,11 @@ const INTERIOR_EXIT_SCRIPT := preload("res://features/world/interiors/interior_e
 
 
 func _add_exit() -> void:
+	# Beside the arrival point, inside the first chamber, so it is findable on
+	# the way in and reachable on the way out.
 	var exit := Area3D.new()
 	exit.name = "ExitDoor"
-	exit.position = Vector3(0.0, 0.1, 8.0)
+	exit.position = Vector3(4.8, 0.1, 3.2)
 	exit.collision_layer = 0
 	exit.collision_mask = 2
 	exit.set_script(INTERIOR_EXIT_SCRIPT)
