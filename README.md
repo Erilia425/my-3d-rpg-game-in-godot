@@ -89,6 +89,43 @@ Working now:
 - F3 debug overlay showing FPS, state, camera mode, and position
 - Six core Autoload services, input map, named collision layers, audio buses
 
+### The revolver, its upgrades and its ammunition
+
+- **The Webley Mk IV**, an original simplified British World War II service
+  revolver (the art is drawn by the project; the only outside reference is a
+  public-domain Imperial War Museums photograph recorded in `CREDITS.md`).
+- **A gun upgrade station in the market square** sells five permanent upgrades:
+  **Scope**, **Crosshair**, **Range**, **Stabilization** and **Ammo Spaces**.
+- Upgrades are data, not code: `GunUpgrades` stores them as world flags, so a
+  reload cannot buy or lose one twice.
+- **Ammunition found in the world** where it makes sense: a cartridge box in the
+  testing house, and more in the World War II battlefield and the forgotten
+  fort, instead of one infinite pool.
+- Firing is the existing ranged-weapon path: hold right-click to aim, release to
+  fire, with the revolver's own damage, reach, cooldown and ammo type.
+
+### Hiding, the graveyard and the Loose Shadow
+
+- **Hiding cabinets**: E or right-click a cabinet to step inside. While hidden,
+  noise and scent drop to nothing, creatures lose track of Rowan, and the world
+  keeps running so you can watch something walk past. E or right-click leaves.
+  One stands beside the graves and one in every abandoned house.
+- **The Loose Shadow** is a new enemy drawn from the Hollow's own lore: a
+  Wolding's shadow left behind after the body is gone ("Some appear with no body
+  at all; villagers call those Unbodied Woldings"). It has its own code-built
+  silhouette, not reused spider or hound art, and it takes health *and* memory
+  when it touches you.
+- **The graveyard is dread ground**: while Rowan stands among the stones a fog
+  surge summons faster, drains harder, and sends Loose Shadows out of the mist
+  instead of distant Tongues.
+
+### The apiary's pollen cycle
+
+- Little bees now fly a **real cycle** at Thatch's apiary: out to a flower,
+  forage, back to a hive, deposit, then out to the next flower. They are
+  decoration only — no collision, no groups, no save data — and the existing
+  particle swarm stays as the background haze.
+
 Not built yet:
 
 - More than two fixed save slots (manual + autosave)
@@ -138,6 +175,11 @@ godot --headless --path . tests/phase0_smoke.tscn
 godot --headless --path . tests/phase1_smoke.tscn
 godot --headless --path . tests/phase2_smoke.tscn
 godot --headless --path . tests/phase3_smoke.tscn
+godot --headless --path . tests/guns_smoke.tscn
+godot --headless --path . tests/gun_upgrades_smoke.tscn
+godot --headless --path . tests/bee_cycle_smoke.tscn
+godot --headless --path . tests/graveyard_smoke.tscn
+godot --headless --path . tests/final_ending_smoke.tscn
 ```
 
 `phase0_smoke` checks the autoloads, main scene, input actions, collision
@@ -162,8 +204,15 @@ future-version saves, chunk streaming from the `tests/fixtures/chunks/`
 fixtures, `chunk_origin` placement, the room's exit gate, the HUD clock, the
 town's continuous `Realm` node, and the pause-menu save/load buttons.
 
+`guns_smoke` and `gun_upgrades_smoke` cover the revolver, its ammo, and all five
+station upgrades. `bee_cycle_smoke` drives the apiary's pollen cycle through a
+full hive → flower → hive round trip. `graveyard_smoke` covers the Loose Shadow,
+the hiding cabinet beside the graves, the dread volume, and the faster graveyard
+fog surge. `final_ending_smoke` covers the ending scene and the release credits.
+
 They print `PHASE0_SMOKE_OK` / `PHASE1_SMOKE_OK` / `PHASE2_SMOKE_OK` /
-`PHASE3_SMOKE_OK` when everything passes.
+`PHASE3_SMOKE_OK`, plus `BEE_CYCLE_SMOKE_OK` / `GRAVEYARD_SMOKE_OK` and the
+other suites' own `..._OK` markers, when everything passes.
 
 Saves are written to `user://saves/slot_0/save.json` (manual/quicksave) and
 `user://saves/slot_1/save.json` (autosave); on Windows that is

@@ -24,7 +24,7 @@ func _ready() -> void:
 	_check(gun.id == &"item.gun", "stable Gun id")
 	_check(gun.display_name == "Webley Mk IV Revolver", "Gun name")
 	_check(gun.kind == ItemData.Kind.WEAPON, "Gun is a weapon")
-	_check(gun.equip_slot == ItemData.EquipSlot.RANGED, "Gun uses ranged slot")
+	_check(gun.equip_slot == ItemData.EquipSlot.MAIN_HAND, "Gun is held in the main hand")
 	_check(gun.ranged_damage > 0.0, "Gun has damage")
 	_check(gun.ranged_range > 0.0, "Gun has range")
 	_check(gun.projectile_speed > 0.0, "Gun has projectile speed")
@@ -45,8 +45,10 @@ func _ready() -> void:
 
 	_check(player.add_item(gun, 1) == 1, "Gun enters inventory")
 	_check(player.get_equipment_component().equip(&"item.gun"), "Gun can equip")
-	var equipped := player.get_equipment_component().get_ranged_weapon()
-	_check(equipped != null and equipped.id == &"item.gun", "Gun is active ranged weapon")
+	var equipped := player.get_equipment_component().get_active_ranged()
+	_check(equipped != null and equipped.id == &"item.gun", "A main-hand gun is an active ranged weapon")
+	_check(player.try_unequip(&"item.gun"), "The gun can be unequipped again")
+	_check(player.try_equip(&"item.gun"), "The gun can be re-equipped for the firing checks")
 
 	var ranged = player.find_child("PlayerRanged", true, false)
 	_check(ranged != null, "PlayerRanged exists")

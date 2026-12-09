@@ -39,8 +39,10 @@ func _build_art() -> void:
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.shaded = false
 	sprite.double_sided = true
-	sprite.pixel_size = 0.9 / float(maxi(ART.get_height(), 1))
-	sprite.position.y = 0.45
+	# Tall enough to meet a chest-height swing. The old 0.9 m body sat under the
+	# melee sphere and read as unhittable even when it was standing in front of you.
+	sprite.pixel_size = 1.3 / float(maxi(ART.get_height(), 1))
+	sprite.position.y = 0.65
 	add_child(sprite)
 
 	# A faint glow makes the pale spider visible in the dark silkworks.

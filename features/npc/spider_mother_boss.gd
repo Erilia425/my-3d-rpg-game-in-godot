@@ -253,6 +253,8 @@ func _maybe_awaken() -> void:
 	var player := _current_player()
 	if player == null:
 		return
+	if HidingState.is_hidden():
+		return
 	if _mother.global_position.distance_to(player.global_position) > awaken_range:
 		return
 	_awaken()
@@ -389,6 +391,8 @@ func _update_hearing(player: PlayerController) -> void:
 
 
 func _can_hear_player(player: PlayerController) -> bool:
+	if HidingState.is_hidden():
+		return false
 	var movement := Vector2(player.velocity.x, player.velocity.z).length()
 	if movement < 0.25:
 		return false

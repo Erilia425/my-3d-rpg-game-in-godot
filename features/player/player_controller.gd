@@ -85,6 +85,12 @@ var _head_stand_height := 0.0
 var _run_engaged := false
 var _crouching := false
 var _sitting := false
+## Hiding is transient, like sitting: the spot owns where the body goes while
+## hidden, and this controller owns how to get back out. `HidingState` is only a
+## static read flag so creatures never need to scan the tree for the player.
+var _hide_spot: Node = null
+var _hide_return_position := Vector3.ZERO
+var _hide_return_yaw := 0.0
 var _last_forward_press_msec := -100000
 ## Multiplier applied to every ground speed while standing in an environment
 ## that slows the player (river wading, later mud or snow). `1.0` is normal.
@@ -119,6 +125,9 @@ var _sense_timer := 0.0
 
 func _ready() -> void:
 	add_to_group(&"saveable")
+	# A new scene always starts outside any cabinet, even if the previous scene
+	# was left mid-hide, so the static flag can never leak across a load.
+	HidingState.reset()
 	_head_stand_height = _head.position.y
 	_equipment.setup(_inventory)
 
@@ -442,6 +451,8 @@ func _bank_travel_practice(from: Vector3, crouching: bool, delta: float) -> void
 ## range. There is no sound propagation system, so this one number is the whole
 ## stealth model: walking, running and landing change it, and armour does not.
 func get_noise_level() -> float:
+	if HidingState.is_hidden():
+		return 0.15
 	var noise := 1.0
 	if Progression.has_skill(Progression.SKILL_QUIET_STEPS):
 		noise -= 0.2 * float(
@@ -458,6 +469,8 @@ func get_noise_level() -> float:
 ## leaves more of it, and Hidden Scent thins what is left. Creatures read this
 ## beside `get_noise_level()` when they decide whether to give chase.
 func get_scent_level() -> float:
+	if HidingState.is_hidden():
+		return 0.15
 	var scent := 1.0
 	if _run_engaged:
 		scent += 0.15
@@ -789,6 +802,19 @@ func try_equip(id: StringName) -> bool:
 	return _equipment.equip(id)
 
 
+## Takes a worn item back into the bag. Returns false when the bag is full or the
+## item is not worn, so the UI never reports a silent success.
+func try_unequip(id: StringName) -> bool:
+	var slot := _equipment.find_slot(id)
+	if slot < 0:
+		return false
+	return _equipment.unequip(slot)
+
+
+func is_equipped(id: StringName) -> bool:
+	return _equipment.find_slot(id) >= 0
+
+
 ## Consumes a consumable. Returns false when nothing was restored.
 func use_item(id: StringName) -> bool:
 	var data := ItemDatabase.get_item(id)
@@ -1022,6 +1048,56 @@ func is_sitting() -> bool:
 	return _sitting
 
 
+## E on a hiding cabinet asks the player to step inside. The cabinet passes its
+## own inside position and facing; the player remembers where to come back to.
+## Movement and look are suspended, but the world keeps running: enemies should
+## still walk past while Rowan is hidden, which is the whole point.
+func enter_hiding(spot: Node) -> void:
+	if HidingState.is_hidden() or spot == null:
+		return
+	_hide_return_position = global_position
+	_hide_return_yaw = rotation.y
+	_hide_spot = spot
+	_sitting = false
+	_run_engaged = false
+	_crouching = false
+	HidingState.set_hidden(true)
+	set_ui_blocked(true)
+	_interaction_component.call("set_paused", true)
+	velocity = Vector3.ZERO
+	var inside: Variant = spot.get("hide_position")
+	if inside is Vector3:
+		teleport_to(inside)
+	var yaw: Variant = spot.get("hide_yaw")
+	if yaw is float:
+		rotation.y = float(yaw)
+	if is_instance_valid(_visual):
+		_visual.visible = false
+
+
+## Called by the cabinet's E/right-click handler and on load. Never leaves the
+## player stuck inside: the saved position is restored with the original facing.
+func leave_hiding() -> void:
+	if not HidingState.is_hidden():
+		return
+	HidingState.set_hidden(false)
+	_hide_spot = null
+	teleport_to(_hide_return_position)
+	rotation.y = _hide_return_yaw
+	if is_instance_valid(_visual):
+		_visual.visible = not is_first_person()
+	_interaction_component.call("set_paused", false)
+	set_ui_blocked(false)
+
+
+func is_hidden() -> bool:
+	return HidingState.is_hidden()
+
+
+func get_hiding_spot() -> Node:
+	return _hide_spot
+
+
 ## Plays the swing clip and holds the locomotion machine off until it finishes.
 func play_attack_animation() -> void:
 	if _attack_lock > 0.0 or _animation_player == null:
@@ -1070,6 +1146,7 @@ func save_data() -> Dictionary:
 
 func load_data(data: Dictionary) -> void:
 	stand_up()
+	leave_hiding()
 	_head.position.y = _head_stand_height
 
 	var position: Array = data.get("position", [])

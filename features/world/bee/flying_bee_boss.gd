@@ -104,6 +104,8 @@ func _physics_process(delta: float) -> void:
 	_player = get_tree().get_first_node_in_group(&"player") as Node3D
 	if _player == null:
 		return
+	if HidingState.is_hidden():
+		return
 	if not engaged and global_position.distance_to(_player.global_position) <= 16.0:
 		_engage()
 

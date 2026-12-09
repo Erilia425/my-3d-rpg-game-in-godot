@@ -105,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed(&"block"):
-		if _equipment.get_ranged_weapon() == null:
+		if _equipment.get_active_ranged() == null:
 			return
 		_begin_aim()
 		get_viewport().set_input_as_handled()
@@ -125,7 +125,7 @@ func _begin_aim() -> void:
 	if _aim_camera != null:
 		_base_fov = _aim_camera.fov
 	_play(_snd_draw, -11.0)
-	var equipped := _equipment.get_ranged_weapon()
+	var equipped := _equipment.get_active_ranged()
 	if _is_gun(equipped):
 		_build_pose(&"gun")
 	else:
@@ -161,7 +161,7 @@ func _is_gun(weapon: ItemData) -> bool:
 
 
 func _active_zoom_steps() -> Array[float]:
-	var weapon := _equipment.get_ranged_weapon()
+	var weapon := _equipment.get_active_ranged()
 	if _is_gun(weapon):
 		if GunUpgrades.has_upgrade(GunUpgrades.SCOPE):
 			return [40.0, 24.0, 12.0]
@@ -172,7 +172,7 @@ func _active_zoom_steps() -> Array[float]:
 ## Fires one shot when everything is ready. Returns false only when there is no
 ## ranged weapon equipped, so the press can fall through.
 func try_fire() -> bool:
-	var weapon := _equipment.get_ranged_weapon()
+	var weapon := _equipment.get_active_ranged()
 	if weapon == null:
 		return false
 	if _cooldown > 0.0:

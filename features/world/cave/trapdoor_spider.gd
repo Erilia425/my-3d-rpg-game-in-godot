@@ -135,6 +135,8 @@ func _set_hidden() -> void:
 
 
 func _on_line_crossed(body: Node3D) -> void:
+	if HidingState.is_hidden():
+		return
 	if state != State.HIDDEN or not body.is_in_group(&"player"):
 		return
 	_target = body.global_position
@@ -155,6 +157,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if state == State.GUARD:
+		if HidingState.is_hidden():
+			return
 		var player := get_tree().get_first_node_in_group(&"player") as Node3D
 		if player == null:
 			return

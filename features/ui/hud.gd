@@ -432,7 +432,10 @@ func _update_action_button() -> void:
 	if data.is_consumable():
 		_action_button.text = "Use"
 	elif data.is_equipment():
-		_action_button.text = "Equip"
+		if _player != null and _player.is_equipped(data.id):
+			_action_button.text = "Unequip"
+		else:
+			_action_button.text = "Equip"
 	else:
 		_action_button.text = "Inspect"
 		_action_button.disabled = true
@@ -459,7 +462,10 @@ func _on_action_pressed() -> void:
 		return
 
 	if data.is_equipment():
-		_player.try_equip(id)
+		if _player.is_equipped(id):
+			_player.try_unequip(id)
+		else:
+			_player.try_equip(id)
 	elif data.is_consumable():
 		_player.use_item(id)
 

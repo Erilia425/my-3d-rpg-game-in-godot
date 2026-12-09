@@ -90,6 +90,9 @@ func _physics_process(delta: float) -> void:
 	var distance := INF
 	if is_instance_valid(_target):
 		distance = global_position.distance_to(_target.global_position)
+	# Inside a cabinet there is no line of sight, noise or scent to follow.
+	if HidingState.is_hidden():
+		distance = INF
 
 	# Quiet Presence shortens the distance at which this creature notices
 	# Rowan. It never makes an enemy blind: a close approach still aggroes.

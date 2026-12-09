@@ -89,7 +89,7 @@ func _ready() -> void:
 	_check(credits_text.contains("Godot Engine 4.7.2"), "In-game Credits includes Godot")
 	_check(credits_text.contains("Creative Commons Zero"), "In-game Credits includes CC0")
 	_check(credits_text.contains("MIT"), "In-game Credits includes MIT")
-	_check(credits_text.contains("Zivash, Inc."), "In-game Credits preserves proprietary notice")
+	_check(not credits_text.contains("Zivash, Inc."), "In-game Credits no longer ships proprietary notice")
 	_check(credits_text.contains("No API keys"), "In-game Credits includes no-secrets notice")
 	if credits_script is Node:
 		credits_script.queue_free()

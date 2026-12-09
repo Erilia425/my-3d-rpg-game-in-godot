@@ -362,9 +362,6 @@ visible = false
 [node name="Shelf" parent="Dressing" index="7"]
 visible = false
 
-[node name="Mushrooms" parent="Dressing" index="10"]
-visible = false
-
 [node name="TableLight" parent="Dressing" index="15"]
 visible = false
 

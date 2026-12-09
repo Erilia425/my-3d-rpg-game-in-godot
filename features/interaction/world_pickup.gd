@@ -54,6 +54,13 @@ func _ready() -> void:
 	if not save_id.is_empty():
 		add_to_group(&"saveable")
 
+	# Any pickup that names an item but not its own art uses the item's icon.
+	# Without this a revolver lay on the ground as a bare grey box.
+	if sprite_texture == null:
+		var icon_data := ItemDatabase.get_item(item_id)
+		if icon_data != null and icon_data.icon != null:
+			sprite_texture = icon_data.icon
+
 	if _sprite != null:
 		if sprite_texture != null:
 			_sprite.texture = sprite_texture

@@ -48,6 +48,20 @@ extends Node3D
 @export var summon_distance_min: float = 12.0
 @export var summon_distance_max: float = 17.0
 
+@export_group("Local danger")
+## Some ground is more afraid than the rest. While the player stands inside a
+## dread area (the graveyard), the mist bites harder: summons come sooner, the
+## drain is faster, and what it sends hits harder. These multipliers are applied
+## only while `local_danger` is on, so the rest of the town keeps the tuned feel.
+@export var local_summon_interval_scale: float = 0.45
+@export var local_drain_scale: float = 2.0
+@export var local_damage_scale: float = 1.6
+## What the mist sends while standing on dread ground. The graveyard keeps its
+## own creature, so the danger is not only a faster number but a different thing.
+@export var local_summon_scene: PackedScene = preload(
+	"res://features/world/graveyard/loose_shadow.tscn"
+)
+
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _sun_energy: float = 1.0
@@ -58,6 +72,7 @@ var _whispered: bool = false
 var _summon_timer: float = 0.0
 var _summoned: Array[Node] = []
 var _heard_the_mist: bool = false
+var _local_danger: bool = false
 
 
 func _ready() -> void:
@@ -137,6 +152,26 @@ func is_dangerous() -> bool:
 	return dangerous
 
 
+## The graveyard (or any dread area) turns the same weather up. A plain Area3D
+## calls this while the player is inside it; nothing is saved, because the
+## danger belongs to the ground, not to Rowan.
+func set_local_danger(active: bool) -> void:
+	_local_danger = active
+
+
+func get_local_danger() -> bool:
+	return _local_danger
+
+
+## Seconds between summons at the current danger. Lower means the mist empties
+## itself faster, which is exactly what the graves should feel like.
+func get_effective_summon_interval() -> float:
+	var interval := summon_interval
+	if _local_danger:
+		interval *= local_summon_interval_scale
+	return maxf(interval, 0.5)
+
+
 ## Living fog creatures spawned by this surge.
 func get_summon_count() -> int:
 	return _living_summons()
@@ -145,23 +180,30 @@ func get_summon_count() -> int:
 ## The mist's teeth: it drinks the player's memory charge, frays the silk holding
 ## it together, and now and then something walks out of the white.
 func _haunt(delta: float) -> void:
+	# A hidden Rowan is not in the mist at all: no drain, no summons.
+	if HidingState.is_hidden():
+		return
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	if player == null:
 		return
 
+	var drain := local_drain_scale if _local_danger else 1.0
 	var stats := player.get_node_or_null("StatsComponent") as StatsComponent
 	if stats != null:
 		if memory_drain_per_second > 0.0:
 			stats.set_memory(
-				maxf(stats.get_memory() - memory_drain_per_second * delta, 0.0)
+				maxf(stats.get_memory() - memory_drain_per_second * drain * delta, 0.0)
 			)
 		if silk_drain_per_second > 0.0:
-			stats.damage_silk(silk_drain_per_second * delta)
+			stats.damage_silk(silk_drain_per_second * drain * delta)
 
 	_summon_timer -= delta
-	if _summon_timer > 0.0 or summon_scene == null:
+	var scene: PackedScene = summon_scene
+	if _local_danger and local_summon_scene != null:
+		scene = local_summon_scene
+	if _summon_timer > 0.0 or scene == null:
 		return
-	_summon_timer = summon_interval
+	_summon_timer = get_effective_summon_interval()
 	if _living_summons() >= max_summons:
 		return
 
@@ -172,9 +214,13 @@ func _haunt(delta: float) -> void:
 	var parent := get_parent()
 	if parent == null:
 		return
-	var creature := summon_scene.instantiate() as Node3D
+	var creature := scene.instantiate() as Node3D
 	parent.add_child(creature)
 	creature.global_position = spot
+	# Scaled after the child's own `_ready()` has applied the Ledger multiplier,
+	# so the graveyard hardens the same creature instead of overwriting it.
+	if _local_danger and creature.get("attack_damage") != null:
+		creature.set("attack_damage", float(creature.get("attack_damage")) * local_damage_scale)
 	_summoned.append(creature)
 	# A first encounter is a story fact, not a transient effect: the menu reads
 	# it later to decide whether the watcher at the forest edge has a name.

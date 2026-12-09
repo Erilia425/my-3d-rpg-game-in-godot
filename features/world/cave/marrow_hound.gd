@@ -165,6 +165,8 @@ func _physics_process(delta: float) -> void:
 	var distance := INF
 	if is_instance_valid(_player):
 		distance = global_position.distance_to(_player.global_position)
+	if HidingState.is_hidden():
+		distance = INF
 
 	if distance > aggro_range:
 		velocity.x = 0.0

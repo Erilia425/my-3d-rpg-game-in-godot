@@ -172,6 +172,15 @@ const LORE_WELL_SCENE := preload("res://features/interaction/lore_well.tscn")
 ## Thatch's apiary: the bee yard on the open ground east of the Hive Tower. The
 ## tower stores and sells the honey; the yard is where the bees actually live.
 const APIARY := Vector2(68.5, -42.5)
+## Ambient pollen cycle: a few bees that visibly travel between the apiary
+## flowers and the hives. Decoration only; no groups, collision or save data.
+const BEE_CYCLE_SCRIPT := preload("res://features/world/town/bee_cycle.gd")
+## A hiding cabinet beside the graves. It is scenery with an interaction, not a
+## saveable: only the one-shot discovery flag is persistent.
+const HIDING_SPOT_SCRIPT := preload("res://features/hiding/hiding_spot.gd")
+## The graveyard's own creature: a Loose Shadow, canon's bodiless Wolding shadow.
+const LOOSE_SHADOW_SCENE := preload("res://features/world/graveyard/loose_shadow.tscn")
+const CEMETERY_DREAD_SCRIPT := preload("res://features/world/graveyard/cemetery_dread.gd")
 ## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
 ## track, toward the road that leaves for Stonebridge; the two map pins remain
 ## separate so they can be discovered and fast-travelled to independently.
@@ -523,6 +532,9 @@ var _tuft_points: Array[Dictionary] = []
 ## stumps). They are batched into one MultiMesh per texture, so a meadow of
 ## flowers costs one draw call instead of hundreds. See AGENTS.md 10.2.
 var _ground_art: Array[Dictionary] = []
+## Exact flower centres, captured when each billboard is queued. The pollen
+## cycle reads these instead of redrawing the shared flower RNG stream.
+var _flower_points: Array[Vector2] = []
 ## Keyed copies of PATCH_REGIONS, built once on first use (see _keyed_patch).
 var _patch_textures: Array[Texture2D] = []
 
@@ -570,6 +582,7 @@ func _ready() -> void:
 	_liminal_crossings()
 	_woldings()
 	_more_district_stories()
+	_cemetery_hiding()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
 	# before `_dressing()` batches the ground art.
@@ -1469,7 +1482,17 @@ func _farm_cider_mill() -> void:
 	roof_left.rotation.z = 0.38
 	var roof_right := TownParts.box(self, "FarmhouseRoofRight", Vector3(house.x + 1.9, 3.2, house.y), Vector3(4.8, 0.28, 7.6), roof)
 	roof_right.rotation.z = -0.38
-	TownParts.box(self, "FarmhouseDoor", Vector3(house.x, 0.95, house_front + 0.12), Vector3(1.0, 1.9, 0.12), dark)
+	# A brown plank door, not a black slab: plank lines, a pale frame and a brass
+	# handle so the farmhouse entrance reads as a door from across the yard.
+	TownParts.box(self, "FarmhouseDoor", Vector3(house.x, 0.95, house_front + 0.12), Vector3(1.0, 1.9, 0.12), timber)
+	for i in 3:
+		TownParts.box(
+			self, "FarmhouseDoorPlank",
+			Vector3(house.x, 0.45 + float(i) * 0.55, house_front + 0.19),
+			Vector3(0.9, 0.03, 0.02), dark
+		)
+	TownParts.box(self, "FarmhouseDoorFrame", Vector3(house.x, 0.95, house_front + 0.06), Vector3(1.16, 2.0, 0.06), pale_wood)
+	TownParts.box(self, "FarmhouseDoorHandle", Vector3(house.x + 0.32, 0.98, house_front + 0.2), Vector3(0.08, 0.08, 0.06), grain)
 	for side in [-1.0, 1.0]:
 		TownParts.box(self, "FarmhouseWindow", Vector3(house.x + side * 2.35, 1.75, house.y + 3.58), Vector3(0.8, 0.72, 0.08), timber)
 		TownParts.box(self, "FarmhouseShutter", Vector3(house.x + side * 2.35 - 0.52, 1.72, house.y + 3.62), Vector3(0.18, 0.85, 0.08), pale_wood)
@@ -3914,6 +3937,46 @@ func _road_sign_text(from: Vector2) -> String:
 ## the bees live. A player can check the hives once each game day and take one
 ## existing Hollow Honey item. Its saveable interaction preserves the daily
 ## limit across reloads.
+## A weathered cabinet at the edge of the grave plot, beside the path that
+## comes down from the square. It gives the graveyard something to sneak around
+## and a place to disappear when the mist thickens.
+func _cemetery_hiding() -> void:
+	var at := Vector3(6.5, 0.0, -57.5)
+	_clear.append(Vector3(at.x, 3.0, at.z))
+	var cabinet := HIDING_SPOT_SCRIPT.new() as StaticBody3D
+	cabinet.name = "CemeteryHidingCabinet"
+	cabinet.position = at
+	cabinet.set("spot_id", &"hiding.cemetery")
+	cabinet.set("hide_yaw", -1.2)
+	add_child(cabinet)
+
+	# Two Loose Shadows drift among the stones. They are ordinary saveable
+	# enemies: killed once, they stay gone. The hiding cabinet is how the player
+	# gets to watch one pass without being seen.
+	var spots := [
+		{"name": "LooseShadowA", "at": Vector3(15.5, 0.05, -61.5), "id": &"enemy.town.cemetery.shadow_a"},
+		{"name": "LooseShadowB", "at": Vector3(9.0, 0.05, -59.0), "id": &"enemy.town.cemetery.shadow_b"},
+	]
+	for spot in spots:
+		var shadow := LOOSE_SHADOW_SCENE.instantiate() as Node3D
+		shadow.name = String(spot["name"])
+		shadow.position = spot["at"]
+		shadow.set("save_id", spot["id"])
+		add_child(shadow)
+
+	# A dread volume over the graves. While the player stands in it, a fog surge
+	# summons faster, drains harder, and sends Loose Shadows instead of Guests.
+	var dread := CEMETERY_DREAD_SCRIPT.new() as Area3D
+	dread.name = "CemeteryDread"
+	dread.position = Vector3(13.0, 0.9, -60.0)
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 13.0
+	shape.shape = sphere
+	dread.add_child(shape)
+	add_child(dread)
+
+
 func _apiary() -> void:
 	var at := APIARY
 	_clear.append(Vector3(at.x, 9.0, at.y))
@@ -4111,6 +4174,29 @@ func _apiary() -> void:
 		_flower_drift(Vector2(at.x - 2.4 + float(i) * 1.5, at.y + 2.6), 0.9)
 
 	TownParts.merge_children(yard)
+
+	# The particle swarm above drifts at random. These bees do a job: they fly to
+	# a flower, forage, come back to a hive and go out again. Added after the
+	# static merge so `merge_children()` cannot bake the animated meshes away.
+	var cycle := BEE_CYCLE_SCRIPT.new()
+	cycle.name = "BeeCycle"
+	var local_flowers: Array[Vector2] = []
+	for p in _flower_points:
+		if p.distance_to(at) <= 12.0:
+			local_flowers.append(p - at)
+	if local_flowers.is_empty():
+		local_flowers = [Vector2(-2.4, 2.6), Vector2(-0.9, 2.6), Vector2(0.6, 2.6)]
+	cycle.flower_points = local_flowers
+	# Four hive entrances on the south run, then the two straw skeps.
+	cycle.hive_points = [
+		Vector3(-2.6, 0.48, -2.115),
+		Vector3(-0.85, 0.48, -2.115),
+		Vector3(0.9, 0.48, -2.115),
+		Vector3(2.65, 0.48, -2.115),
+		Vector3(2.75, 0.42, 1.35),
+		Vector3(2.75, 0.42, 2.5),
+	]
+	yard.add_child(cycle)
 
 
 ## One straight run of post-and-rail fence, with one cheap collision box along it.
@@ -5038,6 +5124,13 @@ func _flower_drift(at: Vector2, radius: float) -> void:
 ## randomness from the shared stream, so the colour pass cannot move a tree.
 func _flower_billboard(texture: Texture2D, at: Vector2, height: float) -> void:
 	_ground_art.append({"texture": texture, "x": at.x, "z": at.y, "height": height})
+	_flower_points.append(at)
+
+
+## Flower centres for ambient life such as the apiary's pollen cycle. Returns a
+## copy so a reader cannot mutate the realm's own list.
+func get_flower_points() -> Array[Vector2]:
+	return _flower_points.duplicate()
 
 
 ## Colour in drifts rather than confetti: a patch of blue, then a patch of pink,

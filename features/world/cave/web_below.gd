@@ -272,6 +272,22 @@ func _ledge(parent: Node3D, name: String, at: Vector3, size: Vector3) -> void:
 
 func _wall_piece(parent: Node3D, name: String, at: Vector3, size: Vector3) -> void:
 	TownParts.box(parent, name, at, size, _wall_mat)
+	# Walls are collision too. Without this the blockout had floors but no
+	# barriers, so the player could walk straight through every wall and skip
+	# both key doors.
+	var body := parent.get_node_or_null("WallCollision") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "WallCollision"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		parent.add_child(body)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = at
+	body.add_child(shape)
 	TownParts.collision(parent, size, at)
 
 

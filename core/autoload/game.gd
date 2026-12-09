@@ -459,6 +459,11 @@ func quit_to_menu() -> void:
 	autosave()
 	world_state.clear()
 	_door_return.clear()
+	# A menu must never hand control back to a paused tree or a captured mouse,
+	# even if a panel or a transition was mid-flight when the player asked.
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	UiPause.reset()
 	set_state(State.MAIN_MENU)
 	SceneRouter.goto_main_menu()
 

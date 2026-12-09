@@ -149,6 +149,8 @@ func _physics_process(delta: float) -> void:
 	var distance := INF
 	if is_instance_valid(_target):
 		distance = global_position.distance_to(_target.global_position)
+	if HidingState.is_hidden():
+		distance = INF
 
 	if distance > detection_range:
 		_wander(delta)

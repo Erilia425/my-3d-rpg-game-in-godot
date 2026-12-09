@@ -1,12 +1,12 @@
 # Credits
 
-**User clarification (2026-12-08):** only free / public-domain assets are intended for this project; all third-party assets should already be public domain. This note does not override a contradictory upstream `LICENSE` / `PROPRIETARY` notice shipped inside the repository, and it does not verify provenance for material not listed below. Verified CC0 + MIT credits are included; conflicts are retained rather than silently relicensing anything.
+**User clarification (2026-12-08, updated 2026-12-09):** only free / public-domain assets are intended for this project; all third-party assets should already be public domain. Two items that contradicted this were removed on the user's explicit authorization: the proprietary `addons/ziva_agent` addon and the unlicensed `assets/source_packs/3d/modular_terrain_collections.zip` source pack. This note does not verify provenance for material not listed below. Verified CC0 + MIT credits are included; nothing remaining is silently relicensed.
 
 ## Original project
 
 **Mycelgrove Hollow** (repository title: **rpg game**) — original project code, writing, generated and painted art, synthesised audio, recipes, lore-integrated scenes, and original tools created for this project.
 
-Original material in this repository remains the copyright of its original author(s); no additional game-content license is asserted here. No existing attribution or license notice has been removed.
+Original material in this repository remains the copyright of its original author(s); no additional game-content license is asserted here. No attribution or license notice for retained material has been removed.
 
 Art and audio shipped in the project that are labelled original, generated, painted, synthesised, carried over from the companion **Hollow 2D** project, or created by the project authors are credited here as **Original / generated / companion Hollow 2D**. The separately verified third-party assets below retain their own licenses.
 
@@ -69,9 +69,8 @@ The following CC0 equirectangular HDRI sky panoramas are shipped in `assets/sky/
 
 ## Additional shipped source-only material / provenance status
 
-The following shipped repository material has **not** had complete originality or third-party license verification; no credit is invented. It is **not** silently reclassified as original. Confirm provenance + attribution + license before public/release use. Nothing here has been deleted.
+The following shipped repository material has **not** had complete originality or third-party license verification; no credit is invented. It is **not** silently reclassified as original. Confirm provenance + attribution + license before public/release use. The unlicensed `modular_terrain_collections.zip` pack was removed on the user's authorization; the items below remain unverified.
 
-- `assets/source_packs/3d/modular_terrain_collections.zip` — **source-only**; repository says no licence file; source-only until license verified. No in-game content is loaded from it. Possible external matches do not prove which original pack/version/license applies.
 - Loose source art in `assets/from_2d/source`, `assets/from_2d/source/downloads`, `assets/from_2d/frames`, `assets/from_2d/materials`, `assets/from_2d/sprites`, `assets/models/from_2d`, `tests`, `reference`, `fern_review`, and other source directories — verify original provenance + third-party license + attribution where applicable. Shipped in-game art not listed above is not claimed to be third-party; it is claimed only as **original / generated / companion Hollow 2D** where supported by project records.
 - `assets/models/hollow_woodland_cottage.glb` — project notes say it was copied from a user-supplied Blender scene + GLB; verify underlying mesh/texture provenance + license. Other user-supplied `assets`, `assets/source_packs`, `assets/models`, `assets/from_2d`, `tests`, `downloads`, `Backups`, `shared`, `lore`, and companion-project material require source checking before release.
 - Source-pack `README` notices and bundled zipped `License.txt`, `license.txt`, `3TD_CC0_License_EULA.pdf`, `CREDITS.TXT`, `ATTRIBUTIONS`, `COPYRIGHT`, `LICENSE`, `LICENCE`, or `NOTICE` files, where present, are retained; no bundled notice was removed.
@@ -114,13 +113,9 @@ These are shipped in repository or used to produce shipped content. They are not
 - Preserve `addons/orca/LICENSE`, `addons/orca/native`, provider SDK, native-component, generated-icon, and other attributions/licenses. No claim is made that every bundled native/provider component inherits Orca’s top-level MIT license.
 - Full MIT license text: `addons/orca/LICENSE`.
 
-### Ziva Agent
+### Removed for licensing
 
-- **Ziva Agent**, `addons/ziva_agent`, shipped native binaries + addon content.
-- License: **Proprietary License**, copyright **(c) 2025–2026 Zivash, Inc.; Ziva**, all rights reserved.
-- No permission is granted to copy, modify, distribute, sublicense, or use except as expressly authorized by Ziva in writing. Written permission or verified inclusion rights are required before public/full-source distribution; **nothing is deleted or relicensed here**.
-- License contact: `license@ziva.sh`. License notice: `addons/ziva_agent/LICENSE.md`.
-- Project scans find no secrets; proprietary licensing is separate from secret scanning.
+- `addons/ziva_agent` (proprietary) and `assets/source_packs/3d/modular_terrain_collections.zip` (no licence) were removed on the user's explicit authorization on 2026-12-09. Neither was loaded by the game; no save, scene or input data referenced them.
 
 ### Blender
 

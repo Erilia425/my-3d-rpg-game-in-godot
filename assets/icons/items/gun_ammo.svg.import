@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwjuufwoddfdt"
-path="res://.godot/imported/icon.svg-092e97b879f73eb599fff18ea13f23cb.ctex"
+uid="uid://dpmdkb3cvlndx"
+path="res://.godot/imported/gun_ammo.svg-7d17b92d1d1648398a59e79a8fdc7c4b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/ziva_agent/icon.svg"
-dest_files=["res://.godot/imported/icon.svg-092e97b879f73eb599fff18ea13f23cb.ctex"]
+source_file="res://assets/icons/items/gun_ammo.svg"
+dest_files=["res://.godot/imported/gun_ammo.svg-7d17b92d1d1648398a59e79a8fdc7c4b.ctex"]
 
 [params]
 

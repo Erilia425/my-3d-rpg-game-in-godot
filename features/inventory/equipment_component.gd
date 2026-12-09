@@ -89,6 +89,16 @@ func get_equipped(slot: int) -> ItemData:
 	return _equipped.get(slot) as ItemData
 
 
+## The slot holding `id`, or -1 when it is only in the bag. Used by the UI so a
+## worn item offers "Unequip" instead of silently failing to equip itself.
+func find_slot(id: StringName) -> int:
+	for slot in _equipped:
+		var data: ItemData = _equipped[slot]
+		if data != null and data.id == id:
+			return int(slot)
+	return -1
+
+
 func get_weapon() -> ItemData:
 	return get_equipped(ItemData.EquipSlot.MAIN_HAND)
 
@@ -96,6 +106,18 @@ func get_weapon() -> ItemData:
 ## The equipped bow, crossbow or staff. `null` when the ranged slot is empty.
 func get_ranged_weapon() -> ItemData:
 	return get_equipped(ItemData.EquipSlot.RANGED)
+
+
+## The weapon the player can actually shoot with. A ranged weapon in the main
+## hand works too, so a revolver held like a sword is not dead weight.
+func get_active_ranged() -> ItemData:
+	var ranged := get_equipped(ItemData.EquipSlot.RANGED)
+	if ranged != null:
+		return ranged
+	var main := get_equipped(ItemData.EquipSlot.MAIN_HAND)
+	if main != null and main.ranged_damage > 0.0:
+		return main
+	return null
 
 
 ## A copy of the instance data worn in `slot` (`uid`, `level`).

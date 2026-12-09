@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://features/stats/health_component.gd" id="2_health"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
-radius = 0.3
-height = 0.8
+radius = 0.45
+height = 1.4
 
 [node name="Threadling" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4

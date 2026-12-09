@@ -28,6 +28,8 @@ const TEETH_BASKET_SCRIPT := preload("res://features/interaction/teeth_basket.gd
 const MISSING_DRAWER_SCRIPT := preload("res://features/interaction/missing_things_drawer.gd")
 const ROWAN_AUNT_NOTE_SCRIPT := preload("res://features/interaction/rowan_aunt_note.gd")
 const STORAGE_SCRIPT := preload("res://features/interaction/cart_storage.gd")
+## A cabinet you can climb into. Only spooky/abandoned rooms get one for now.
+const HIDING_SPOT_SCRIPT := preload("res://features/hiding/hiding_spot.gd")
 const CINDER_BENCH_SCENE := preload("res://features/crafting/cinder_bench.tscn")
 const BAKING_STATION := preload("res://features/interaction/baking_station.gd")
 const WEAVING_LOOM := preload("res://features/interaction/weaving_loom.gd")
@@ -965,6 +967,18 @@ func _abandoned() -> void:
 	for i in 7:
 		TownParts.box(self, "Leaf", Vector3(-1.4 + (i % 4) * 0.6, 0.03, 0.2 + int(i / 4.0) * 0.7 + (i % 2) * 0.2), Vector3(0.16, 0.02, 0.1), _moss)
 	TownParts.box(self, "DustRug", Vector3(0.2, 0.02, 0.4), Vector3(2.4, 0.02, 2.0), _dark)
+
+	# A cupboard big enough to hide in. The abandoned houses are where the
+	# village's own cover stories end, so this is the first place to teach it.
+	var cabinet := HIDING_SPOT_SCRIPT.new() as StaticBody3D
+	cabinet.name = "HidingCabinet"
+	cabinet.position = Vector3(-_half.x + 1.0, 0.0, -1.4)
+	var key := String(scene_file_path.get_file().get_basename())
+	if key.is_empty():
+		key = String(name).to_snake_case()
+	cabinet.set("spot_id", StringName("hiding.abandoned.%s" % key))
+	cabinet.set("hide_yaw", 0.0)
+	add_child(cabinet)
 
 
 ## The imported 2D house: desk, table, chairs, bed, chest, shelf, and the ledger
