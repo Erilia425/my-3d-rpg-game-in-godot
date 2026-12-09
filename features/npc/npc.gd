@@ -70,6 +70,9 @@ const SCHEDULE_CHECK_INTERVAL := 0.5
 ## Optional additive kill state. Killing only hides and disables this villager;
 ## it invents no combat drop, quest consequence, faction reaction, or respawn.
 @export var killable: bool = true
+## Essential people (quest givers, teachers, keepers) cannot be killed, so a
+## swing can never brick a save by removing the only person who finishes a quest.
+@export var essential: bool = false
 @export var killed: bool = false
 @export var wander: bool = false
 ## World-space points walked between, in order and then looping.
@@ -265,7 +268,7 @@ func is_scheduled_active() -> bool:
 ## or NodePath. Scheduled day/night placements share the killed flag; revive
 ## restores both. No canonical post-death consequence is added.
 func kill() -> void:
-	if killed or not killable:
+	if killed or not killable or essential:
 		return
 	_set_killed(true)
 

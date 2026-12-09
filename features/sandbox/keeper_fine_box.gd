@@ -15,6 +15,19 @@ func _ready() -> void:
 	_build()
 
 
+func get_secondary_interaction_text() -> String:
+	if CrimeLog.get_bounty() <= 0:
+		return ""
+	return "Work off the bounty"
+
+
+func secondary_interact(_interactor: Node) -> bool:
+	if CrimeLog.get_bounty() <= 0:
+		return false
+	Events.notification_requested.emit(CrimeLog.work_off())
+	return true
+
+
 func get_interaction_text() -> String:
 	var bounty := CrimeLog.get_bounty()
 	if bounty <= 0:

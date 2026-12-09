@@ -70,6 +70,23 @@ func _check_town() -> void:
 			"spring brings pollen"
 		)
 
+	# Winter rain is snow: the rain emitter must be silent on a winter rain day.
+	# Direct child: the ambience node also has a child called "Weather".
+	var weather: Node = town.get_node_or_null("Weather")
+	_check(weather != null, "the town has weather")
+	if weather != null:
+		WorldClock.set_day(28)
+		weather.call("refresh_now")
+		_check(bool(weather.call("is_snowing")), "a winter rain day is snow")
+		_check(not bool(weather.call("is_raining")), "a winter rain day is not rain")
+		var rain := weather.get("_rain") as CPUParticles3D
+		_check(rain != null and not rain.emitting, "the rain emitter is silent in winter")
+		WorldClock.set_day(7)
+		weather.call("refresh_now")
+		_check(bool(weather.call("is_raining")), "a spring rain day is still rain")
+		_check(rain != null and rain.emitting, "the rain emitter runs in spring")
+	WorldClock.set_day(1)
+
 	var season_label: Node = town.find_child("SeasonLabel", true, false)
 	_check(season_label != null, "the HUD has a season line")
 	if season_label != null:

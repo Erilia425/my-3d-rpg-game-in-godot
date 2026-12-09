@@ -49,6 +49,24 @@ static func pay_fine() -> String:
 	return ""
 
 
+## Keeper labour: a second way out of the wanted state for a player with no
+## coins. Two hours of work clears ten coins of bounty.
+const WORK_OFF_BOUNTY := 10
+const WORK_OFF_HOURS := 2.0
+
+
+static func work_off() -> String:
+	var bounty := get_bounty()
+	if bounty <= 0:
+		return "The Keepers have no work for you today."
+	var reduced := mini(WORK_OFF_BOUNTY, bounty)
+	WorldState.set_counter(BOUNTY_COUNTER, bounty - reduced)
+	if bounty - reduced <= 0:
+		WorldState.set_fact(WANTED_FACT, false)
+	WorldClock.advance(WORK_OFF_HOURS)
+	return "You work two hours for the Keepers. %d coins of the bounty are cleared." % reduced
+
+
 static func reset() -> void:
 	WorldState.set_counter(BOUNTY_COUNTER, 0)
 	WorldState.set_fact(WANTED_FACT, false)

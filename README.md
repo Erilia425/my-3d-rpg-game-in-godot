@@ -144,6 +144,20 @@ Working now:
   L-shaped mill with a shrine cellar, a wide fort courtyard with two wings, and
   a narrow timbered mine shaft. The other seven share the six-chamber hall.
 
+### Essential people and working off a bounty
+
+- **Quest givers, teachers and keepers cannot be killed.** A blow on an essential
+  person is refused with a line from the Keepers, so a save can never lose the
+  only person who finishes a quest. Ordinary villagers can still be killed.
+- A wanted Rowan can **work off the bounty** at the fine box (right-click): two
+  hours of labour clears 10 coins, so being broke is never a dead end.
+
+### Property
+
+- The **old storehouse** by the market is for sale for 120 coins. Buy it at the
+  sign; its shelves then act as personal storage (the shipped cart-storage
+  panel). Ownership is saved as a world fact.
+
 ### Crime and the Keepers' fine
 
 - Killing a villager is a crime: the Keepers record a **bounty**, the town mood
@@ -223,6 +237,8 @@ godot --headless --path . tests/new_content_smoke.tscn
 godot --headless --path . tests/death_screen_smoke.tscn
 godot --headless --path . tests/seasons_smoke.tscn
 godot --headless --path . tests/crime_smoke.tscn
+godot --headless --path . tests/property_smoke.tscn
+godot --headless --path . tests/ui_layers_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 

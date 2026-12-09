@@ -53,6 +53,14 @@ func try_hit() -> Node:
 	# A villager has no HealthComponent; a landed blow calls `Npc.kill()`, which
 	# records the persisted `npc.<name>.killed` fact and hides that placement.
 	if best.is_in_group("npc") and best.has_method("kill"):
+		# Essential people shrug the blow off. Nothing is recorded, because the
+		# Keepers cannot be asked to price a killing that never happened.
+		if bool(best.get("essential")):
+			Events.notification_requested.emit(
+				"The Keepers will not allow this. %s steps back untouched."
+				% String(best.get("npc_name"))
+			)
+			return best
 		# Killing a villager is the crime the Keepers record. Read the person id
 		# before `kill()` hides the placement.
 		var person: StringName = &""

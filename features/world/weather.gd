@@ -44,7 +44,17 @@ func _ready() -> void:
 
 
 func is_raining() -> bool:
-	return _kind == RAIN
+	return _kind == RAIN and not Seasons.is_winter(WorldClock.get_day())
+
+
+## True on a winter precipitation day: the calendar says rain, the season says
+## snow. The rain emitter is silent and `SeasonDressing` provides the flakes.
+func is_snowing() -> bool:
+	return _kind == RAIN and Seasons.is_winter(WorldClock.get_day())
+
+
+func is_precipitating() -> bool:
+	return is_raining() or is_snowing()
 
 
 func is_misty() -> bool:
@@ -86,7 +96,9 @@ func _apply(day: int) -> void:
 	_kind = kind_for_day(day)
 
 	if _rain != null:
-		_rain.emitting = _kind == RAIN
+		# Winter rain falls as the season's own snow instead. The snow emitter
+		# lives in `SeasonDressing`; leaving the rain on would show both at once.
+		_rain.emitting = _kind == RAIN and not Seasons.is_winter(day)
 		if _rain.emitting:
 			_follow_player()
 

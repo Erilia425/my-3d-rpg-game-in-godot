@@ -183,6 +183,8 @@ const LOOSE_SHADOW_SCENE := preload("res://features/world/graveyard/loose_shadow
 const CEMETERY_DREAD_SCRIPT := preload("res://features/world/graveyard/cemetery_dread.gd")
 const SEASON_DRESSING_SCRIPT := preload("res://features/world/season_dressing.gd")
 const KEEPER_FINE_SCRIPT := preload("res://features/sandbox/keeper_fine_box.gd")
+const FOR_SALE_SCRIPT := preload("res://features/sandbox/for_sale_sign.gd")
+const OWNED_STORAGE_SCRIPT := preload("res://features/sandbox/owned_storehouse.gd")
 ## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
 ## track, toward the road that leaves for Stonebridge; the two map pins remain
 ## separate so they can be discovered and fast-travelled to independently.
@@ -585,6 +587,7 @@ func _ready() -> void:
 	_woldings()
 	_more_district_stories()
 	_keeper_fine_box()
+	_old_storehouse()
 	_new_vendors()
 	_cemetery_hiding()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
@@ -3951,6 +3954,39 @@ func _keeper_fine_box() -> void:
 	box.name = "KeeperFineBox"
 	box.position = Vector3(9.0, 0.0, -6.5)
 	add_child(box)
+
+
+## The sandbox's first property: a small storehouse for sale at the east edge of
+## the market. Before it is bought the shelves give no prompt; after, they use
+## the shipped cart-storage panel.
+func _old_storehouse() -> void:
+	var at := Vector3(15.5, 0.0, 8.0)
+	_clear.append(Vector3(at.x, 3.0, at.z))
+	var timber := TownParts.material(Color(0.4, 0.28, 0.16, 1), 0.9)
+	var roof := TownParts.material(Color(0.27, 0.22, 0.17, 1), 0.95)
+
+	TownParts.box(self, "StorehouseBack", Vector3(at.x, 1.3, at.z + 1.2),
+		Vector3(3.0, 2.6, 0.2), timber)
+	TownParts.collision(self, Vector3(3.0, 2.6, 0.2), Vector3(at.x, 1.3, at.z + 1.2))
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		TownParts.box(self, "StorehouseSide", Vector3(at.x + side * 1.5, 1.3, at.z),
+			Vector3(0.2, 2.6, 2.4), timber)
+		TownParts.collision(self, Vector3(0.2, 2.6, 2.4), Vector3(at.x + side * 1.5, 1.3, at.z))
+	TownParts.box(self, "StorehouseRoof", Vector3(at.x, 2.7, at.z),
+		Vector3(3.4, 0.18, 2.8), roof)
+
+	var storage := OWNED_STORAGE_SCRIPT.new() as StaticBody3D
+	storage.name = "OldStorehouseStorage"
+	storage.position = Vector3(at.x, 0.0, at.z - 0.7)
+	storage.set("save_id", &"storage.old_storehouse")
+	storage.set("storage_label", "Use your storehouse")
+	add_child(storage)
+
+	var sign := FOR_SALE_SCRIPT.new() as StaticBody3D
+	sign.name = "OldStorehouseSign"
+	sign.position = Vector3(at.x - 2.4, 0.0, at.z - 0.9)
+	add_child(sign)
 
 
 ## Three market traders the town was missing: a lapidary, a hunter and a river

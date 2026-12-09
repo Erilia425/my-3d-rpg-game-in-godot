@@ -96,6 +96,9 @@ extends Npc
 
 
 func _ready() -> void:
+	# A quest giver is essential by default: killing one would remove the only
+	# person who can finish the quest, which bricks that playthrough.
+	essential = true
 	super()
 	QuestlineExpansion.attach_to_npc(self)
 

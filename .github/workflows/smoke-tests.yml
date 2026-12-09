@@ -38,6 +38,8 @@ jobs:
               tests/new_content_smoke.tscn
               tests/death_screen_smoke.tscn
               tests/crime_smoke.tscn
+              tests/property_smoke.tscn
+              tests/ui_layers_smoke.tscn
           - group: world
             tests: >-
               tests/questlines_smoke.tscn

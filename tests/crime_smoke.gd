@@ -24,6 +24,19 @@ func _ready() -> void:
 	_check(CrimeLog.get_bounty() == 0, "a fresh game has no bounty")
 	_check(not CrimeLog.is_wanted(), "a fresh game is not wanted")
 
+	# Essential people cannot be removed, so a save cannot lose a quest giver.
+	var quest_npc := QuestNpc.new()
+	add_child(quest_npc)
+	var plain_npc := Npc.new()
+	add_child(plain_npc)
+	await get_tree().process_frame
+	quest_npc.kill()
+	_check(not quest_npc.killed, "an essential quest giver cannot be killed")
+	plain_npc.kill()
+	_check(plain_npc.killed, "an ordinary villager still can be")
+	quest_npc.queue_free()
+	plain_npc.queue_free()
+
 	CrimeLog.record_kill(&"npc.test_villager")
 	_check(CrimeLog.get_bounty() == CrimeLog.KILL_BOUNTY, "killing a villager records the bounty")
 	_check(CrimeLog.is_wanted(), "killing a villager makes Rowan wanted")
@@ -35,6 +48,19 @@ func _ready() -> void:
 	_check(not refused.is_empty(), "a fine without coins is refused")
 	_check(CrimeLog.get_bounty() == CrimeLog.KILL_BOUNTY, "a refused fine changes nothing")
 
+	# Keeper labour: no coins needed, and the clock moves on while working.
+	var time_before := WorldClock.get_time_string()
+	var rounds := 0
+	while CrimeLog.get_bounty() > 0 and rounds < 20:
+		CrimeLog.work_off()
+		rounds += 1
+	_check(CrimeLog.get_bounty() == 0, "working off the bounty clears it")
+	_check(not CrimeLog.is_wanted(), "working off the bounty clears the wanted flag")
+	_check(rounds == ceili(float(CrimeLog.KILL_BOUNTY) / CrimeLog.WORK_OFF_BOUNTY),
+		"each work period clears its share (%d)" % rounds)
+	_check(WorldClock.get_time_string() != time_before, "working off the bounty takes time")
+
+	CrimeLog.record_kill(&"npc.test_villager")
 	Progression.add_coins(60)
 	var paid := CrimeLog.pay_fine()
 	_check(paid.is_empty(), "the fine is paid when the coins are there")
