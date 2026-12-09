@@ -22,6 +22,8 @@ extends CanvasLayer
 @onready var _weapon_label: Label = %WeaponLabel
 @onready var _tool_label: Label = %ToolLabel
 @onready var _time_label: Label = %TimeLabel
+## Built in code, not in hud.tscn, and refreshed with the clock.
+var _season_label: Label
 @onready var _clock_timer: Timer = %ClockTimer
 @onready var _inventory_panel: Control = %InventoryPanel
 @onready var _item_list: ItemList = %ItemList
@@ -81,6 +83,7 @@ func _ready() -> void:
 	_prompt_panel.visible = false
 	_toast_label.modulate.a = 0.0
 	_inventory_panel.visible = false
+	_build_season_label()
 
 	_action_button.pressed.connect(_on_action_pressed)
 	_close_button.pressed.connect(close_inventory)
@@ -491,6 +494,33 @@ func _refresh_equipment() -> void:
 	_tool_label.text = "Tools: none" if tool == null else "Tool: %s" % tool.display_name
 
 
+## A second line under the clock, built in code so the shipped HUD scene keeps
+## its layout and unique names. TimeLabel's own text stays the exact clock stamp
+## the Phase 3 suite asserts.
+func _build_season_label() -> void:
+	if _time_label == null or _season_label != null:
+		return
+	_season_label = Label.new()
+	_season_label.name = "SeasonLabel"
+	_season_label.unique_name_in_owner = false
+	_season_label.anchor_left = 1.0
+	_season_label.anchor_right = 1.0
+	_season_label.offset_left = -260.0
+	_season_label.offset_right = -28.0
+	_season_label.offset_top = _time_label.offset_bottom + 2.0
+	_season_label.offset_bottom = _season_label.offset_top + 24.0
+	_season_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_season_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_season_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_season_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_season_label.add_theme_font_size_override("font_size", 14)
+	_season_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.68, 1))
+	_season_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_season_label.add_theme_constant_override("shadow_offset_x", 2)
+	_season_label.add_theme_constant_override("shadow_offset_y", 2)
+	_time_label.get_parent().add_child(_season_label)
+
+
 ## Death stops the run. `PlayerCombat` freezes the body; this owns the choice.
 func _on_player_died() -> void:
 	if _death_screen != null and _death_screen.has_method("show_death"):
@@ -505,6 +535,8 @@ func _refresh_clock() -> void:
 	# built, so it is refreshed on the same slow tick as the clock.
 	_player_name_label.text = CharacterProfile.get_display_name()
 	_time_label.text = WorldClock.get_time_string()
+	if _season_label != null:
+		_season_label.text = Seasons.describe(WorldClock.get_day())
 	_ledger_label.text = "Ledger: %s" % Ledger.get_state_word()
 	_town_label.text = "Town: %s" % WorldState.get_mood_word()
 	_note_ledger_escalation()

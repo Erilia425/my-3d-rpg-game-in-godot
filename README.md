@@ -144,6 +144,14 @@ Working now:
   L-shaped mill with a shrine cellar, a wide fort courtyard with two wings, and
   a narrow timbered mine shaft. The other seven share the six-chamber hall.
 
+### Seasons
+
+- Four seasons — **Spring, Summer, Autumn, Winter** — seven days each in a
+  28-day year, derived from the world clock (never saved, so any save is in the
+  season that day always had).
+- **Spring** drifts pollen, **Autumn** falls leaves, **Winter** snows, and the
+  HUD shows the season and day of the season under the clock.
+
 ### Death and reload
 
 - Death stops the run and shows a **death screen**: **Load last save** (the
@@ -205,6 +213,7 @@ godot --headless --path . tests/bee_cycle_smoke.tscn
 godot --headless --path . tests/graveyard_smoke.tscn
 godot --headless --path . tests/new_content_smoke.tscn
 godot --headless --path . tests/death_screen_smoke.tscn
+godot --headless --path . tests/seasons_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 

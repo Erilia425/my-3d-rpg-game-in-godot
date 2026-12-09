@@ -181,6 +181,7 @@ const HIDING_SPOT_SCRIPT := preload("res://features/hiding/hiding_spot.gd")
 ## The graveyard's own creature: a Loose Shadow, canon's bodiless Wolding shadow.
 const LOOSE_SHADOW_SCENE := preload("res://features/world/graveyard/loose_shadow.tscn")
 const CEMETERY_DREAD_SCRIPT := preload("res://features/world/graveyard/cemetery_dread.gd")
+const SEASON_DRESSING_SCRIPT := preload("res://features/world/season_dressing.gd")
 ## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
 ## track, toward the road that leaves for Stonebridge; the two map pins remain
 ## separate so they can be discovered and fast-travelled to independently.
@@ -599,6 +600,7 @@ func _ready() -> void:
 	_dressing()
 	_ground_forage()
 	TownParts.merge_children(self)
+	_season_dressing()
 
 	# Leaf crunch lives at the mill and listens for the player walking there.
 	var leaves_audio := AUTUMN_AUDIO_SCRIPT.new()
@@ -4021,6 +4023,14 @@ func _new_vendors() -> void:
 		keeper.set("scheduled", false)
 		keeper.set("wander", false)
 		add_child(keeper)
+
+
+## Snow, leaves or pollen, derived from today's season. Added after the static
+## merge so the emitter itself is never baked into a mesh.
+func _season_dressing() -> void:
+	var dressing := SEASON_DRESSING_SCRIPT.new()
+	dressing.name = "SeasonDressing"
+	add_child(dressing)
 
 
 ## A weathered cabinet at the edge of the grave plot, beside the path that

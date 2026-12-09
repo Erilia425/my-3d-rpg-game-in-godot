@@ -48,6 +48,7 @@ jobs:
               tests/world_state_smoke.tscn
           - group: content
             tests: >-
+              tests/seasons_smoke.tscn
               tests/phase7_activities_smoke.tscn
               tests/gathering_smoke.tscn
               tests/lore_pass_smoke.tscn

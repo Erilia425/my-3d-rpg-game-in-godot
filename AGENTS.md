@@ -1653,6 +1653,7 @@ Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/bee_cycle_smoke.
 Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/graveyard_smoke.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/new_content_smoke.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/death_screen_smoke.tscn
+Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/seasons_smoke.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/final_ending_smoke.tscn
 Godot_v4.7.2-stable_win64_console.exe --headless --path . tests/performance_baseline.tscn
 ```
@@ -2080,19 +2081,38 @@ The user is a beginner. Adapt explanations accordingly:
 
 | 2026-12-09 | **CI smoke tests and a Windows release pipeline.** Added `.github/workflows/smoke-tests.yml`: on every push/PR to `main` (and manually) it downloads Godot 4.7.2, imports the project once, then runs the smoke scenes in four parallel groups (`core`, `combat-content`, `world`, `content`) and fails unless each scene prints an `_OK` marker. Added `.github/workflows/release-windows.yml`: on a `v*` tag or manual dispatch it installs the export templates, imports, exports the new **Windows Desktop** preset (`export_presets.cfg` preset.1, x86_64, embedded PCK, `CREDITS.md` included) to `.export/windows/RPGGame.exe`, uploads it as an artifact and publishes it as the release asset. `.export/` stays ignored. No gameplay, input, collision, renderer or project-setting change. |
 
+| 2026-12-09 | **Scope decisions and the first seasonal slice.** The user answered four open questions: **four regular seasons**, **billboards to be replaced by models while keeping the source art**, **world scale limited only by what fits safely**, and **crime, factions, horses, property and marriage all in scope** (their lore is now listed under open questions). Seasons are implemented as a derived service, not saved state: `features/world/seasons.gd` (`class_name Seasons`) maps `WorldClock.day` to Spring/Summer/Autumn/Winter with a 7-day season and 28-day year, and `features/world/season_dressing.gd` adds one player-following particle emitter (pollen, none, leaves, snow) placed by `TownRealm` after the static merge. The HUD gained a code-built `SeasonLabel` under the clock without changing `TimeLabel` itself, so the Phase 3 clock assertion still holds. `Weather.kind_for_day()` is untouched, so the existing weather calendar and its checks are unchanged. `tests/seasons_smoke.tscn/.gd` covers the mapping, the wrap, the weather guard, the town dressing and the HUD line. No autoload, input action, collision, renderer or save-version change. |
+
 ## 16. Open questions
 
 These are undecided. Do not silently choose an answer.
 
 - Minimum target hardware and whether Steam Deck support matters.
 - Final keybindings and controller support priority.
-- Art style and placeholder asset pipeline.
-- World scale: number of regions, approximate map size, interior count.
-- Which sandbox systems are in scope: crafting, survival needs, horses, crime, factions, property ownership, marriage, modding.
 - Dialogue presentation: text-only, voice-over, or hybrid.
 - Localization languages and whether to localize from the start.
-- Weather and seasons.
 - Whether the game uses level scaling or fixed encounters.
+- **Crime:** what is illegal (theft, assault, killing NPCs?), who enforces it, and
+  whether the consequence is a fine, a bounty, jail, or exile.
+- **Factions:** which factions exist, what each wants, and how they relate to the
+  Hollow's existing powers (the Keepers, the Ledger, the Seamstress, the Hive).
+- **Horses:** are they ordinary animals, owned or stolen, where they are stabled,
+  and whether combat from horseback is allowed.
+- **Property:** what can be bought, what it costs, what it stores, and whether it
+  can be lost or inherited.
+- **Marriage:** who can be married, the customs and ceremony, and what changes
+  afterward.
+
+Answered on 2026-12-09 (scope decisions):
+
+- **Seasons:** four ordinary seasons (Spring, Summer, Autumn, Winter), seven days
+  each, 28-day year. Derived from `WorldClock.day`, never saved.
+- **Billboards:** replace flat billboards with real 3D models over time, but the
+  source art stays in the project; conversion must not discard the PNGs.
+- **World scale:** as many regions and interiors as can be added safely, with the
+  node and performance budgets treated as hard limits.
+- **Sandbox systems:** crime, factions, horses, property and marriage are all in
+  scope. Each needs its own lore answers above before content is built.
 
 Answered on 2026-11-15 and no longer open (recorded in
 `Shared_Lore/OPEN_QUESTIONS.md` under Q32):
