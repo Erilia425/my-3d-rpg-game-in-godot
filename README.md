@@ -144,6 +144,14 @@ Working now:
   L-shaped mill with a shrine cellar, a wide fort courtyard with two wings, and
   a narrow timbered mine shaft. The other seven share the six-chamber hall.
 
+### Crime and the Keepers' fine
+
+- Killing a villager is a crime: the Keepers record a **bounty**, the town mood
+  falls, that person remembers it, and the HUD shows `Wanted · N coin bounty`.
+- Pay it at the **Keeper's fine box** in the market square; paying clears the
+  bounty and the wanted flag. A refusal keeps the record. It persists through
+  the normal `world.state` save.
+
 ### Seasons
 
 - Four seasons — **Spring, Summer, Autumn, Winter** — seven days each in a
@@ -214,6 +222,7 @@ godot --headless --path . tests/graveyard_smoke.tscn
 godot --headless --path . tests/new_content_smoke.tscn
 godot --headless --path . tests/death_screen_smoke.tscn
 godot --headless --path . tests/seasons_smoke.tscn
+godot --headless --path . tests/crime_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 

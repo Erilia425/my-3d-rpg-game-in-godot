@@ -53,6 +53,12 @@ func try_hit() -> Node:
 	# A villager has no HealthComponent; a landed blow calls `Npc.kill()`, which
 	# records the persisted `npc.<name>.killed` fact and hides that placement.
 	if best.is_in_group("npc") and best.has_method("kill"):
+		# Killing a villager is the crime the Keepers record. Read the person id
+		# before `kill()` hides the placement.
+		var person: StringName = &""
+		if best.has_method(&"get_person_id"):
+			person = StringName(best.call(&"get_person_id"))
+		CrimeLog.record_kill(person)
 		best.call("kill")
 		hit_landed.emit(best, damage)
 		return best

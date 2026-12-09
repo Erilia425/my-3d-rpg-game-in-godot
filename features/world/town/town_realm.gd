@@ -182,6 +182,7 @@ const HIDING_SPOT_SCRIPT := preload("res://features/hiding/hiding_spot.gd")
 const LOOSE_SHADOW_SCENE := preload("res://features/world/graveyard/loose_shadow.tscn")
 const CEMETERY_DREAD_SCRIPT := preload("res://features/world/graveyard/cemetery_dread.gd")
 const SEASON_DRESSING_SCRIPT := preload("res://features/world/season_dressing.gd")
+const KEEPER_FINE_SCRIPT := preload("res://features/sandbox/keeper_fine_box.gd")
 ## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
 ## track, toward the road that leaves for Stonebridge; the two map pins remain
 ## separate so they can be discovered and fast-travelled to independently.
@@ -583,6 +584,7 @@ func _ready() -> void:
 	_liminal_crossings()
 	_woldings()
 	_more_district_stories()
+	_keeper_fine_box()
 	_new_vendors()
 	_cemetery_hiding()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
@@ -3940,6 +3942,17 @@ func _road_sign_text(from: Vector2) -> String:
 ## the bees live. A player can check the hives once each game day and take one
 ## existing Hollow Honey item. Its saveable interaction preserves the daily
 ## limit across reloads.
+## The Keepers' fine box, on the market square. It is the consequence of the
+## crime sandbox: killing a villager puts a price on Rowan, and this is where it
+## is paid. No guard map or jail is added.
+func _keeper_fine_box() -> void:
+	_clear.append(Vector3(9.0, 2.0, -6.5))
+	var box := KEEPER_FINE_SCRIPT.new() as StaticBody3D
+	box.name = "KeeperFineBox"
+	box.position = Vector3(9.0, 0.0, -6.5)
+	add_child(box)
+
+
 ## Three market traders the town was missing: a lapidary, a hunter and a river
 ## fisher. Each is a `VendorCounter` (fixed stock, favor discount) with its own
 ## villager standing behind it. They are built here instead of editing the

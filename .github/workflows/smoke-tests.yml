@@ -37,6 +37,7 @@ jobs:
               tests/graveyard_smoke.tscn
               tests/new_content_smoke.tscn
               tests/death_screen_smoke.tscn
+              tests/crime_smoke.tscn
           - group: world
             tests: >-
               tests/questlines_smoke.tscn

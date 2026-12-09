@@ -24,6 +24,8 @@ extends CanvasLayer
 @onready var _time_label: Label = %TimeLabel
 ## Built in code, not in hud.tscn, and refreshed with the clock.
 var _season_label: Label
+## Shown only while the Keepers have a price on Rowan.
+var _bounty_label: Label
 @onready var _clock_timer: Timer = %ClockTimer
 @onready var _inventory_panel: Control = %InventoryPanel
 @onready var _item_list: ItemList = %ItemList
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_toast_label.modulate.a = 0.0
 	_inventory_panel.visible = false
 	_build_season_label()
+	_build_bounty_label()
 
 	_action_button.pressed.connect(_on_action_pressed)
 	_close_button.pressed.connect(close_inventory)
@@ -521,6 +524,33 @@ func _build_season_label() -> void:
 	_time_label.get_parent().add_child(_season_label)
 
 
+func _build_bounty_label() -> void:
+	if _bounty_label != null or _time_label == null:
+		return
+	_bounty_label = Label.new()
+	_bounty_label.name = "BountyLabel"
+	_bounty_label.anchor_left = 1.0
+	_bounty_label.anchor_right = 1.0
+	_bounty_label.offset_left = -260.0
+	_bounty_label.offset_right = -28.0
+	var below := _time_label.offset_bottom + 2.0
+	if _season_label != null:
+		below = _season_label.offset_bottom + 2.0
+	_bounty_label.offset_top = below
+	_bounty_label.offset_bottom = below + 24.0
+	_bounty_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_bounty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bounty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_bounty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bounty_label.add_theme_font_size_override("font_size", 15)
+	_bounty_label.add_theme_color_override("font_color", Color(0.92, 0.55, 0.45, 1))
+	_bounty_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_bounty_label.add_theme_constant_override("shadow_offset_x", 2)
+	_bounty_label.add_theme_constant_override("shadow_offset_y", 2)
+	_bounty_label.visible = false
+	_time_label.get_parent().add_child(_bounty_label)
+
+
 ## Death stops the run. `PlayerCombat` freezes the body; this owns the choice.
 func _on_player_died() -> void:
 	if _death_screen != null and _death_screen.has_method("show_death"):
@@ -537,6 +567,11 @@ func _refresh_clock() -> void:
 	_time_label.text = WorldClock.get_time_string()
 	if _season_label != null:
 		_season_label.text = Seasons.describe(WorldClock.get_day())
+	if _bounty_label != null:
+		var bounty := CrimeLog.get_bounty()
+		_bounty_label.visible = bounty > 0
+		if bounty > 0:
+			_bounty_label.text = "Wanted · %d coin bounty" % bounty
 	_ledger_label.text = "Ledger: %s" % Ledger.get_state_word()
 	_town_label.text = "Town: %s" % WorldState.get_mood_word()
 	_note_ledger_escalation()
