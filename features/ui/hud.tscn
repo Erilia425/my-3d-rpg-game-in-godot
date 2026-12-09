@@ -1,6 +1,7 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://features/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://features/ui/death_screen.gd" id="9_death"]
 [ext_resource type="PackedScene" path="res://features/ui/map_screen.tscn" id="2_map"]
 [ext_resource type="PackedScene" path="res://features/dialogue/dialogue_window.tscn" id="3_dialogue"]
 [ext_resource type="PackedScene" path="res://features/ui/quest_journal.tscn" id="4_journal"]
@@ -434,3 +435,11 @@ mouse_filter = 2
 script = ExtResource("7_minimap")
 
 [node name="FieldNotes" parent="." instance=ExtResource("8_notes")]
+
+[node name="DeathScreen" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("9_death")

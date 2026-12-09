@@ -37,6 +37,7 @@ var _inspect_button: Button
 @onready var _dialogue_window: Control = get_node_or_null("DialogueWindow") as Control
 @onready var _minimap: Control = get_node_or_null("Minimap") as Control
 @onready var _field_notes: Control = get_node_or_null("FieldNotes") as Control
+@onready var _death_screen: Control = get_node_or_null("DeathScreen") as Control
 
 var _interact_key := "E"
 var _inventory_key := "I"
@@ -280,6 +281,7 @@ func _bind_player() -> void:
 	if _health != null:
 		_health.health_changed.connect(_on_health_changed)
 		_health.damaged.connect(_on_player_damaged)
+		_health.died.connect(_on_player_died)
 		_health_bar.max_value = _health.get_max_health()
 		_on_health_changed(_health.get_health(), _health.get_max_health())
 
@@ -487,6 +489,12 @@ func _refresh_equipment() -> void:
 	# is equipped. Both are shown so the player can see what E will allow.
 	var tool := _equipment.get_equipped(ItemData.EquipSlot.TOOL)
 	_tool_label.text = "Tools: none" if tool == null else "Tool: %s" % tool.display_name
+
+
+## Death stops the run. `PlayerCombat` freezes the body; this owns the choice.
+func _on_player_died() -> void:
+	if _death_screen != null and _death_screen.has_method("show_death"):
+		_death_screen.call("show_death")
 
 
 ## The clock advances every frame but the label only redraws twice a second.

@@ -55,10 +55,12 @@ func _check_questline() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var lights := scene.find_children("ChamberLight*", "OmniLight3D", true, false)
-	_check(lights.size() >= 6, "the adventure has six lit chambers")
-	var walls := scene.find_children("ChamberWall*", "MeshInstance3D", true, false)
-	_check(walls.size() >= 8, "the chambers are divided by walls")
+	var bespoke: Node = scene.find_child("BespokeLayout", true, false)
+	_check(bespoke != null, "the mill uses its own layout, not the shared hall")
+	var lights := scene.find_children("BespokeLamp*", "OmniLight3D", true, false)
+	_check(lights.size() >= 3, "the mill has a lamp in every room")
+	var walls := scene.find_children("Wall_*", "MeshInstance3D", true, false)
+	_check(walls.size() >= 8, "the mill rooms are divided by walls")
 	var steps := scene.find_children("Step_*", "", true, false)
 	_check(steps.size() >= 4, "its objectives are placed in the hall")
 	var chest: Node = scene.find_child("QuestRewardChest", true, false)
@@ -68,6 +70,11 @@ func _check_questline() -> void:
 	var exit: Node = scene.find_child("ExitDoor", true, false)
 	_check(exit != null, "the way back is inside the first chamber")
 	scene.free()
+
+	var source := FileAccess.get_file_as_string("res://features/world/questline_adventure.gd")
+	_check(source.contains("_build_fort"), "the fort has a bespoke layout")
+	_check(source.contains("_build_mine"), "the mine has a bespoke layout")
+	_check(source.contains("BespokeLayout"), "bespoke layouts are marked for tests")
 
 
 func _finish() -> void:

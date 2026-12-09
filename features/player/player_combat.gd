@@ -214,16 +214,8 @@ func _target_exposed(target: Node) -> bool:
 
 
 func _on_died() -> void:
-	# Placeholder death: there is no save system or death screen in Phase 2, so
-	# the player is frozen, then returned to where they started at full health.
+	# Death is a real stop now. The HUD's `DeathScreen` owns what happens next
+	# (load the newest save or return to the menu); this component only freezes
+	# the body so a dead Rowan cannot keep walking around.
 	Events.notification_requested.emit("You died")
 	_player.set_ui_blocked(true)
-	await get_tree().create_timer(1.5).timeout
-
-	if not is_instance_valid(_player):
-		return
-
-	_health.revive()
-	_player.global_position = _spawn_position
-	_player.velocity = Vector3.ZERO
-	_player.set_ui_blocked(false)

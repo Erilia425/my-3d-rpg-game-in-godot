@@ -51,6 +51,17 @@ var _palette: Array = []
 var _floor_mat: Material
 var _wall_mat: Material
 var _trim_mat: Material
+## Room centres for this adventure's layout. The shared hall fills six; the
+## bespoke mill, fort and mine fill three of their own.
+var _spots: Array[Vector3] = []
+
+## Three quests get a hand-shaped layout instead of the shared hall. The other
+## seven keep the hall so they are not all the same shape.
+const BESPOKE := [
+	&"quest.trouble_at_old_mill",
+	&"quest.forgotten_fort",
+	&"quest.devils_mine",
+]
 
 
 func _ready() -> void:
@@ -59,6 +70,11 @@ func _ready() -> void:
 	_wall_mat = PART.material(Color(_palette[0]).lightened(0.12), 0.96)
 	_trim_mat = PART.material(_palette[1], 0.9)
 	_build_shell()
+	if BESPOKE.has(quest_id):
+		var marker := Node3D.new()
+		marker.name = "BespokeLayout"
+		marker.set_meta("quest_id", quest_id)
+		add_child(marker)
 	_build_quest()
 	_build_entrance_note()
 	_build_reward()
@@ -77,9 +93,156 @@ func _room_center_z(index: int) -> float:
 	return -float(index) * ROOM_DEPTH
 
 
-## The hall runs south-to-north from the entrance. Every chamber has a lit
-## ceiling, side walls with collision, and a wide doorway to the next one.
 func _build_shell() -> void:
+	match quest_id:
+		&"quest.trouble_at_old_mill":
+			_build_mill()
+		&"quest.forgotten_fort":
+			_build_fort()
+		&"quest.devils_mine":
+			_build_mine()
+		_:
+			_build_hall()
+
+
+# --- bespoke layouts ---------------------------------------------------------
+
+## The mill: an entry room, a wide milling floor, and a shrine cellar reached
+## west through a short corridor. An L-shaped route, not a straight hall.
+func _build_mill() -> void:
+	_chamber(Vector3(0, 0, 0), Vector2(14, 10), ["s"])
+	_corridor(Vector3(0, 0, -5), Vector3(0, 0, -11), 4.5)
+	_chamber(Vector3(0, 0, -16), Vector2(16, 12), ["n", "w"])
+	_corridor(Vector3(-8, 0, -16), Vector3(-14, 0, -16), 4.5)
+	_chamber(Vector3(-20, 0, -16), Vector2(12, 12), ["e"])
+	# Mill furniture: a millstone, grain sacks and the shrine plinth.
+	PART.cylinder(self, "Millstone", Vector3(4.2, 0.55, -16), 1.2, 1.2, 0.5, _trim_mat, Vector3.ZERO, 16)
+	for i in 3:
+		PART.box(self, "GrainSack", Vector3(-4.5 + float(i) * 0.9, 0.35, -12.5),
+			Vector3(0.7, 0.7, 0.7), _trim_mat)
+	PART.box(self, "ShrinePlinth", Vector3(-20, 0.5, -19), Vector3(1.6, 1.0, 1.0), _trim_mat)
+	PART.cylinder(self, "ShrineCandle", Vector3(-20, 1.2, -19), 0.08, 0.08, 0.5, _trim_mat, Vector3.ZERO, 6)
+
+
+## The fort: a wide open courtyard with a barracks wing east and a command
+## room west. The courtyard is twice as wide as any hall chamber.
+func _build_fort() -> void:
+	_chamber(Vector3(0, 0, 0), Vector2(24, 14), ["n"])
+	_corridor(Vector3(0, 0, -7), Vector3(0, 0, -14), 5.0)
+	_chamber(Vector3(-8, 0, -19), Vector2(12, 10), ["e"])
+	_chamber(Vector3(8, 0, -19), Vector2(12, 10), ["w"])
+	_corridor(Vector3(-2, 0, -19), Vector3(-8, 0, -19), 4.5)
+	_corridor(Vector3(2, 0, -19), Vector3(8, 0, -19), 4.5)
+	# Courtyard cover: two palisade stubs and a well.
+	PART.box(self, "Palisade", Vector3(-8.5, 0.9, -3.0), Vector3(0.3, 1.8, 3.0), _trim_mat)
+	PART.box(self, "Palisade", Vector3(8.5, 0.9, -3.0), Vector3(0.3, 1.8, 3.0), _trim_mat)
+	PART.cylinder(self, "FortWell", Vector3(0, 0.45, -2.0), 0.9, 0.9, 0.9, _trim_mat, Vector3.ZERO, 12)
+	PART.box(self, "BarracksRack", Vector3(11, 0.8, -21), Vector3(0.2, 1.6, 2.4), _trim_mat)
+	PART.box(self, "CommandDesk", Vector3(-10, 0.45, -21), Vector3(2.0, 0.9, 1.0), _trim_mat)
+
+
+## The mine: a narrow shaft, a wider seam chamber and a deep ore room, with
+## timber supports along the way. A straight but claustrophobic route.
+func _build_mine() -> void:
+	_chamber(Vector3(0, 0, 0), Vector2(10, 10), ["n"])
+	_corridor(Vector3(0, 0, -5), Vector3(0, 0, -9), 4.0)
+	_chamber(Vector3(0, 0, -14), Vector2(10, 12), ["s", "n"])
+	_corridor(Vector3(0, 0, -20), Vector3(0, 0, -24), 4.0)
+	_chamber(Vector3(0, 0, -30), Vector2(14, 12), ["n"])
+	for z in [-7.0, -20.0, -26.0]:
+		for side_value in [-1.0, 1.0]:
+			var side: float = float(side_value)
+			PART.box(self, "MineSupport", Vector3(side * 3.0, 1.4, float(z)),
+				Vector3(0.3, 2.8, 0.3), _trim_mat)
+			PART.box(self, "MineBeam", Vector3(side * 1.6, 2.7, float(z)),
+				Vector3(3.4, 0.25, 0.3), _trim_mat)
+	for i in 4:
+		PART.sphere(self, "OreRock", Vector3(-4.0 + float(i) * 2.4, 0.4, -32.0 + float(i % 2)),
+			0.5 + 0.15 * float(i % 2), 0.6, _trim_mat)
+
+
+## One chamber: floor, four walls with door gaps on the listed sides, and a
+## lamp. Registers its centre so objective points land inside it.
+func _chamber(center: Vector3, size: Vector2, open: Array) -> void:
+	var half := size * 0.5
+	PART.box(self, "Floor", Vector3(center.x, -0.2, center.z),
+		Vector3(size.x, 0.4, size.y), _floor_mat)
+	PART.collision(self, Vector3(size.x, 0.4, size.y), Vector3(center.x, -0.2, center.z))
+	_wall_side(center, half, "n", size, open.has("n"))
+	_wall_side(center, half, "s", size, open.has("s"))
+	_wall_side(center, half, "w", size, open.has("w"))
+	_wall_side(center, half, "e", size, open.has("e"))
+	var lamp := OmniLight3D.new()
+	lamp.name = "BespokeLamp%d" % _spots.size()
+	lamp.position = Vector3(center.x, 3.4, center.z)
+	lamp.light_color = Color(0.82, 0.72, 0.55).lerp(_palette[1], 0.4)
+	lamp.light_energy = 1.7
+	lamp.omni_range = 18.0
+	lamp.shadow_enabled = false
+	add_child(lamp)
+	_spots.append(center)
+
+
+func _wall_side(center: Vector3, half: Vector2, side: String, size: Vector2, gap: bool) -> void:
+	var door := 3.2
+	var horizontal := side == "n" or side == "s"
+	var length := size.x if horizontal else size.y
+	if not gap:
+		var wall_size := Vector3(length, WALL_HEIGHT, 0.4) if horizontal else Vector3(0.4, WALL_HEIGHT, length)
+		var wall_at := center
+		match side:
+			"n": wall_at += Vector3(0, WALL_HEIGHT * 0.5, -half.y)
+			"s": wall_at += Vector3(0, WALL_HEIGHT * 0.5, half.y)
+			"w": wall_at += Vector3(-half.x, WALL_HEIGHT * 0.5, 0)
+			"e": wall_at += Vector3(half.x, WALL_HEIGHT * 0.5, 0)
+		PART.box(self, "Wall_%s_%d_%d" % [side, int(center.x), int(center.z)], wall_at, wall_size, _wall_mat)
+		PART.collision(self, wall_size, wall_at)
+		return
+	var remaining := maxf(length - door, 0.5) * 0.5
+	var offset := door * 0.5 + remaining
+	for side_value in [-1.0, 1.0]:
+		var s: float = float(side_value)
+		var wall_size := Vector3(remaining, WALL_HEIGHT, 0.4) if horizontal else Vector3(0.4, WALL_HEIGHT, remaining)
+		var wall_at := center
+		match side:
+			"n": wall_at += Vector3(s * offset, WALL_HEIGHT * 0.5, -half.y)
+			"s": wall_at += Vector3(s * offset, WALL_HEIGHT * 0.5, half.y)
+			"w": wall_at += Vector3(-half.x, WALL_HEIGHT * 0.5, s * offset)
+			"e": wall_at += Vector3(half.x, WALL_HEIGHT * 0.5, s * offset)
+		PART.box(self, "Wall_%s_%d_%d_%d" % [side, int(center.x), int(center.z), int(s)],
+			wall_at, wall_size, _wall_mat)
+		PART.collision(self, wall_size, wall_at)
+	var lintel_size := Vector3(door, WALL_HEIGHT - 2.4, 0.4) if horizontal else Vector3(0.4, WALL_HEIGHT - 2.4, door)
+	var lintel_at := center + Vector3(0, 2.4, 0)
+	match side:
+		"n": lintel_at += Vector3(0, 0, -half.y)
+		"s": lintel_at += Vector3(0, 0, half.y)
+		"w": lintel_at += Vector3(-half.x, 0, 0)
+		"e": lintel_at += Vector3(half.x, 0, 0)
+	PART.box(self, "Lintel_%s_%d_%d" % [side, int(center.x), int(center.z)], lintel_at, lintel_size, _trim_mat)
+
+
+## A floor strip between two chambers, with low side walls so it reads as a
+## passage rather than an open gap. Both ends are axis-aligned in every layout.
+func _corridor(from: Vector3, to: Vector3, width: float) -> void:
+	var mid := (from + to) * 0.5
+	var length := (to - from).length()
+	var along_z := absf(to.z - from.z) >= absf(to.x - from.x)
+	var size := Vector3(width, 0.4, length) if along_z else Vector3(length, 0.4, width)
+	PART.box(self, "CorridorFloor", Vector3(mid.x, -0.2, mid.z), size, _floor_mat)
+	PART.collision(self, size, Vector3(mid.x, -0.2, mid.z))
+	var wall_size := Vector3(0.3, WALL_HEIGHT, length) if along_z else Vector3(length, WALL_HEIGHT, 0.3)
+	for side_value in [-1.0, 1.0]:
+		var s: float = float(side_value)
+		var wall_at := Vector3(mid.x + s * width * 0.5, WALL_HEIGHT * 0.5, mid.z)
+		if not along_z:
+			wall_at = Vector3(mid.x, WALL_HEIGHT * 0.5, mid.z + s * width * 0.5)
+		PART.box(self, "CorridorWall", wall_at, wall_size, _wall_mat)
+		PART.collision(self, wall_size, wall_at)
+
+
+## The shared six-chamber hall used by the other seven quests.
+func _build_hall() -> void:
 	var length := float(ROOMS) * ROOM_DEPTH + 6.0
 	var start_z := 5.0
 	var end_z := start_z - length
@@ -119,6 +282,7 @@ func _build_shell() -> void:
 
 	# One warm lamp per chamber so no room is a black box.
 	for i in ROOMS:
+		_spots.append(Vector3(0, 0, _room_center_z(i)))
 		var lamp := OmniLight3D.new()
 		lamp.name = "ChamberLight%d" % i
 		lamp.position = Vector3(0, 3.4, _room_center_z(i))
@@ -142,12 +306,15 @@ func _build_shell() -> void:
 ## them into one room. Points keep their authored x/z shape but land in a
 ## different chamber each time.
 func _place(at: Vector3) -> Vector3:
-	var room := mini(int(_place_index / 3.0), ROOMS - 2)
+	if _spots.is_empty():
+		return at
+	var room := mini(int(_place_index / 3.0), maxi(_spots.size() - 2, 0))
 	_place_index += 1
+	var centre: Vector3 = _spots[room]
 	return Vector3(
-		clampf(at.x, -5.2, 5.2),
+		centre.x + clampf(at.x, -4.5, 4.5),
 		at.y,
-		_room_center_z(room) + clampf(at.z * 0.45, -4.6, 4.6)
+		centre.z + clampf(at.z * 0.45, -4.0, 4.0)
 	)
 
 
@@ -176,7 +343,8 @@ func _build_reward() -> void:
 	if chest == null:
 		return
 	chest.name = "QuestRewardChest"
-	chest.position = Vector3(0, 0.05, _room_center_z(ROOMS - 1) - 3.6)
+	var last: Vector3 = _spots.back() if not _spots.is_empty() else Vector3.ZERO
+	chest.position = Vector3(last.x, 0.05, last.z - 3.2)
 	chest.set("save_id", StringName("questline.%s.reward" % quest_id))
 	chest.set("loot_id", REWARD_ITEMS.get(quest_id, &"item.iron_ore"))
 	chest.set("amount", 2 if quest_id == &"quest.forgotten_fort" else 1)

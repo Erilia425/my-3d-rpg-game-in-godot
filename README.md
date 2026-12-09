@@ -137,9 +137,18 @@ Working now:
 
 - The ten expanded questlines (Old Mill, Hunter's Trail, Forgotten Fort, Shadows
   on Main Street, Lost Spellbook, Debt Collector, Echoes of the Battlefield,
-  Devil's Mine, A Noble Favor, Traveler in Black) are now **six-chamber
-  adventures** with walls, doorways, lighting, a readable quest board, enemies
-  placed through the hall, a saveable reward chest and an exit.
+  Devil's Mine, A Noble Favor, Traveler in Black) are **multi-room adventures**
+  with walls, doorways, lighting, a readable quest board, enemies placed through
+  the rooms, a saveable reward chest and an exit.
+- **Old Mill, Forgotten Fort and Devil's Mine have bespoke layouts**: an
+  L-shaped mill with a shrine cellar, a wide fort courtyard with two wings, and
+  a narrow timbered mine shaft. The other seven share the six-chamber hall.
+
+### Death and reload
+
+- Death stops the run and shows a **death screen**: **Load last save** (the
+  newest manual or autosave) or **Return to main menu**. Esc also returns to the
+  menu. The world is paused and the cursor released while it is open.
 
 Not built yet:
 
@@ -194,6 +203,8 @@ godot --headless --path . tests/guns_smoke.tscn
 godot --headless --path . tests/gun_upgrades_smoke.tscn
 godot --headless --path . tests/bee_cycle_smoke.tscn
 godot --headless --path . tests/graveyard_smoke.tscn
+godot --headless --path . tests/new_content_smoke.tscn
+godot --headless --path . tests/death_screen_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 
@@ -232,6 +243,24 @@ other suites' own `..._OK` markers, when everything passes.
 Saves are written to `user://saves/slot_0/save.json` (manual/quicksave) and
 `user://saves/slot_1/save.json` (autosave); on Windows that is
 `%APPDATA%\Godot\app_userdata\rpg game\saves\slot_<n>\save.json`.
+
+## CI and releases
+
+- **Smoke Tests** (`.github/workflows/smoke-tests.yml`) runs on every push and
+  pull request to `main` and on demand. It imports the project once, then runs
+  the smoke suites in four parallel groups and fails if any scene does not
+  print its `..._OK` marker.
+- **Release Windows Build** (`.github/workflows/release-windows.yml`) runs on a
+  `v*` tag or manually. It exports the `Windows Desktop` preset to
+  `.export/windows/RPGGame.exe`, uploads it as an artifact, and attaches it to
+  the GitHub release for tag builds.
+- Locally, with export templates installed:
+
+  ```text
+  godot --headless --path . --export-release "Windows Desktop" .export/windows/RPGGame.exe
+  ```
+
+  `.export/` is ignored by Git, so build output is never committed.
 
 ## Project structure
 
