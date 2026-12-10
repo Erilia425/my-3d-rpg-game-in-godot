@@ -152,6 +152,27 @@ Working now:
 - A wanted Rowan can **work off the bounty** at the fine box (right-click): two
   hours of labour clears 10 coins, so being broke is never a dead end.
 
+### Horse
+
+- A **hitching horse** stands at the south edge of the market. E mounts;
+  **E or Jump** dismounts. Riding is 1.7× walking speed, hides the walking body,
+  and is never saved, so a load always puts Rowan back on foot.
+
+### Factions
+
+- Two existing Hollow powers are read as factions: the **Keepers** (chapel
+  deeds, minus any bounty) and the **Hive** (Thatch's bee errands and apiary
+  work). A **standing board** in the market shows both.
+- A trusted name with the Keepers takes **20% off a fine**; a welcomed name with
+  the Hive gets a **second jar** at the daily apiary harvest.
+
+### Marriage
+
+- Propose at the market altar: E marries the name shown, right-click considers
+  another. It needs **trust 3**, no active bounty, and a **50-coin gift**.
+- The spouse moves into Rowan's house and marriage adds **+10 max stamina**.
+  The vows are saved as a quest flag.
+
 ### Property
 
 - The **old storehouse** by the market is for sale for 120 coins. Buy it at the
@@ -239,6 +260,9 @@ godot --headless --path . tests/seasons_smoke.tscn
 godot --headless --path . tests/crime_smoke.tscn
 godot --headless --path . tests/property_smoke.tscn
 godot --headless --path . tests/ui_layers_smoke.tscn
+godot --headless --path . tests/horse_smoke.tscn
+godot --headless --path . tests/factions_smoke.tscn
+godot --headless --path . tests/marriage_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 

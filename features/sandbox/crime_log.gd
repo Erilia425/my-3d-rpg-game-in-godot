@@ -42,8 +42,10 @@ static func pay_fine() -> String:
 	if bounty <= 0:
 		WorldState.set_fact(WANTED_FACT, false)
 		return "There is no bounty to pay."
-	if not Progression.spend_coins(bounty):
-		return "You cannot pay %d coins." % bounty
+	# Keepers who trust Rowan take a fifth off the price.
+	var cost := maxi(int(round(float(bounty) * FactionLog.fine_multiplier())), 1)
+	if not Progression.spend_coins(cost):
+		return "You cannot pay %d coins." % cost
 	WorldState.set_counter(BOUNTY_COUNTER, 0)
 	WorldState.set_fact(WANTED_FACT, false)
 	return ""

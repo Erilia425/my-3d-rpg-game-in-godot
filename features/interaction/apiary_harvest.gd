@@ -46,11 +46,12 @@ func interact(interactor: Node) -> void:
 		return
 	var inventory := interactor.call("get_inventory_component") as InventoryComponent
 	var honey := ItemDatabase.get_item(HONEY_ID)
-	if inventory == null or honey == null or inventory.add_item(honey, 1) != 1:
+	var amount := 1 + FactionLog.hive_harvest_bonus()
+	if inventory == null or honey == null or inventory.add_item(honey, amount) != amount:
 		Events.notification_requested.emit("Your inventory is full")
 		return
 	_last_harvest_day = today
-	Events.notification_requested.emit("Collected 1 Hollow Honey from the apiary")
+	Events.notification_requested.emit("Collected %d Hollow Honey from the apiary" % amount)
 
 
 func get_save_id() -> StringName:

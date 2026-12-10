@@ -40,6 +40,9 @@ jobs:
               tests/crime_smoke.tscn
               tests/property_smoke.tscn
               tests/ui_layers_smoke.tscn
+              tests/horse_smoke.tscn
+              tests/factions_smoke.tscn
+              tests/marriage_smoke.tscn
           - group: world
             tests: >-
               tests/questlines_smoke.tscn

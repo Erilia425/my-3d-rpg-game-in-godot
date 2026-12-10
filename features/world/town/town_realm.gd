@@ -185,6 +185,9 @@ const SEASON_DRESSING_SCRIPT := preload("res://features/world/season_dressing.gd
 const KEEPER_FINE_SCRIPT := preload("res://features/sandbox/keeper_fine_box.gd")
 const FOR_SALE_SCRIPT := preload("res://features/sandbox/for_sale_sign.gd")
 const OWNED_STORAGE_SCRIPT := preload("res://features/sandbox/owned_storehouse.gd")
+const FACTION_BOARD_SCRIPT := preload("res://features/sandbox/faction_board.gd")
+const MARRIAGE_ALTAR_SCRIPT := preload("res://features/sandbox/marriage_altar.gd")
+const HORSE_SCRIPT := preload("res://features/sandbox/rideable_horse.gd")
 ## The farm is southeast of the Hollow. Its cider mill sits on the farm's west
 ## track, toward the road that leaves for Stonebridge; the two map pins remain
 ## separate so they can be discovered and fast-travelled to independently.
@@ -589,6 +592,7 @@ func _ready() -> void:
 	_keeper_fine_box()
 	_old_storehouse()
 	_new_vendors()
+	_sandbox_places()
 	_cemetery_hiding()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
@@ -3954,6 +3958,29 @@ func _keeper_fine_box() -> void:
 	box.name = "KeeperFineBox"
 	box.position = Vector3(9.0, 0.0, -6.5)
 	add_child(box)
+
+
+## Faction standing board, chapel altar for vows, and the hitching-post horse.
+func _sandbox_places() -> void:
+	_clear.append(Vector3(11.0, 2.0, -10.0))
+	var board := FACTION_BOARD_SCRIPT.new() as StaticBody3D
+	board.name = "FactionBoard"
+	board.position = Vector3(11.0, 0.0, -10.0)
+	board.rotation.y = PI
+	add_child(board)
+
+	_clear.append(Vector3(-12.0, 2.0, -6.0))
+	var altar := MARRIAGE_ALTAR_SCRIPT.new() as StaticBody3D
+	altar.name = "MarriageAltar"
+	altar.position = Vector3(-12.0, 0.0, -6.0)
+	add_child(altar)
+
+	_clear.append(Vector3(4.5, 2.5, 12.0))
+	var horse := HORSE_SCRIPT.new() as StaticBody3D
+	horse.name = "HitchingHorse"
+	horse.position = Vector3(4.5, 0.0, 12.0)
+	horse.rotation.y = -PI * 0.5
+	add_child(horse)
 
 
 ## The sandbox's first property: a small storehouse for sale at the east edge of

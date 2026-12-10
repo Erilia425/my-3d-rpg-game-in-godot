@@ -47,6 +47,8 @@ const TOOL_RANGE := 4.0
 @export var run_double_tap_window: float = 0.3
 ## Quick Step: a short, stamina-paid dash on the `dodge` action.
 const DODGE_SPEED := 14.0
+## A ridden horse is faster than any run but still slower than a dodge.
+const MOUNT_SPEED_MULTIPLIER := 1.7
 const DODGE_STAMINA_COST := 18.0
 ## How far the camera/head lowers while crouching, in metres.
 @export var crouch_head_drop: float = 0.45
@@ -89,6 +91,8 @@ var _sitting := false
 ## hidden, and this controller owns how to get back out. `HidingState` is only a
 ## static read flag so creatures never need to scan the tree for the player.
 var _hide_spot: Node = null
+## Riding is transient like sitting: a new scene always starts on foot.
+var _mounted := false
 var _hide_return_position := Vector3.ZERO
 var _hide_return_yaw := 0.0
 var _last_forward_press_msec := -100000
@@ -348,6 +352,8 @@ func _physics_process(delta: float) -> void:
 		target_speed = crouch_speed + _equipment.get_move_speed_bonus()
 	elif _run_engaged and input_vector.length_squared() > 0.0:
 		target_speed = sprint_speed + _equipment.get_move_speed_bonus()
+	if _mounted:
+		target_speed *= MOUNT_SPEED_MULTIPLIER
 	target_speed = maxf(target_speed, 1.0)
 
 	var target_velocity := (
@@ -616,8 +622,8 @@ func _set_camera_mode(mode: CameraMode, announce: bool = true) -> void:
 
 	_first_person_camera.current = first_person
 	_third_person_camera.current = not first_person
-	_visual.visible = not first_person
-	if not first_person and is_instance_valid(_visual):
+	_visual.visible = not first_person and not _mounted
+	if not first_person and not _mounted and is_instance_valid(_visual):
 		# The 3D body is what the player sees from behind; the portrait sprite
 		# stays hidden so a flat PNG never replaces the model again.
 		var portrait := _visual.get_node_or_null("Portrait") as Sprite3D
@@ -658,6 +664,9 @@ func apply_progression() -> void:
 	var new_max_stamina := _base_max_stamina + (
 		12.0 * Progression.get_skill_level(Progression.SKILL_DEEP_LUNGS)
 	)
+	# A married Rowan has someone at home; the shared load steadies him.
+	if MarriageLog.is_married():
+		new_max_stamina += 10.0
 	_apply_max_stamina(new_max_stamina)
 
 	_inventory.capacity = _base_inventory_capacity + (
@@ -1062,6 +1071,19 @@ func stand_up() -> void:
 
 func is_sitting() -> bool:
 	return _sitting
+
+
+## Mounting hides the walking body so a rider is not a person standing inside a
+## horse. The speed change is applied in `_physics_process`.
+func set_mounted(value: bool) -> void:
+	_mounted = value
+	velocity = Vector3.ZERO
+	if is_instance_valid(_visual):
+		_visual.visible = not is_first_person() and not _mounted
+
+
+func is_mounted() -> bool:
+	return _mounted
 
 
 ## E on a hiding cabinet asks the player to step inside. The cabinet passes its
