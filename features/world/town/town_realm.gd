@@ -1,4 +1,4 @@
-class_name TownRealm
+﻿class_name TownRealm
 extends Node3D
 ## The wider world around Mycelgrove Hollow.
 ##
@@ -42,20 +42,6 @@ const TEX_FLOWER_CLUSTERS: Array[Texture2D] = [
 	preload("res://assets/from_2d/sprites/flower_cluster_b.png"),
 	preload("res://assets/from_2d/sprites/flower_cluster_c.png"),
 ]
-## The three round "special path" plots in the tileset's bottom band: a cobbled
-## circle, a bare-earth circle, and a grassy circle dotted with flowers. They are
-## painted on the ground as irregular patches so the floor is not one flat green.
-## The atlas is opaque RGB, so `_keyed_patch()` turns its near-black plate into
-## transparency before the crop is used as a flat decal.
-const PATCH_REGIONS: Array[Rect2] = [
-	Rect2(27, 900, 139, 127),
-	Rect2(191, 901, 121, 118),
-	Rect2(331, 899, 124, 129),
-]
-## How many ground patches the realm scatters (inside the town square first,
-## then the meadow ring around it). Each variant is one draw call.
-const PATCH_COUNT := 130
-
 const RIBBON_SCRIPT := preload("res://features/world/town/town_ribbon.gd")
 const RIVER_WADE_SCRIPT := preload("res://features/world/river_wade.gd")
 const SKY_DIRECTOR_SCRIPT := preload("res://features/world/sky_director_node.gd")
@@ -247,7 +233,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.36, 0.45, 0.26, 1),
 			Color(0.7, 0.36, 0.24, 1),
 		],
-		"mood": "south-west · animals and cake",
+		"mood": "south-west Â· animals and cake",
 		"symbol": "A cake slice above three hoof marks",
 		"edge": "south-west",
 		"interiors": [
@@ -292,7 +278,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.3, 0.24, 0.23, 1),
 			Color(0.54, 0.18, 0.16, 1),
 		],
-		"mood": "east · bone and boundary",
+		"mood": "east Â· bone and boundary",
 		"symbol": "A pale bone above a red boundary line",
 		"edge": "east",
 		"interiors": [
@@ -336,7 +322,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.3, 0.4, 0.3, 1),
 			Color(0.45, 0.38, 0.52, 1),
 		],
-		"mood": "north · ash and bog",
+		"mood": "north Â· ash and bog",
 		"symbol": "Three ash flakes over a reed-filled marsh",
 		"edge": "north",
 		"interiors": [
@@ -434,7 +420,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.23, 0.3, 0.24, 1),
 			Color(0.88, 0.86, 0.8, 1),
 		],
-		"mood": "east · rocky hills",
+		"mood": "east Â· rocky hills",
 		"symbol": "A stone bridge between two thorn-covered peaks",
 		"edge": "east",
 		"interiors": [
@@ -505,7 +491,7 @@ const VILLAGES: Array[Dictionary] = [
 						"Two ore. The forge is hot enough.",
 					],
 					"turn_in": [
-						"Rust on the outside, good iron inside. Here—found this in the seam.",
+						"Rust on the outside, good iron inside. Hereâ€”found this in the seam.",
 					],
 				},
 			},
@@ -542,9 +528,6 @@ var _ground_art: Array[Dictionary] = []
 ## Exact flower centres, captured when each billboard is queued. The pollen
 ## cycle reads these instead of redrawing the shared flower RNG stream.
 var _flower_points: Array[Vector2] = []
-## Keyed copies of PATCH_REGIONS, built once on first use (see _keyed_patch).
-var _patch_textures: Array[Texture2D] = []
-
 ## The far forest is one MultiMesh with no colliders, because 1,650 static bodies
 ## would cost more than the whole town. A small ring of colliders follows the
 ## player instead so a trunk that looks solid is solid where you actually stand.
@@ -569,8 +552,6 @@ func _ready() -> void:
 	_biomes()
 	_roads_and_rivers()
 	_paths()
-	# After `_paths()`: the ground patches hug the finished lane web.
-	_ground_patches()
 	# Before `_forest()`: both register keep-clear circles so no tree grows
 	# through the cave mouth or a road sign.
 	_cave_mouth()
@@ -1788,7 +1769,7 @@ func _lavender_field() -> void:
 		"ProjectLanternNote", Vector3(at.x - 19.0, 0.06, at.y + 13.4),
 		"A slip from the field office", "Containment Patrol",
 		PackedStringArray([
-			"PROJECT LANTERN — unusual phenomena task force. File reference LTR-HOL-Δ. "
+			"PROJECT LANTERN â€” unusual phenomena task force. File reference LTR-HOL-Î”. "
 			+ "Do not remove from the boundary office.",
 			"Field classification: the lavender is not a crop. It is a cover. "
 			+ "The missing-persons ledger has been rewritten here more than once.",
@@ -2437,7 +2418,7 @@ func _liminal_crossings() -> void:
 
 		var note := _lore_note(
 			"%sRule" % node_name, Vector3(at.x + 1.1, 0.06, at.y + 0.5),
-			String(spec["title"]) + " — rule", "Liminal crossing",
+			String(spec["title"]) + " â€” rule", "Liminal crossing",
 			PackedStringArray(spec["lines"])
 		)
 		if note != null and not String(spec["fact"]).is_empty():
@@ -3500,7 +3481,7 @@ func _wild_cave_mouth() -> void:
 
 
 ## The Myceliad's door: a low ring of pale fungus around a dark sink, out past the
-## old settlement. Unlike the silk stair, this is not hidden — the Guardian's
+## old settlement. Unlike the silk stair, this is not hidden â€” the Guardian's
 ## chamber is a mid-game place, and the roots have been calling attention to
 ## themselves for a while.
 func _guardian_sinkhole() -> void:
@@ -5071,149 +5052,6 @@ func _dressing() -> void:
 	_biome_props()
 	_batch_ground_art()
 	_batch_reeds()
-
-
-## Paints the three round "special path" plots as irregular ground patches: a
-## cobbled circle in the square, bare earth under the orchard, and a flowery
-## grass circle along the lanes. Each variant is one MultiMesh, so ~130 patches
-## cost three draw calls.
-func _ground_patches() -> void:
-	# Only the town lanes (`_path`), not the realm roads or rivers.
-	var lanes: Array[Dictionary] = []
-	for road in _roads:
-		if float(road["radius"]) < 2.7:
-			lanes.append(road)
-
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	# A quad is drawn in the XY plane; tip it flat so it lies on the ground.
-	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
-
-	for variant in PATCH_REGIONS.size():
-		var texture := _keyed_patch(variant)
-		if texture == null:
-			continue
-
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = texture
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.35
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-		var spots: Array[Dictionary] = []
-		var attempts := 0
-		while spots.size() < PATCH_COUNT / PATCH_REGIONS.size() and attempts < 400:
-			attempts += 1
-			var spot := _patch_spot(lanes, spots.size() % 5 != 4)
-			if spot.is_empty():
-				continue
-			spots.append(spot)
-
-		if spots.is_empty():
-			continue
-
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = quad
-		multimesh.instance_count = spots.size()
-		for i in spots.size():
-			var spot: Dictionary = spots[i]
-			var at: Vector2 = spot["at"]
-			var width: float = spot["width"]
-			# Squash one axis a little so a circular plot reads as a worn patch
-			# of ground, not a decal dropped on the lawn.
-			var basis := Basis(Vector3.UP, float(spot["yaw"])) * flat
-			basis = basis.scaled(Vector3(width, width * float(spot["squash"]), 1.0))
-			multimesh.set_instance_transform(
-				i, Transform3D(basis, Vector3(at.x, float(spot["y"]), at.y))
-			)
-
-		var batch := MultiMeshInstance3D.new()
-		batch.name = "GroundPatches%d" % variant
-		batch.multimesh = multimesh
-		batch.material_override = mat
-		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(batch)
-
-
-## One patch location: only along the town lanes now.
-##
-## The old version also scattered these atlas crops out in the meadow ring
-## (110-196 m from the square). At world scale the little cut-outs read as
-## repeated sprite-sheet fragments lying on the forest floor — very obvious at
-## places like (124.9, 0, 11.2). The street patches are subtle under the ribbons;
-## the forest ones are not, so the meadow branch is retired.
-func _patch_spot(lanes: Array[Dictionary], inside: bool) -> Dictionary:
-	if inside and not lanes.is_empty():
-		var road: Dictionary = lanes[_rng.randi_range(0, lanes.size() - 1)]
-		var points: PackedVector3Array = road["points"]
-		var segment := _rng.randi_range(0, points.size() - 2)
-		var from := Vector2(points[segment].x, points[segment].z)
-		var to := Vector2(points[segment + 1].x, points[segment + 1].z)
-		var at := from.lerp(to, _rng.randf())
-		var dir := (to - from).normalized()
-		var side := Vector2(-dir.y, dir.x)
-		# Offset to one verge or the other, clear of the ribbon itself.
-		var offset := _rng.randf_range(2.2, 6.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
-		at += side * offset
-		return {
-			"at": at,
-			"y": 0.013,
-			"width": _rng.randf_range(4.0, 8.5),
-			"squash": _rng.randf_range(0.72, 1.0),
-			"yaw": _rng.randf() * TAU,
-		}
-
-	# No forest patches. Returning empty here simply makes `_ground_patches()`
-	# skip this draw, leaving the biome floors and ground art as the forest floor.
-	return {}
-
-
-## Turns one opaque tileset crop into an alpha-keyed flat decal. The atlas has
-## a near-black plate behind the round plots, so the plate is keyed to
-## transparency and the crop trimmed to the art's bounds.
-func _keyed_patch(index: int) -> Texture2D:
-	if index < 0 or index >= PATCH_REGIONS.size():
-		return null
-	if _patch_textures.size() < PATCH_REGIONS.size():
-		_patch_textures.resize(PATCH_REGIONS.size())
-	if _patch_textures[index] != null:
-		return _patch_textures[index]
-
-	var atlas := TEX_TILESET.get_image()
-	if atlas == null:
-		return null
-	if atlas.is_compressed():
-		atlas.decompress()
-	var crop := atlas.get_region(PATCH_REGIONS[index])
-	if crop.is_empty():
-		return null
-	crop.convert(Image.FORMAT_RGBA8)
-
-	var used := Rect2i()
-	var found := false
-	for y in crop.get_height():
-		for x in crop.get_width():
-			var color := crop.get_pixel(x, y)
-			if maxf(maxf(color.r, color.g), color.b) < 0.10:
-				crop.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			color.a = 1.0
-			crop.set_pixel(x, y, color)
-			if found:
-				used = used.expand(Vector2i(x, y))
-			else:
-				used = Rect2i(x, y, 1, 1)
-				found = true
-
-	if not found:
-		return null
-	crop = crop.get_region(used)
-	var texture := ImageTexture.create_from_image(crop)
-	_patch_textures[index] = texture
-	return texture
 
 
 ## Flower clusters along the verges of the town lanes. Walks every lane and

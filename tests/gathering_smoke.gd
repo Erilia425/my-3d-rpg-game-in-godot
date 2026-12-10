@@ -33,6 +33,12 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
+	# --- no atlas sheets lying on the ground --------------------------------
+	_check(
+		town.find_children("GroundPatches*", "MultiMeshInstance3D", true, false).is_empty(),
+		"no atlas ground patches lie on the town floor"
+	)
+
 	# --- items -------------------------------------------------------------
 	for id in [&"item.spruce_log", &"item.birch_log", &"item.stone"]:
 		var item := ItemDatabase.get_item(id)
