@@ -1494,17 +1494,58 @@ func _farm_cider_mill() -> void:
 	roof_left.rotation.z = 0.38
 	var roof_right := TownParts.box(self, "FarmhouseRoofRight", Vector3(house.x + 1.9, 3.2, house.y), Vector3(4.8, 0.28, 7.6), roof)
 	roof_right.rotation.z = -0.38
-	# A brown plank door, not a black slab: plank lines, a pale frame and a brass
-	# handle so the farmhouse entrance reads as a door from across the yard.
-	TownParts.box(self, "FarmhouseDoor", Vector3(house.x, 0.95, house_front + 0.12), Vector3(1.0, 1.9, 0.12), timber)
-	for i in 3:
+	# A finished farmhouse doorway in the same opening: a dark recess set back
+	# into the wall, planked wooden boards on the door, a jamb-and-head frame
+	# that stands proud of the plaster, and a small iron handle. The panel has
+	# no collider, so the gate at the mouth still carries the player inside.
+	var door_face := house_front + 0.14
+	TownParts.box(
+		self, "FarmhouseDoorRecess", Vector3(house.x, 1.02, house_front - 0.16),
+		Vector3(1.72, 2.05, 0.12), dark
+	)
+	for side in [-1.0, 1.0]:
 		TownParts.box(
-			self, "FarmhouseDoorPlank",
-			Vector3(house.x, 0.45 + float(i) * 0.55, house_front + 0.19),
-			Vector3(0.9, 0.03, 0.02), dark
+			self, "FarmhouseDoorJamb_%d" % int(side),
+			Vector3(house.x + side * 0.94, 1.08, door_face),
+			Vector3(0.2, 2.2, 0.34), timber
 		)
-	TownParts.box(self, "FarmhouseDoorFrame", Vector3(house.x, 0.95, house_front + 0.06), Vector3(1.16, 2.0, 0.06), pale_wood)
-	TownParts.box(self, "FarmhouseDoorHandle", Vector3(house.x + 0.32, 0.98, house_front + 0.2), Vector3(0.08, 0.08, 0.06), grain)
+		TownParts.box(
+			self, "FarmhouseDoorJambTrim_%d" % int(side),
+			Vector3(house.x + side * 0.8, 1.05, door_face + 0.18),
+			Vector3(0.06, 2.06, 0.08), pale_wood
+		)
+	TownParts.box(
+		self, "FarmhouseDoorHead", Vector3(house.x, 2.18, door_face),
+		Vector3(2.1, 0.22, 0.34), timber
+	)
+	TownParts.box(
+		self, "FarmhouseDoorThreshold", Vector3(house.x, 0.06, door_face + 0.12),
+		Vector3(1.9, 0.12, 0.5), pale_wood
+	)
+	TownParts.box(
+		self, "FarmhouseDoorPanel", Vector3(house.x, 1.02, door_face - 0.02),
+		Vector3(1.6, 1.98, 0.16), timber
+	)
+	for i in 5:
+		TownParts.box(
+			self, "FarmhouseDoorPlank_%d" % i,
+			Vector3(house.x - 0.64 + float(i) * 0.32, 1.02, door_face + 0.08),
+			Vector3(0.28, 1.94, 0.06), pale_wood if i % 2 == 0 else timber
+		)
+	for i in 2:
+		TownParts.box(
+			self, "FarmhouseDoorRail_%d" % i,
+			Vector3(house.x, 0.42 + float(i) * 1.22, door_face + 0.13),
+			Vector3(1.62, 0.14, 0.07), timber
+		)
+	TownParts.box(
+		self, "FarmhouseDoorHandlePlate", Vector3(house.x + 0.42, 1.08, door_face + 0.18),
+		Vector3(0.16, 0.3, 0.05), dark
+	)
+	TownParts.sphere(
+		self, "FarmhouseDoorHandle", Vector3(house.x + 0.42, 1.08, door_face + 0.24),
+		0.06, 0.12, dark
+	)
 	for side in [-1.0, 1.0]:
 		TownParts.box(self, "FarmhouseWindow", Vector3(house.x + side * 2.35, 1.75, house.y + 3.58), Vector3(0.8, 0.72, 0.08), timber)
 		TownParts.box(self, "FarmhouseShutter", Vector3(house.x + side * 2.35 - 0.52, 1.72, house.y + 3.62), Vector3(0.18, 0.85, 0.08), pale_wood)

@@ -51,6 +51,8 @@ var _arena: Dictionary = {}
 ## still tighten it when she wakes.
 var _web_curtain: Node3D = null
 var _spawn := Vector3.ZERO
+## Yaw of the surface exit, so a fresh arrival looks straight at the way out.
+var _exit_yaw := 0.0
 var _cave_seed := 0
 var _wall_blocks := 0
 var _rock: StandardMaterial3D
@@ -60,7 +62,6 @@ var _iron: StandardMaterial3D
 var _gem: StandardMaterial3D
 var _glow: StandardMaterial3D
 var _web: StandardMaterial3D
-var _daylight: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -152,7 +153,6 @@ func _materials() -> void:
 		_web = TownParts.material(Color(0.82, 0.8, 0.86, 0.72), 0.95)
 		_web.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_web.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_daylight = TownParts.material(Color(1.0, 0.93, 0.74, 1), 0.6, 2.2)
 		return
 
 	var tint := Color(0.2, 0.18, 0.24, 1) if is_lair else Color(0.26, 0.25, 0.23, 1)
@@ -165,7 +165,6 @@ func _materials() -> void:
 	_web = TownParts.material(Color(0.82, 0.8, 0.86, 0.72), 0.95)
 	_web.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_web.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_daylight = TownParts.material(Color(1.0, 0.93, 0.74, 1), 0.6, 2.2)
 
 
 func _environment() -> void:
@@ -714,49 +713,148 @@ func _web_dressing() -> void:
 # --- exit ------------------------------------------------------------------
 
 
-## A lit opening in the rock, near but not on the way out of the entrance
-## chamber. The trigger sits in front of it, a couple of metres from the spawn,
-## so arriving never bounces straight back to the surface.
+## True when a floor point lies in the clear corridor from the spawn to the
+## exit. Used before the merge to strip rocks that would hide the way out.
+func _blocks_exit(point: Vector2, centre: Vector2, sightline: Vector2, sightline_sq: float) -> bool:
+	var along := clampf((point - centre).dot(sightline) / sightline_sq, 0.0, 1.0)
+	return (centre + sightline * along).distance_to(point) < 2.2
+
+
+## A real opening to the surface in the entrance chamber, not a glowing slab.
+##
+## The door faces away from the rest of the cave, where the entrance chamber's
+## wall is solid and no neighbouring room can get in the way. The wall blocks and
+## loose rock in front of it are cleared before the frame is built, so the way
+## out is visible from the spawn. Beyond the gap sits a small lit patch of
+## surface (ground, trees and sky), because the cave's own background is black.
+## The trigger stands inside the chamber, a couple of metres from the spawn, so
+## arriving never bounces straight back to the surface.
 func _exit_portal() -> void:
 	var chamber := _chambers[0]
 	var centre: Vector2 = chamber["centre"]
 	var radius: float = chamber["radius"]
 
-	var angle := _rng.randf() * TAU
-	for attempt in 16:
-		var probe := centre + Vector2(cos(angle), sin(angle)) * (radius - 0.9)
-		if not _inside_other(probe, 0):
-			break
-		angle += TAU / 16.0
+	# Opposite the passage into the deeper cave: guaranteed solid wall there.
+	var outward := Vector2(0.0, -1.0)
+	if _chambers.size() > 1:
+		var other: Vector2 = _chambers[1]["centre"]
+		var away := centre - other
+		if away.length_squared() > 0.01:
+			outward = away.normalized()
+	var right := Vector2(-outward.y, outward.x)
+	var door := centre + outward * (radius - 0.35)
+	var yaw := atan2(outward.x, outward.y)
+	# A camera looks along its local -Z, so the player's yaw is half a turn from
+	# the wall's facing direction.
+	_exit_yaw = yaw + PI
 
-	var door := centre + Vector2(cos(angle), sin(angle)) * (radius - 0.75)
-	var outward := Vector2(cos(angle), sin(angle))
+	# Clear the wall arc and every rock or prop along the sightline from the
+	# spawn to the opening, so the way out is plain to see and walk to. Walls and
+	# props are still direct children here; the merge that bakes them into
+	# batches happens later in `_ready()`.
+	var sightline := door - centre
+	var sightline_sq := maxf(sightline.length_squared(), 0.01)
+	for child in get_children():
+		var node := child as Node3D
+		if node == null:
+			continue
+		var p: Vector3 = node.position
+		if _blocks_exit(Vector2(p.x, p.z), centre, sightline, sightline_sq):
+			var mesh := node as MeshInstance3D
+			if mesh != null:
+				if not mesh.name.begins_with("Cave"):
+					mesh.free()
+				continue
+			var body := node as StaticBody3D
+			if body != null and absf(p.y - HEIGHT * 0.5) < 1.2:
+				body.free()
+	var tiled := get_node_or_null("LairTiledProps")
+	if tiled != null:
+		for prop_node in tiled.get_children():
+			var prop := prop_node as Node3D
+			if prop == null:
+				continue
+			var p: Vector3 = prop.position
+			if _blocks_exit(Vector2(p.x, p.z), centre, sightline, sightline_sq):
+				prop.free()
 
-	# Frame and daylight. The slab stands where the wall would be.
-	TownParts.box(
-		self, "ExitFrameL", Vector3(door.x - outward.y * 0.8, 1.2, door.y + outward.x * 0.8),
-		Vector3(0.25, 2.4, 0.25), _rock_dark
+	# Uneven rock around a 2.7 m wide, 2.8 m tall gap. Pieces are turned to face
+	# the wall so the frame reads as part of the chamber ring.
+	var frame_rng := RandomNumberGenerator.new()
+	frame_rng.seed = 4231 + int(centre.x) * 17 + int(centre.y) * 7
+	for side in [-1.0, 1.0]:
+		for i in 3:
+			var lateral: float = float(side) * (1.72 + frame_rng.randf() * 0.12)
+			var depth := frame_rng.randf_range(-0.15, 0.15)
+			var at := door + right * lateral + outward * depth
+			var jamb := TownParts.box(
+				self, "ExitJamb_%d_%d" % [int(side), i],
+				Vector3(at.x, 0.48 + float(i) * 0.94, at.y),
+				Vector3(0.8 + frame_rng.randf() * 0.22, 0.96, 1.5),
+				_rock if i % 2 == 0 else _rock_dark
+			)
+			jamb.rotation.y = yaw
+			jamb.rotation.z = deg_to_rad(frame_rng.randf_range(-6.0, 6.0))
+	for i in 4:
+		var lateral := -1.44 + float(i) * 0.96
+		var at := door + right * lateral + outward * frame_rng.randf_range(-0.1, 0.1)
+		var crown := TownParts.box(
+			self, "ExitCrown_%d" % i,
+			Vector3(at.x, 2.92 + frame_rng.randf() * 0.12, at.y),
+			Vector3(1.0, 0.6 + frame_rng.randf() * 0.2, 1.5),
+			_rock if i % 2 == 0 else _rock_dark
+		)
+		crown.rotation.y = yaw
+
+	# The surface seen through the gap: a ground strip, tree silhouettes and a
+	# bright sky card. The sky card stands past the cave's floor/ceiling bounds
+	# so the shell cannot cut across the view.
+	var grass := TownParts.material(Color(0.31, 0.46, 0.27, 1), 0.96)
+	var leaves := TownParts.material(Color(0.16, 0.3, 0.17, 1), 0.96)
+	var bark := TownParts.material(Color(0.3, 0.21, 0.15, 1), 0.98)
+	var sky := TownParts.material(Color(0.44, 0.68, 0.92, 1), 0.95, 0.9)
+	var horizon := TownParts.material(Color(0.86, 0.87, 0.76, 1), 0.95, 0.7)
+	var outside := door + outward * 5.0
+	var ground := TownParts.box(
+		self, "ExitOutsideGround", Vector3(outside.x, -0.12, outside.y),
+		Vector3(9.0, 0.24, 9.0), grass
 	)
-	TownParts.box(
-		self, "ExitFrameR", Vector3(door.x + outward.y * 0.8, 1.2, door.y - outward.x * 0.8),
-		Vector3(0.25, 2.4, 0.25), _rock_dark
+	ground.rotation.y = yaw
+	var backdrop := TownParts.box(
+		self, "ExitOutsideSky", Vector3(door.x + outward.x * 9.4, 4.8, door.y + outward.y * 9.4),
+		Vector3(15.0, 3.6, 0.3), sky
 	)
-	TownParts.box(
-		self, "ExitGlow", Vector3(door.x, 1.1, door.y),
-		Vector3(1.1, 2.2, 0.12), _daylight
+	backdrop.rotation.y = yaw
+	var low_sky := TownParts.box(
+		self, "ExitOutsideHorizon", Vector3(door.x + outward.x * 9.4, 1.4, door.y + outward.y * 9.4),
+		Vector3(15.0, 3.2, 0.3), horizon
 	)
+	low_sky.rotation.y = yaw
+	for i in 5:
+		var lateral := -3.2 + float(i) * 1.6
+		var at := door + right * lateral + outward * (5.2 + float(i % 2) * 1.4)
+		TownParts.box(
+			self, "ExitTreeTrunk_%d" % i, Vector3(at.x, 0.75, at.y),
+			Vector3(0.28, 1.5, 0.28), bark
+		)
+		TownParts.cone(
+			self, "ExitTreeCrown_%d" % i, Vector3(at.x, 2.5, at.y),
+			0.95, 2.7, leaves, 7
+		)
+
 	var glow := OmniLight3D.new()
 	glow.name = "ExitLight"
-	glow.position = Vector3(door.x, 1.6, door.y)
+	glow.position = Vector3(door.x, 2.0, door.y)
 	glow.light_color = Color(1.0, 0.94, 0.78, 1)
-	glow.light_energy = 1.6
-	glow.omni_range = 9.0
+	glow.light_energy = 1.9
+	glow.omni_range = 10.0
 	glow.shadow_enabled = false
 	add_child(glow)
 
 	var exit := Area3D.new()
 	exit.name = "ExitDoor"
-	exit.position = Vector3(door.x - outward.x * 0.9, 1.1, door.y - outward.y * 0.9)
+	exit.position = Vector3(door.x - outward.x * 0.9, 1.15, door.y - outward.y * 0.9)
+	exit.rotation.y = yaw
 	exit.collision_layer = 0
 	exit.collision_mask = 2
 	exit.set_script(EXIT_SCRIPT)
@@ -764,7 +862,7 @@ func _exit_portal() -> void:
 	var shape := CollisionShape3D.new()
 	shape.name = "Collision"
 	var box := BoxShape3D.new()
-	box.size = Vector3(1.3, 2.2, 1.3)
+	box.size = Vector3(2.5, 2.6, 1.4)
 	shape.shape = box
 	exit.add_child(shape)
 	add_child(exit)
@@ -776,6 +874,7 @@ func _place_player() -> void:
 	var player := get_node_or_null("Player") as Node3D
 	if player != null:
 		player.global_position = _spawn
+		player.rotation.y = _exit_yaw
 
 	Events.notification_requested.emit(
 		"The passages have moved since anyone last walked them."

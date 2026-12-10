@@ -997,6 +997,16 @@ func _ready() -> void:
 		)
 		_check(wild_gate.interior, "the wild caves return the player to the cleft")
 
+	# --- the farmhouse doorway stays usable -------------------------------
+	var farm_gate := town.get_node_or_null("Realm/FarmhouseDoorGate") as AreaGate
+	_check(farm_gate != null, "the farmhouse doorway still leads inside")
+	if farm_gate != null:
+		_check(
+			farm_gate.target_scene == "res://features/world/interiors/rooms/farmhouse.tscn",
+			"the farmhouse door opens into the farmhouse"
+		)
+		_check(farm_gate.interior, "the farmhouse door remembers the doorstep")
+
 	var bone_gate := town.get_node_or_null("Realm/BoneMeadowGate") as AreaGate
 	_check(bone_gate != null, "a bone arch leads to the Bone Meadow")
 	if bone_gate != null:
@@ -1071,6 +1081,19 @@ func _ready() -> void:
 			"the lair is a room in the rock (%d wall blocks)" % lair.get_wall_count()
 		)
 		_check(lair.get_node_or_null("ExitDoor") != null, "the lair has a way back up")
+		_check(lair.get_node_or_null("ExitGlow") == null, "no white slab stands in the way out")
+		_check(lair.get_node_or_null("ExitOutsideSky") != null, "a lit surface shows through the opening")
+		_check(lair.get_node_or_null("ExitOutsideGround") != null, "ground waits beyond the opening")
+		var exit_door := lair.get_node_or_null("ExitDoor") as Area3D
+		if exit_door != null:
+			var exit_shape := exit_door.get_node_or_null("Collision") as CollisionShape3D
+			var exit_box: BoxShape3D = null
+			if exit_shape != null:
+				exit_box = exit_shape.shape as BoxShape3D
+			_check(
+				exit_box != null and exit_box.size.x >= 2.5,
+				"the way out is wide enough to walk through"
+			)
 		var lair_cache := lair.get_node_or_null("SilkCacheFirstStep") as ThreadCache
 		_check(lair_cache != null, "a silk memory waits in the lair")
 		if lair_cache != null:
