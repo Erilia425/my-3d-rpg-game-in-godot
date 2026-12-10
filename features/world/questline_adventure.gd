@@ -534,7 +534,7 @@ func _add_exit() -> void:
 	sign_label.font_size = 64
 	sign_label.pixel_size = 0.006
 	sign_label.modulate = Color(0.95, 0.88, 0.68)
-	sign_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sign_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(sign_label)
 	# No visual is added; shipped interaction ray can see the collider + prompt is
 	# not exposed by `InteriorExit`. A `QuestlineStep`-style return is not used.

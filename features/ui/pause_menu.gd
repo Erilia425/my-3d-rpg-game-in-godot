@@ -172,6 +172,10 @@ func _build_input_rows() -> void:
 			"key": &"input/aim_assist", "label": "Aim assist",
 			"text": &"pause.aim_assist", "max": 100.0,
 		},
+		{
+			"key": &"input/mouse_sensitivity", "label": "Mouse sensitivity",
+			"text": &"pause.mouse_sensitivity", "max": 250.0,
+		},
 	]:
 		var holder := HBoxContainer.new()
 		holder.name = "%sRow" % String(row["label"]).replace(" ", "")
@@ -208,6 +212,9 @@ func _build_input_rows() -> void:
 				value.text = "%d%%" % int(round(raw))
 				Settings.set_setting(key, raw / 100.0)
 				Settings.save_settings()
+				for node in get_tree().get_nodes_in_group(&"player"):
+					if node.has_method(&"apply_mouse_sensitivity"):
+						node.call(&"apply_mouse_sensitivity", raw / 100.0)
 		)
 
 		vbox.add_child(holder)

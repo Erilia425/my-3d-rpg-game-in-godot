@@ -14,6 +14,7 @@ const DEFAULTS := {
 	"display/fullscreen": false,
 	"input/deadzone": 0.15,
 	"input/aim_assist": 0.35,
+	"input/mouse_sensitivity": 1.0,
 	"locale/language": LocaleText.DEFAULT_LANGUAGE,
 }
 

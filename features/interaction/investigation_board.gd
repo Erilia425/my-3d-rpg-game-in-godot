@@ -109,7 +109,7 @@ func _refresh() -> void:
 		var known := LedgerMystery.has_evidence(StringName(id))
 		if known:
 			found += 1
-		var label := UiStyle.note(("• " if known else "○ ") + String(EVIDENCE_TITLES[id]))
+		var label := UiStyle.note(("[x] " if known else "[ ] ") + String(EVIDENCE_TITLES[id]))
 		_evidence.add_child(label)
 	_result.text = "Evidence: %d / %d" % [found, EVIDENCE_TITLES.size()]
 	if LedgerMystery.is_solved():

@@ -1,4 +1,4 @@
-﻿class_name TownRealm
+class_name TownRealm
 extends Node3D
 ## The wider world around Mycelgrove Hollow.
 ##
@@ -233,7 +233,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.36, 0.45, 0.26, 1),
 			Color(0.7, 0.36, 0.24, 1),
 		],
-		"mood": "south-west Â· animals and cake",
+		"mood": "south-west · animals and cake",
 		"symbol": "A cake slice above three hoof marks",
 		"edge": "south-west",
 		"interiors": [
@@ -278,7 +278,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.3, 0.24, 0.23, 1),
 			Color(0.54, 0.18, 0.16, 1),
 		],
-		"mood": "east Â· bone and boundary",
+		"mood": "east · bone and boundary",
 		"symbol": "A pale bone above a red boundary line",
 		"edge": "east",
 		"interiors": [
@@ -322,7 +322,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.3, 0.4, 0.3, 1),
 			Color(0.45, 0.38, 0.52, 1),
 		],
-		"mood": "north Â· ash and bog",
+		"mood": "north · ash and bog",
 		"symbol": "Three ash flakes over a reed-filled marsh",
 		"edge": "north",
 		"interiors": [
@@ -420,7 +420,7 @@ const VILLAGES: Array[Dictionary] = [
 			Color(0.23, 0.3, 0.24, 1),
 			Color(0.88, 0.86, 0.8, 1),
 		],
-		"mood": "east Â· rocky hills",
+		"mood": "east · rocky hills",
 		"symbol": "A stone bridge between two thorn-covered peaks",
 		"edge": "east",
 		"interiors": [
@@ -491,7 +491,7 @@ const VILLAGES: Array[Dictionary] = [
 						"Two ore. The forge is hot enough.",
 					],
 					"turn_in": [
-						"Rust on the outside, good iron inside. Hereâ€”found this in the seam.",
+						"Rust on the outside, good iron inside. Here—found this in the seam.",
 					],
 				},
 			},
@@ -1289,6 +1289,28 @@ func _activities() -> void:
 	add_child(board)
 	_clear.append(Vector3(-22.0, 2.0, 14.0))
 
+	# A lit kiosk around the Impossible Entry board: two posts, a roof and a
+	# warm lamp, open on the square side so the way in and out is obvious even
+	# at night. Without this the board stood alone in the dark.
+	var board_timber := TownParts.material(Color(0.36, 0.24, 0.15, 1), 0.9)
+	var board_roof := TownParts.material(Color(0.27, 0.22, 0.17, 1), 0.95)
+	for side_value in [-1.0, 1.0]:
+		var side: float = float(side_value)
+		TownParts.box(self, "LedgerBoardPost",
+			Vector3(-22.0 + side * 1.5, 1.1, 15.1), Vector3(0.16, 2.2, 0.16), board_timber)
+		TownParts.collision(self, Vector3(0.18, 2.2, 0.18),
+			Vector3(-22.0 + side * 1.5, 1.1, 15.1))
+	TownParts.box(self, "LedgerBoardRoof",
+		Vector3(-22.0, 2.3, 14.5), Vector3(3.6, 0.16, 2.2), board_roof)
+	var board_lamp := OmniLight3D.new()
+	board_lamp.name = "LedgerBoardLamp"
+	board_lamp.position = Vector3(-22.0, 1.9, 14.4)
+	board_lamp.light_color = Color(1.0, 0.78, 0.5)
+	board_lamp.light_energy = 1.6
+	board_lamp.omni_range = 9.0
+	board_lamp.shadow_enabled = false
+	add_child(board_lamp)
+
 	var timber := TownParts.material(Color(0.34, 0.22, 0.13, 1))
 	var pale_wood := TownParts.material(Color(0.57, 0.42, 0.25, 1))
 	_lore_site_sign(
@@ -1769,7 +1791,7 @@ func _lavender_field() -> void:
 		"ProjectLanternNote", Vector3(at.x - 19.0, 0.06, at.y + 13.4),
 		"A slip from the field office", "Containment Patrol",
 		PackedStringArray([
-			"PROJECT LANTERN â€” unusual phenomena task force. File reference LTR-HOL-Î”. "
+			"PROJECT LANTERN — unusual phenomena task force. File reference LTR-HOL-Δ. "
 			+ "Do not remove from the boundary office.",
 			"Field classification: the lavender is not a crop. It is a cover. "
 			+ "The missing-persons ledger has been rewritten here more than once.",
@@ -2418,7 +2440,7 @@ func _liminal_crossings() -> void:
 
 		var note := _lore_note(
 			"%sRule" % node_name, Vector3(at.x + 1.1, 0.06, at.y + 0.5),
-			String(spec["title"]) + " â€” rule", "Liminal crossing",
+			String(spec["title"]) + " — rule", "Liminal crossing",
 			PackedStringArray(spec["lines"])
 		)
 		if note != null and not String(spec["fact"]).is_empty():
@@ -3481,7 +3503,7 @@ func _wild_cave_mouth() -> void:
 
 
 ## The Myceliad's door: a low ring of pale fungus around a dark sink, out past the
-## old settlement. Unlike the silk stair, this is not hidden â€” the Guardian's
+## old settlement. Unlike the silk stair, this is not hidden — the Guardian's
 ## chamber is a mid-game place, and the roots have been calling attention to
 ## themselves for a while.
 func _guardian_sinkhole() -> void:

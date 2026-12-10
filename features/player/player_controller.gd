@@ -93,6 +93,8 @@ var _sitting := false
 var _hide_spot: Node = null
 ## Riding is transient like sitting: a new scene always starts on foot.
 var _mounted := false
+## Base look speed, before the settings multiplier is applied.
+var _base_mouse_sensitivity := 0.0022
 var _hide_return_position := Vector3.ZERO
 var _hide_return_yaw := 0.0
 var _last_forward_press_msec := -100000
@@ -135,6 +137,8 @@ func _ready() -> void:
 	_head_stand_height = _head.position.y
 	_equipment.setup(_inventory)
 
+	_base_mouse_sensitivity = mouse_sensitivity
+	apply_mouse_sensitivity(float(Settings.get_setting("input/mouse_sensitivity", 1.0)))
 	_base_walk_speed = walk_speed
 	_base_sprint_speed = sprint_speed
 	_base_max_health = _health.max_health
@@ -1084,6 +1088,11 @@ func set_mounted(value: bool) -> void:
 
 func is_mounted() -> bool:
 	return _mounted
+
+
+## Pause-menu look speed. 1.0 is the scene sensitivity.
+func apply_mouse_sensitivity(scale: float) -> void:
+	mouse_sensitivity = _base_mouse_sensitivity * clampf(scale, 0.2, 3.0)
 
 
 ## E on a hiding cabinet asks the player to step inside. The cabinet passes its

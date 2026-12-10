@@ -90,7 +90,7 @@ func _build() -> void:
 	label.pixel_size = 0.004
 	label.position = Vector3(0, 1.2, -0.42)
 	label.modulate = Color(0.85, 0.78, 0.6)
-	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(label)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.6, 1.3, 0.9)
