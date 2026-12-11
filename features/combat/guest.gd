@@ -45,8 +45,9 @@ const SMOKE_SIZE_METRES := 0.9
 @export_group("Dissolve")
 @export var dissolve_duration: float = 1.2
 @export var dissolve_rise: float = 0.7
-## Items it may drop when defeated. One is chosen at random.
-@export var drop_items: Array[StringName] = [&"item.mushroom", &"item.flower"]
+## The Guest leaves nothing behind. Lore: it vanishes, and is said to slip
+## back into the forest to wait for the next imbalance. Its smoke is the only
+## thing the player keeps.
 
 @export_group("Persistence")
 @export var save_id: StringName = &""
@@ -328,7 +329,7 @@ func _apply_dead(animated: bool) -> void:
 		return
 
 	_dissolve()
-	_drop_loot()
+	# No loot: the Guest vanishes and leaves no trace behind.
 	Events.notification_requested.emit("The Hollow's Tongue dissolves into spores")
 
 
@@ -392,25 +393,6 @@ func _smoke_texture() -> GradientTexture2D:
 	texture.width = SMOKE_TEXTURE_SIZE
 	texture.height = SMOKE_TEXTURE_SIZE
 	return texture
-
-
-## Hands one remembered foraging item to the player, mirroring the 2D drop.
-func _drop_loot() -> void:
-	if drop_items.is_empty():
-		return
-
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null or not player.has_method("add_item"):
-		return
-
-	var id := drop_items[_rng.randi_range(0, drop_items.size() - 1)]
-	var data := ItemDatabase.get_item(id)
-	if data == null:
-		return
-
-	var granted := int(player.call("add_item", data, 1))
-	if granted > 0:
-		Events.notification_requested.emit("%s collected" % data.display_name)
 
 
 # --- persistence -----------------------------------------------------------
