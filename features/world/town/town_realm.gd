@@ -64,6 +64,7 @@ const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
 const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
 const BONE_CREATURE_SCENE := preload("res://features/combat/bone_creature.tscn")
 const UNDERROOTER_SCENE := preload("res://features/combat/underrooter.tscn")
+const WHISPERWING_GLADE := preload("res://features/world/town/whisperwing_glade.gd")
 const GLB_WOVEN_BASKET := preload("res://assets/models/props/woven_basket.glb")
 const GLB_HERB_BUNDLE := preload("res://assets/models/props/herb_bundle.glb")
 const GLB_POTION := preload("res://assets/models/props/potion.glb")
@@ -698,6 +699,7 @@ func _ready() -> void:
 	_cemetery_hiding()
 	_bone_creature()
 	_underrooter()
+	_whisperwing_glade()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
 	# before `_dressing()` batches the ground art.
@@ -4917,6 +4919,30 @@ func _underrooter() -> void:
 	creature.position = Vector3(-38.0, 0.05, -26.0)
 	creature.set("save_id", &"enemy.town.underrooter.ruins")
 	add_child(creature)
+
+
+## The seven named ledger-spirits at the forest edge, with a readable account
+## of the family. Adults here see only faint flickers; the note is the way a
+## player learns what the lights are.
+func _whisperwing_glade() -> void:
+	var glade := WHISPERWING_GLADE.new() as Node3D
+	if glade == null:
+		return
+	glade.name = "WhisperwingGlade"
+	glade.position = Vector3(-46.0, 0.0, -32.0)
+	add_child(glade)
+	var lines := PackedStringArray([
+		"Only children and False Children see Whisperwings clearly. Adults call them leaves, shadows or imagination.",
+	])
+	for member in Whisperwings.all():
+		lines.append("%s — %s: %s" % [
+			String(member["name"]), String(member["role"]), String(member["note"])
+		])
+	_lore_note(
+		"WhisperwingFamilyNote", Vector3(-46.0, 0.06, -26.5),
+		"The Whisperwing family", "A child's list left in the grass",
+		lines, &"lore.whisperwings"
+	)
 
 
 ## Original Blender GLBs that are shipped in the project, placed as quiet
