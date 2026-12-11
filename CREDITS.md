@@ -73,6 +73,7 @@ The following shipped repository material has **not** had complete originality o
 
 - Loose source art in `assets/from_2d/source`, `assets/from_2d/source/downloads`, `assets/from_2d/frames`, `assets/from_2d/materials`, `assets/from_2d/sprites`, `assets/models/from_2d`, `tests`, `reference`, `fern_review`, and other source directories — verify original provenance + third-party license + attribution where applicable. Shipped in-game art not listed above is not claimed to be third-party; it is claimed only as **original / generated / companion Hollow 2D** where supported by project records.
 - `assets/models/hollow_woodland_cottage.glb` — project notes say it was copied from a user-supplied Blender scene + GLB; verify underlying mesh/texture provenance + license. Other user-supplied `assets`, `assets/source_packs`, `assets/models`, `assets/from_2d`, `tests`, `downloads`, `Backups`, `shared`, `lore`, and companion-project material require source checking before release.
+- User-supplied GLBs copied into `assets/models/furniture`, `assets/models/mycelgrove`, `assets/models/nature`, `assets/models/props`, and `assets/models/village` — verify originality, third-party provenance, attribution and license; none is silently reclassified as original. No pre-existing source art was removed or overwritten.
 - Source-pack `README` notices and bundled zipped `License.txt`, `license.txt`, `3TD_CC0_License_EULA.pdf`, `CREDITS.TXT`, `ATTRIBUTIONS`, `COPYRIGHT`, `LICENSE`, `LICENCE`, or `NOTICE` files, where present, are retained; no bundled notice was removed.
 
 ---

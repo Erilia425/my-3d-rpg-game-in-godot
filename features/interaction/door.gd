@@ -18,6 +18,16 @@ func _ready() -> void:
 	if not save_id.is_empty():
 		add_to_group(&"saveable")
 
+	var mesh := get_node_or_null("Mesh") as MeshInstance3D
+	if mesh != null:
+		mesh.visible = false
+	var handle := get_node_or_null("Handle") as MeshInstance3D
+	if handle != null:
+		handle.visible = false
+	var art_scene := preload("res://assets/models/props/wooden_door.glb") as PackedScene
+	if art_scene != null:
+		GlbFit.place_fit(self, art_scene, "GlbDoor", Vector3(1.4, 0.0, 0.0), 3.2, 0.0)
+
 
 func get_interaction_text() -> String:
 	return "Close door" if is_open else "Open door"

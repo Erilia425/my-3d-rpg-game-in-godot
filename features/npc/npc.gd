@@ -134,7 +134,8 @@ func _ready() -> void:
 	rotation.y = deg_to_rad(facing_degrees)
 	_prepare_wander()
 	_build_model()
-	_apply_glb_art()
+	# NPCs keep their original 2D art sprite assets; optional GLB helpers remain
+	# in the project but are not substituted for a villager's source portrait.
 	_collect_walk_parts()
 	_build_labels()
 	_update_schedule(true)

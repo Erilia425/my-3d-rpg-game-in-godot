@@ -1078,7 +1078,12 @@ func _hollow_house() -> void:
 	)
 
 	# Writing desk in the back-left corner, with Rowan's ledger open on it.
-	_sprite_prop(SPRITE_DESK, Vector3(-1.95, 0.0, -2.0), 1.0)
+	# Keep the original sprite in the scene, but dress the desk with the supplied GLB.
+	var desk_sprite := _sprite_prop(SPRITE_DESK, Vector3(-1.95, 0.0, -2.0), 1.0)
+	desk_sprite.visible = false
+	var desk_scene := preload("res://assets/models/furniture/medieval/med_table_square.glb") as PackedScene
+	if desk_scene != null:
+		GlbFit.place_fit(self, desk_scene, "GlbDesk", Vector3(-1.95, 0.0, -2.0), 0.78, 0.0)
 	TownParts.collision(self, Vector3(1.45, 0.9, 0.7), Vector3(-1.95, 0.45, -2.0))
 	_sprite_prop(SPRITE_CHAIR, Vector3(-1.95, 0.0, -1.1), 0.95)
 	TownParts.collision(self, Vector3(0.55, 0.8, 0.5), Vector3(-1.95, 0.4, -1.1))

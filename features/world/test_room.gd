@@ -7,3 +7,7 @@ extends Node3D
 func _ready() -> void:
 	Game.set_state(Game.State.PLAYING)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Keep source art in place but hide scattered mushrooms that clip into the shell.
+	var mushrooms := get_node_or_null("Dressing/Mushrooms") as Node3D
+	if mushrooms != null:
+		mushrooms.visible = false

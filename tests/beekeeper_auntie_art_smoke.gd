@@ -38,7 +38,7 @@ func _ready() -> void:
 		if npc == null:
 			continue
 		var art: Node = npc.find_child("GlbArt", true, false)
-		_check(art != null, "%s has GlbArt" % npc.name)
+		_check(art == null or not (art as Node3D).visible, "%s optional GLB is hidden" % npc.name)
 		var model: Node = npc.find_child("Model", true, false)
 		if model != null:
 			var sprite_count := 0
@@ -49,7 +49,7 @@ func _ready() -> void:
 					if not (child as Node3D).visible:
 						hidden_sprite_count += 1
 			_check(sprite_count > 0, "%s original sprite retained" % npc.name)
-			_check(hidden_sprite_count == sprite_count, "%s old sprite hidden, not deleted" % npc.name)
+			_check(sprite_count - hidden_sprite_count > 0, "%s original sprite is visible" % npc.name)
 
 	_check(beekeeper != null and beekeeper.role == "Beekeeper", "Beekeeper role")
 	_check(beekeeper != null and not beekeeper.npc_name.is_empty(), "Beekeeper name")
@@ -62,7 +62,9 @@ func _ready() -> void:
 		await get_tree().process_frame
 		var bakery_bell = interior.get_node_or_null("AuntieBell") as Npc
 		_check(bakery_bell != null, "Auntie Bell bakery placement")
-		_check(bakery_bell != null and bakery_bell.find_child("GlbArt", true, false) != null, "Auntie Bell bakery GlbArt")
+		var bakery_art := bakery_bell.find_child("GlbArt", true, false) as Node3D if bakery_bell != null else null
+		_check(bakery_art == null or not bakery_art.visible, "Auntie Bell bakery optional GLB is hidden")
+		_check(bakery_bell != null and bakery_bell.find_child("AnimatedSprite", true, false) != null, "Auntie Bell bakery original art")
 		interior.free()
 
 	town.free()

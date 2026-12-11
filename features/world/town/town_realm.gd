@@ -705,6 +705,7 @@ func _ready() -> void:
 	# before `_dressing()` batches the ground art.
 	_apiary()
 	_lakes()
+	_clear.append(Vector3(-48.0, 24.0, 42.0))
 	_forest()
 	_villages()
 	_village_lore()
@@ -714,6 +715,7 @@ func _ready() -> void:
 	_npc_pair_chatter()
 	_dressing()
 	_glb_dressing()
+	_glb_village_extras()
 	_ground_forage()
 	TownParts.merge_children(self)
 	_season_dressing()
@@ -4945,17 +4947,188 @@ func _whisperwing_glade() -> void:
 	)
 
 
+## A hidden complete model grove. The supplied original houses, buildings, trees,
+## nature pieces and four wells are real placed art, while original 2D sources
+## remain untouched. Two Gothic interiors and readable secrets are attached by
+## `_hidden_extensions()` below. This is a main-path secret, not a test-only room.
+func _glb_village_extras() -> void:
+	var extras := Node3D.new()
+	extras.name = "GlbVillageExtras"
+	extras.position = Vector3(-48.0, 0.0, 42.0)
+	add_child(extras)
+
+	const MODELS := "res://assets/models/"
+	var house_paths: Array[String] = []
+	for path in DirAccess.get_files_at(MODELS + "village/houses/"):
+		if path.ends_with(".glb"):
+			house_paths.append(MODELS + "village/houses/" + path)
+	house_paths.sort()
+	var building_paths: Array[String] = []
+	for path in DirAccess.get_files_at(MODELS + "village/buildings/"):
+		if path.ends_with(".glb"):
+			building_paths.append(MODELS + "village/buildings/" + path)
+	building_paths.sort()
+	var tree_paths: Array[String] = []
+	for path in DirAccess.get_files_at(MODELS + "village/trees/"):
+		if path.ends_with(".glb"):
+			tree_paths.append(MODELS + "village/trees/" + path)
+	tree_paths.sort()
+
+	for i in house_paths.size():
+		var scene := load(house_paths[i]) as PackedScene
+		GlbFit.place_fit(
+			extras, scene, "GlbHouse_%d" % i,
+			Vector3(-14.0 + float(i) * 7.0, 0.0, -12.0), 4.2, 180.0
+		)
+	for i in building_paths.size():
+		var scene := load(building_paths[i]) as PackedScene
+		GlbFit.place_fit(
+			extras, scene, "GlbBuilding_%d" % i,
+			Vector3(-14.0 + float(i) * 7.0, 0.0, -19.0), 5.0, 180.0
+		)
+	for i in tree_paths.size():
+		var scene := load(tree_paths[i]) as PackedScene
+		var angle := TAU * float(i) / maxf(float(tree_paths.size()), 1.0)
+		GlbFit.place_fit(
+			extras, scene, "GlbTree_%d" % i,
+			Vector3(cos(angle) * 12.0, 0.0, 3.0 + sin(angle) * 6.0), 4.4, 0.0
+		)
+
+	var nature := Node3D.new()
+	nature.name = "GlbNature"
+	extras.add_child(nature)
+	nature.position = Vector3(-30.0, 0.0, 0.0)
+	var nature_sets := {
+		&"bushes": ["bush_00", "bush_07", "bush_15", "bush_19"],
+		&"flowers": ["flower_00", "flower_09", "flower_17", "flower_29", "flower_35"],
+		&"rocks": ["rock_00", "rock_08", "rock_16", "rock_21"],
+		&"logs": ["log_00", "log_07", "log_15"],
+	}
+	var nature_index := 0
+	for folder in nature_sets:
+		var names: Array = nature_sets[folder]
+		for i in names.size():
+			var path := MODELS + "nature/" + String(folder) + "/" + String(names[i]) + ".glb"
+			if not ResourceLoader.exists(path):
+				continue
+			var scene := load(path) as PackedScene
+			GlbFit.place_fit(
+				nature, scene, "GlbNature_%s_%d" % [String(folder), i],
+				Vector3(float(nature_index % 4) * 3.0, 0.0, float(nature_index / 4) * 3.0),
+				1.4 if folder == &"rocks" else 0.9, float(nature_index * 31)
+			)
+			nature_index += 1
+
+	var well_paths := [
+		MODELS + "mycelgrove/wells/well_00_stone_well.glb",
+		MODELS + "mycelgrove/wells/well_01_wooden_roof_well.glb",
+		MODELS + "mycelgrove/wells/well_02_mossy_well.glb",
+		MODELS + "mycelgrove/wells/well_03_broken_well.glb",
+	]
+	for i in well_paths.size():
+		var well := LoreWell.new()
+		well.name = "GlbWell%d" % i
+		well.well_title = [
+			"The Stone Well", "The Wooden Well", "The Mossy Well", "The Broken Well",
+		][i]
+		well.lines = PackedStringArray([
+			"Cold stone holds an old sound. The water says nothing back.",
+			"A patched roof shades water too deep for the light.",
+			"Moss remembers which hands came nearer.",
+			"A missing board leaves a hole in the song.",
+		])
+		var angle := TAU * float(i) / 4.0
+		well.position = Vector3(cos(angle) * 9.0, 0.0, sin(angle) * 9.0 + 4.0)
+		extras.add_child(well)
+		var scene := load(well_paths[i]) as PackedScene
+		GlbFit.place_fit(well, scene, "GlbWellArt", Vector3.ZERO, 2.3, 0.0)
+
+	# These were called by mistake nowhere; keep scene references local.
+	_add_gothic_interiors(extras.position + Vector3(-8.0, 0.0, 25.0))
+
+
 ## Original Blender GLBs that are shipped in the project, placed as quiet
 ## dressing in places that already exist: market square, apiary, cemetery and
 ## forest edge. Character GLBs for villagers are left to the 2D-art pass so the
 ## two art styles do not fight over the same person.
+func _add_gothic_interiors(at: Vector3) -> void:
+	_clear.append(Vector3(at.x, 5.0, at.z))
+	# A plain clue on the main street keeps optional discoveries in the ordinary
+	# walk; the destination itself remains quiet, hidden and outside quest checks.
+	_lore_note(
+		"SecretGroveClue", Vector3(12.0, 0.07, 4.0),
+		"A quiet way out", "A market notice no map remembers",
+		PackedStringArray([
+			"Past the hidden grove, two Gothic rooms, four wells, every supplied house and tree, and a quiet pile of extras wait.",
+			"Follow the northwest stone arch at the forest edge. Nothing requires it; everything optional is still inside.",
+		]), &"fact.secret_grove_hint"
+	)
+	var hidden := Node3D.new()
+	hidden.name = "HiddenGothicExtensions"
+	hidden.position = at
+	add_child(hidden)
+
+	var stone := TownParts.material(Color(0.28, 0.27, 0.3, 1), 0.95)
+	for i in 2:
+		var x := float(i) * 12.0
+		TownParts.box(hidden, "SecretArchPostL", Vector3(x - 0.7, 1.25, 0.0), Vector3(0.24, 2.5, 0.24), stone)
+		TownParts.box(hidden, "SecretArchPostR", Vector3(x + 0.7, 1.25, 0.0), Vector3(0.24, 2.5, 0.24), stone)
+		TownParts.box(hidden, "SecretArchTop", Vector3(x, 2.55, 0.0), Vector3(1.65, 0.22, 0.25), stone)
+		TownParts.box(hidden, "SecretSill", Vector3(x, 0.04, 0.45), Vector3(1.5, 0.06, 1.0), stone)
+		var lamp := OmniLight3D.new()
+		lamp.name = "SecretLantern"
+		lamp.position = Vector3(x, 2.25, -0.3)
+		lamp.light_color = Color(1.0, 0.78, 0.48)
+		lamp.light_energy = 0.45
+		lamp.omni_range = 5.0
+		hidden.add_child(lamp)
+
+		var gate := Area3D.new()
+		gate.name = "GothicEnchantedGate" if i == 0 else "GothicMedievalGate"
+		gate.collision_layer = 0
+		gate.collision_mask = 2
+		gate.set_script(GATE_SCRIPT)
+		gate.set("target_scene", "res://features/world/interiors/rooms/gothic_enchanted.tscn" if i == 0 else "res://features/world/interiors/rooms/gothic_medieval.tscn")
+		gate.set("interior", true)
+		gate.position = Vector3(x, 1.2, 0.55)
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.8, 2.4, 1.2)
+		shape.shape = box
+		gate.add_child(shape)
+		hidden.add_child(gate)
+
+	var note := CAVE_NOTE_SCRIPT.new() as StaticBody3D
+	note.name = "GothicSecretNote"
+	note.position = Vector3(0.0, 0.07, 2.8)
+	note.set("note_title", "A forgotten extension")
+	note.set("note_role", "Behind a quiet grove")
+	note.set("lines", PackedStringArray([
+		"Two Gothic rooms wait beyond a grove no village map marks.",
+		"Nothing here needs finding for the story; it is simply more rooms, chairs, books, honey-lamps and old wood.",
+		"A hidden chest and a secret shelf wait inside. Secrets are safe to miss, and safe to find.",
+	]))
+	note.set("sets_fact", &"fact.gothic_extensions_found")
+	hidden.add_child(note)
+
+
 func _glb_dressing() -> void:
 	_place_glb("GlbWovenBasket", GLB_WOVEN_BASKET, Vector3(7.0, 0.0, -2.0), 0.55)
 	_place_glb("GlbHerbBundle", GLB_HERB_BUNDLE, Vector3(14.0, 0.0, -8.0), 0.5)
 	_place_glb("GlbPotion", GLB_POTION, Vector3(15.2, 0.0, -8.6), 0.6)
 	_place_glb("GlbWildflowersApiary", GLB_WILDFLOWERS, Vector3(58.0, 0.0, -35.0), 0.7)
 	_place_glb("GlbWildflowersGreen", GLB_WILDFLOWERS, Vector3(-8.0, 0.0, 20.0), 0.6)
-	_place_glb("GlbGhostSpider", GLB_GHOST_SPIDER, Vector3(18.0, 0.0, -62.0), 0.65)
+	var original_spider := Sprite3D.new()
+	original_spider.name = "OriginalGhostSpider2D"
+	original_spider.texture = load("res://assets/from_2d/sprites/ghost_spider.png") as Texture2D
+	original_spider.position = Vector3(18.0, 0.44, -62.0)
+	original_spider.pixel_size = 0.008
+	original_spider.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	original_spider.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	original_spider.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	original_spider.shaded = false
+	original_spider.double_sided = true
+	add_child(original_spider)
 	_place_glb("GlbMushroomForest", GLB_MUSHROOM, Vector3(-58.0, 0.0, -22.0), 0.8)
 
 

@@ -60,20 +60,35 @@ func _has_art(root: Node, path: String) -> bool:
 	return node != null and node.get_node_or_null("GlbArt") != null
 
 
+func _check_original_npc(root: Node, path: String, label_text: String) -> void:
+	var model := root.get_node_or_null(path) as Node3D
+	_check(model != null, label_text + " model exists")
+	if model == null:
+		return
+	var original_visible := false
+	for sprite in model.find_children("*", "Sprite3D", true, false):
+		if (sprite as Node3D).visible:
+			original_visible = true
+	for sprite in model.find_children("*", "AnimatedSprite3D", true, false):
+		if (sprite as Node3D).visible:
+			original_visible = true
+	_check(original_visible, label_text + " uses original 2D art")
+	var replacement := model.get_node_or_null("GlbArt") as Node3D
+	_check(replacement == null or not replacement.visible, label_text + " 3D replacement is hidden")
+
+
 func _check_scenes() -> void:
 	var town := (load("res://scenes/town.tscn") as PackedScene).instantiate() as Node3D
 	add_child(town)
 	await get_tree().process_frame
-	_check(_has_art(town, "Villagers/Thatch/Model"), "Thatch uses the GLB in town")
-	_check(_has_art(town, "Villagers/AuntieBell/Model"), "Auntie Bell uses the GLB in town")
-	_check(_has_painted_material(town, "Villagers/AuntieBell/Model/GlbArt"), "Auntie Bell's GLB carries the portrait art")
-	_check(_has_painted_material(town, "Villagers/Thatch/Model/GlbArt"), "Thatch's GLB carries the portrait art")
-	_check(_has_art(town, "Villagers/LittleEliMarket/Model"), "Little Eli uses the GLB in town")
-	_check(_has_art(town, "ForestEdge/GhostSpider/Visual"), "the ghost spider uses the GLB")
+	_check_original_npc(town, "Villagers/Thatch/Model", "Thatch")
+	_check_original_npc(town, "Villagers/AuntieBell/Model", "Auntie Bell")
+	_check_original_npc(town, "Villagers/LittleEliMarket/Model", "Little Eli")
+	_check_original_npc(town, "ForestEdge/GhostSpider/Visual", "Ghost Spider")
 	_check(_has_art(town, "Forage/HealingHerbPatch"), "the herb bundle uses the GLB")
 	_check(_has_art(town, "Forage/CleanWaterFlask"), "the glass jar uses the GLB")
 	_check(_has_art(town, "Props/Flowers018"), "the flower patch uses the GLB")
-	_check(_has_art(town, "Villagers/LittleEliEvening/Model"), "evening Eli uses the GLB")
+	_check_original_npc(town, "Villagers/LittleEliEvening/Model", "evening Eli")
 	town.queue_free()
 	await get_tree().process_frame
 
@@ -87,14 +102,17 @@ func _check_scenes() -> void:
 		var room := packed.instantiate() as Node3D
 		add_child(room)
 		await get_tree().process_frame
-		_check(_has_art(room, String(entry[1])), entry[0] + " -> " + entry[1] + " uses the GLB")
+		_check_original_npc(room, String(entry[1]), entry[0] + " -> " + String(entry[1]))
 		room.queue_free()
 		await get_tree().process_frame
 
 	var garden := (load("res://features/world/interiors/rooms/garden_cottage.tscn") as PackedScene).instantiate() as Node3D
 	add_child(garden)
 	await get_tree().process_frame
-	var rabbit := garden.get_node_or_null("MisterRabbit/RabbitBody/GlbArt")
-	_check(rabbit != null, "Mister Rabbit uses the GLB at his authored spot")
+	var rabbit_root := garden.get_node_or_null("MisterRabbit") as Node3D
+	var replacement := rabbit_root.find_child("GlbArt", true, false) if rabbit_root != null else null
+	_check(replacement == null, "Mister Rabbit has no injected 3D replacement")
+	var original_body := rabbit_root.find_child("Body", true, false) as MeshInstance3D if rabbit_root != null else null
+	_check(original_body != null and original_body.visible, "Mister Rabbit's original body remains visible")
 	garden.queue_free()
 	await get_tree().process_frame

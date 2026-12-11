@@ -11,6 +11,24 @@ extends RefCounted
 const DEFAULT_NAME := "Rowan"
 const DEFAULT_LOOK: StringName = &"rowan"
 const DEFAULT_BUILD: StringName = &"natural"
+const DEFAULT_HAIR_STYLE: StringName = &"short"
+const DEFAULT_HAIR_COLOR := Color(0.28, 0.19, 0.12, 1.0)
+const DEFAULT_EYE_COLOR := Color(0.32, 0.24, 0.15, 1.0)
+
+const HAIR_STYLES: Array[Dictionary] = [
+	{&"id": &"bald", &"name": "Bald"},
+	{&"id": &"short", &"name": "Short"},
+	{&"id": &"crop", &"name": "Crop"},
+	{&"id": &"wavy", &"name": "Wavy"},
+	{&"id": &"long", &"name": "Long"},
+	{&"id": &"curly", &"name": "Curly"},
+	{&"id": &"braids", &"name": "Braids"},
+	{&"id": &"bun", &"name": "Bun"},
+	{&"id": &"topknot", &"name": "Top knot"},
+	{&"id": &"half_shave", &"name": "Half shave"},
+	{&"id": &"mohawk", &"name": "Mohawk"},
+	{&"id": &"afro", &"name": "Afro"},
+]
 
 ## `tint` multiplies the portrait and the primitive body colours. White is the
 ## canon Rowan look, so the default never changes how he appears.
@@ -34,6 +52,9 @@ const BUILDS: Array[Dictionary] = [
 static var _display_name: String = DEFAULT_NAME
 static var _look: StringName = DEFAULT_LOOK
 static var _build: StringName = DEFAULT_BUILD
+static var _hair_style: StringName = DEFAULT_HAIR_STYLE
+static var _hair_color: Color = DEFAULT_HAIR_COLOR
+static var _eye_color: Color = DEFAULT_EYE_COLOR
 
 
 static func get_display_name() -> String:
@@ -46,6 +67,25 @@ static func get_look() -> StringName:
 
 static func get_build() -> StringName:
 	return _build
+
+
+static func get_hair_style() -> StringName:
+	return _hair_style
+
+
+static func get_hair_color() -> Color:
+	return _hair_color
+
+
+static func get_eye_color() -> Color:
+	return _eye_color
+
+
+static func get_hair_style_list() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry in HAIR_STYLES:
+		result.append((entry as Dictionary).duplicate())
+	return result
 
 
 static func get_tint() -> Color:
@@ -77,10 +117,20 @@ static func get_build_list() -> Array[Dictionary]:
 	return result
 
 
-static func set_profile(raw_name: String, look: StringName, build: StringName) -> void:
+static func set_profile(
+	raw_name: String,
+	look: StringName,
+	build: StringName,
+	hair_style: StringName = DEFAULT_HAIR_STYLE,
+	hair_color: Color = DEFAULT_HAIR_COLOR,
+	eye_color: Color = DEFAULT_EYE_COLOR,
+) -> void:
 	_display_name = clean_name(raw_name)
 	_look = look if _has_id(LOOKS, look) else DEFAULT_LOOK
 	_build = build if _has_id(BUILDS, build) else DEFAULT_BUILD
+	_hair_style = hair_style if _has_id(HAIR_STYLES, hair_style) else DEFAULT_HAIR_STYLE
+	_hair_color = clean_color(hair_color)
+	_eye_color = clean_color(eye_color)
 
 
 ## Keeps the name short and printable. An empty or invalid name falls back to
@@ -100,6 +150,9 @@ static func reset() -> void:
 	_display_name = DEFAULT_NAME
 	_look = DEFAULT_LOOK
 	_build = DEFAULT_BUILD
+	_hair_style = DEFAULT_HAIR_STYLE
+	_hair_color = DEFAULT_HAIR_COLOR
+	_eye_color = DEFAULT_EYE_COLOR
 
 
 static func save_data() -> Dictionary:
@@ -107,6 +160,9 @@ static func save_data() -> Dictionary:
 		"name": _display_name,
 		"look": String(_look),
 		"build": String(_build),
+		"hair_style": String(_hair_style),
+		"hair_color": _color_to_array(_hair_color),
+		"eye_color": _color_to_array(_eye_color),
 	}
 
 
@@ -121,6 +177,35 @@ static func load_data(data: Dictionary) -> void:
 		_look = DEFAULT_LOOK
 	if not _has_id(BUILDS, _build):
 		_build = DEFAULT_BUILD
+	_hair_style = StringName(String(data.get("hair_style", DEFAULT_HAIR_STYLE)))
+	if not _has_id(HAIR_STYLES, _hair_style):
+		_hair_style = DEFAULT_HAIR_STYLE
+	_hair_color = _color_from_data(data.get("hair_color", []), DEFAULT_HAIR_COLOR)
+	_eye_color = _color_from_data(data.get("eye_color", []), DEFAULT_EYE_COLOR)
+
+
+static func clean_color(raw: Color) -> Color:
+	return Color(
+		clampf(raw.r, 0.0, 1.0), clampf(raw.g, 0.0, 1.0),
+		clampf(raw.b, 0.0, 1.0), 1.0
+	)
+
+
+static func _color_to_array(color: Color) -> Array:
+	return [color.r, color.g, color.b]
+
+
+static func _color_from_data(raw: Variant, fallback: Color) -> Color:
+	if raw is Color:
+		return clean_color(raw)
+	if raw is Array and raw.size() >= 3:
+		return clean_color(Color(float(raw[0]), float(raw[1]), float(raw[2]), 1.0))
+	if raw is Dictionary:
+		return clean_color(Color(
+			float(raw.get("r", fallback.r)), float(raw.get("g", fallback.g)),
+			float(raw.get("b", fallback.b)), 1.0
+		))
+	return fallback
 
 
 static func _has_id(table: Array[Dictionary], id: StringName) -> bool:

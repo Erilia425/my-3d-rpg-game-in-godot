@@ -29,6 +29,7 @@ func _ready() -> void:
 	_refresh_load_state()
 	_build_sound_rows()
 	_build_input_rows()
+	_build_character_button()
 	_build_controls_button()
 	_build_controller_hint()
 	_apply_shared_style()
@@ -68,6 +69,11 @@ func _apply_texts() -> void:
 	%AutosaveButton.text = LocaleText.get_text(&"pause.autosave")
 	%MainMenuButton.text = LocaleText.get_text(&"pause.main_menu")
 	%QuitButton.text = LocaleText.get_text(&"pause.quit")
+	var character := _root.get_node_or_null(
+		"Center/Panel/Margin/VBox/CharacterButton"
+	) as Button
+	if character != null:
+		character.text = LocaleText.get_text(&"pause.character", "Character Creation")
 	var controls := _root.get_node_or_null(
 		"Center/Panel/Margin/VBox/ControlsButton"
 	) as Button
@@ -230,6 +236,33 @@ func _build_input_rows() -> void:
 ## A Controls button above Resume opens the full-screen rebinding editor. The
 ## button and the editor are built in code, so the shipped pause scene keeps its
 ## layout and every `%UniqueName`.
+## Character customization is no longer limited to New Story. Changes apply to
+## the current player immediately and persist to autosave, never a manual slot.
+func _build_character_button() -> void:
+	var vbox := %ResumeButton.get_parent() as VBoxContainer
+	if vbox == null:
+		return
+	var index := %ResumeButton.get_index()
+	var button := Button.new()
+	button.name = "CharacterButton"
+	button.text = LocaleText.get_text(&"pause.character", "Character Creation")
+	UiStyle.apply_button(button)
+	vbox.add_child(button)
+	vbox.move_child(button, index)
+
+	var script := load("res://features/ui/character_creation.gd") as Script
+	if script == null:
+		return
+	var screen := script.new() as Control
+	if screen == null:
+		return
+	screen.name = "CharacterCreation"
+	screen.visible = false
+	add_child(screen)
+	screen.call("setup", null, false, true)
+	button.pressed.connect(func() -> void: screen.call("open"))
+
+
 func _build_controls_button() -> void:
 	var vbox := %ResumeButton.get_parent() as VBoxContainer
 	if vbox == null:

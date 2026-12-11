@@ -188,6 +188,8 @@ func apply_character_profile() -> void:
 				var mesh := node as MeshInstance3D
 				if mesh == null or mesh.name == &"FacingMarker":
 					continue
+				if String(mesh.name).begins_with("Custom"):
+					continue
 				var source := mesh.get_surface_override_material(0) as StandardMaterial3D
 				if source == null:
 					continue
@@ -205,6 +207,124 @@ func apply_character_profile() -> void:
 					mesh.set_surface_override_material(0, copy)
 				if is_instance_valid(copy):
 					copy.albedo_color = base * tint
+			_apply_custom_appearance(model as Node3D)
+
+
+func _apply_custom_appearance(model: Node3D) -> void:
+	if model == null:
+		return
+	var head := model.get_node_or_null("HeadMesh") as MeshInstance3D
+	var head_at: Vector3 = head.position if head != null else Vector3(0.0, 1.59, 0.0)
+
+	var hair_root := model.get_node_or_null("CustomHair") as Node3D
+	if hair_root == null:
+		hair_root = Node3D.new()
+		hair_root.name = "CustomHair"
+		model.add_child(hair_root)
+	hair_root.position = head_at
+	_clear_generated(hair_root)
+	var face_root := model.get_node_or_null("CustomFace") as Node3D
+	if face_root == null:
+		face_root = Node3D.new()
+		face_root.name = "CustomFace"
+		model.add_child(face_root)
+	face_root.position = head_at
+	_clear_generated(face_root)
+
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = CharacterProfile.get_eye_color()
+	eye_mat.roughness = 0.45
+	var eye_mesh := SphereMesh.new()
+	eye_mesh.radius = 0.026
+	eye_mesh.height = 0.052
+	_custom_mesh(face_root, "CustomEyeL", eye_mesh, Vector3(-0.052, 0, -0.133), eye_mat)
+	_custom_mesh(face_root, "CustomEyeR", eye_mesh, Vector3(0.052, 0, -0.133), eye_mat)
+
+	var style := String(CharacterProfile.get_hair_style())
+	if style == "bald":
+		return
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = CharacterProfile.get_hair_color()
+	hair_mat.roughness = 0.92
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.165
+	cap_mesh.height = 0.33
+	var cap_scale := Vector3(1.05, 0.52, 1.05)
+	match style:
+		"afro": cap_scale = Vector3(1.3, 0.82, 1.3)
+		"crop": cap_scale = Vector3(1.03, 0.48, 1.03)
+		"half_shave": cap_scale = Vector3(1.04, 0.48, 1.04)
+		"mohawk": cap_scale = Vector3(0.72, 0.45, 0.92)
+	_custom_mesh(hair_root, "CustomCap", cap_mesh, Vector3(0, 0.045, 0.015), hair_mat, cap_scale)
+
+	if style in ["long", "wavy", "braids", "curly"]:
+		var back_mesh := BoxMesh.new()
+		back_mesh.size = Vector3(0.24, 0.42, 0.1)
+		_custom_mesh(hair_root, "CustomBack", back_mesh, Vector3(0, -0.14, 0.12), hair_mat)
+		for side in [-1.0, 1.0]:
+			var side_mesh := BoxMesh.new()
+			side_mesh.size = Vector3(0.07, 0.3, 0.1)
+			_custom_mesh(hair_root, "CustomSide", side_mesh, Vector3(side * 0.145, -0.05, 0.01), hair_mat)
+
+	if style in ["wavy", "curly"]:
+		var count := 4 if style == "wavy" else 6
+		for i in count:
+			var angle := TAU * float(i) / float(count)
+			var mote_mesh := SphereMesh.new()
+			mote_mesh.radius = 0.052 if style == "curly" else 0.045
+			mote_mesh.height = mote_mesh.radius * 2.0
+			_custom_mesh(hair_root, "CustomWave", mote_mesh, Vector3(cos(angle) * 0.13, 0.04, sin(angle) * 0.13 + 0.02), hair_mat)
+	elif style == "braids":
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				var braid_mesh := SphereMesh.new()
+				braid_mesh.radius = 0.035
+				braid_mesh.height = 0.07
+				_custom_mesh(hair_root, "CustomBraid", braid_mesh, Vector3(side * 0.145, -0.06 - float(i) * 0.065, 0.015), hair_mat)
+	elif style == "crop":
+		for side in [-1.0, 1.0]:
+			var side_mesh := BoxMesh.new()
+			side_mesh.size = Vector3(0.055, 0.12, 0.12)
+			_custom_mesh(hair_root, "CustomSide", side_mesh, Vector3(side * 0.145, 0, -0.01), hair_mat)
+	elif style == "half_shave":
+		var half_mesh := BoxMesh.new()
+		half_mesh.size = Vector3(0.07, 0.17, 0.2)
+		_custom_mesh(hair_root, "CustomHalfShave", half_mesh, Vector3(-0.1, 0.03, 0), hair_mat)
+	elif style == "bun":
+		var bun_mesh := SphereMesh.new()
+		bun_mesh.radius = 0.07
+		bun_mesh.height = 0.14
+		_custom_mesh(hair_root, "CustomBun", bun_mesh, Vector3(0, 0.05, 0.145), hair_mat)
+	elif style == "topknot":
+		var knot_mesh := SphereMesh.new()
+		knot_mesh.radius = 0.065
+		knot_mesh.height = 0.13
+		_custom_mesh(hair_root, "CustomKnot", knot_mesh, Vector3(0, 0.18, 0.025), hair_mat)
+	elif style == "mohawk":
+		var ridge_mesh := BoxMesh.new()
+		ridge_mesh.size = Vector3(0.05, 0.13, 0.26)
+		_custom_mesh(hair_root, "CustomMohawk", ridge_mesh, Vector3(0, 0.16, 0), hair_mat)
+	elif style == "short":
+		var fringe_mesh := BoxMesh.new()
+		fringe_mesh.size = Vector3(0.18, 0.045, 0.05)
+		_custom_mesh(hair_root, "CustomFringe", fringe_mesh, Vector3(0, 0.08, -0.1), hair_mat)
+
+
+func _custom_mesh(parent: Node3D, node_name: String, mesh: Mesh, at: Vector3, material: StandardMaterial3D, scale: Vector3 = Vector3.ONE) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.scale = scale
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+
+func _clear_generated(parent: Node3D) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
 
 
 ## Controller look. Mouse motion arrives as events; a stick arrives as an axis,

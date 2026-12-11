@@ -7,7 +7,7 @@ var _failures := 0
 const PLACEMENTS: Array[String] = [
 	"GlbWovenBasket", "GlbHerbBundle", "GlbPotion",
 	"GlbWildflowersApiary", "GlbWildflowersGreen",
-	"GlbGhostSpider", "GlbMushroomForest",
+	"OriginalGhostSpider2D", "GlbMushroomForest",
 ]
 
 
@@ -40,11 +40,22 @@ func _ready() -> void:
 		_check(node != null, "%s is placed" % name_text)
 		if node != null:
 			_check(node.scale.x > 0.0, "%s has a usable scale" % name_text)
-			var meshes := node.find_children("*", "MeshInstance3D", true, false)
-			_check(meshes.size() > 0, "%s carries real GLB geometry" % name_text)
+			if name_text == "OriginalGhostSpider2D":
+				_check((node as Sprite3D).texture != null, "%s carries original 2D art" % name_text)
+			else:
+				var meshes := node.find_children("*", "MeshInstance3D", true, false)
+				_check(meshes.size() > 0, "%s carries real GLB geometry" % name_text)
 
-	# Missing GLBs stay absent: no placeholder is invented for them.
-	for absent in ["GlbDoor", "GlbCart", "GlbDesk", "GlbGuest", "GlbWell"]:
+	for name in ["GlbVillageExtras", "GlbNature", "GlbHouse_0", "GlbBuilding_0", "GlbTree_0", "GlbWell0", "GlbWell3"]:
+		_check(realm.find_child(name, true, false) != null, "%s is placed" % name)
+	_check(realm.find_child("GothicEnchantedGate", true, false) != null, "Gothic enchanted interior is reachable")
+	_check(realm.find_child("GothicMedievalGate", true, false) != null, "Gothic medieval interior is reachable")
+	_check(ResourceLoader.exists("res://features/world/interiors/rooms/gothic_enchanted.tscn"), "Gothic enchanted scene exists")
+	_check(ResourceLoader.exists("res://features/world/interiors/rooms/gothic_medieval.tscn"), "Gothic medieval scene exists")
+
+	# Only provenance-unknown or truly missing assets stay unfaked. Pie, ledger
+	# book, cart/door/desk and cart scenes are checked separately in game.
+	for absent in ["GlbGuest", "GlbSpellbookPie"]:
 		_check(realm.find_child(absent, true, false) == null, "%s is not faked" % absent)
 	_finish()
 
