@@ -254,6 +254,34 @@ const VILLAGES: Array[Dictionary] = [
 					"An animal bought here comes with a debt attached. Read both halves of the paper before you sign.",
 				],
 			},
+			{
+				"name": "Hollis Bramble",
+				"role": "Boundary Carter",
+				"coat": Color(0.42, 0.46, 0.28, 1),
+				"trim": Color(0.8, 0.76, 0.56, 1),
+				"skin": Color(0.78, 0.64, 0.5, 1),
+				"hair": Color(0.32, 0.28, 0.18, 1),
+				"hat": 1,
+				"skirt": false,
+				"lines": [
+					"The Lavender Field is a boundary, not a destination. Outsiders reach it without knowing they have.",
+					"You can see the village from out there. That does not mean there is a way back.",
+				],
+			},
+			{
+				"name": "Nell Ledger",
+				"role": "Market Scribe",
+				"coat": Color(0.5, 0.44, 0.34, 1),
+				"trim": Color(0.86, 0.8, 0.64, 1),
+				"skin": Color(0.82, 0.7, 0.6, 1),
+				"hair": Color(0.4, 0.3, 0.2, 1),
+				"hat": 0,
+				"skirt": true,
+				"lines": [
+					"Briarbank keeps its own marks. We are a settlement, not a district of the Hollow.",
+					"Every crate leaves with two halves of a paper. Read both, or the animal comes back owed.",
+				],
+			},
 		],
 	},
 	{
@@ -297,6 +325,34 @@ const VILLAGES: Array[Dictionary] = [
 				"lines": [
 					"The dead do not lie still here. They grow into the boundary and hold it.",
 					"A Peacekeeper is a promise given weight. Do not mistake it for permission to punish.",
+				],
+			},
+			{
+				"name": "Warden Redd",
+				"role": "Red-Watcher",
+				"coat": Color(0.5, 0.24, 0.22, 1),
+				"trim": Color(0.8, 0.72, 0.64, 1),
+				"skin": Color(0.76, 0.68, 0.6, 1),
+				"hair": Color(0.3, 0.26, 0.24, 1),
+				"hat": 1,
+				"skirt": false,
+				"lines": [
+					"I watch the red seepage and the warm ground. When the dead trees change, I write it down.",
+					"Do not touch the red, even when it looks like water. The forest grows what it needs.",
+				],
+			},
+			{
+				"name": "Sext Marrow",
+				"role": "Grave-steward",
+				"coat": Color(0.34, 0.34, 0.36, 1),
+				"trim": Color(0.76, 0.74, 0.68, 1),
+				"skin": Color(0.74, 0.66, 0.6, 1),
+				"hair": Color(0.5, 0.5, 0.48, 1),
+				"hat": 0,
+				"skirt": true,
+				"lines": [
+					"We use stone markers and witness lists here, not silk and honey contracts.",
+					"Do not collect growing bone. If the ground cracks underfoot, retreat without running.",
 				],
 			},
 		],
@@ -397,6 +453,34 @@ const VILLAGES: Array[Dictionary] = [
 					],
 				},
 			},
+			{
+				"name": "Furnace Tender",
+				"role": "Cathedral Keeper",
+				"coat": Color(0.24, 0.24, 0.25, 1),
+				"trim": Color(0.7, 0.64, 0.56, 1),
+				"skin": Color(0.66, 0.56, 0.48, 1),
+				"hair": Color(0.2, 0.18, 0.18, 1),
+				"hat": 0,
+				"skirt": false,
+				"lines": [
+					"The city only functions while the furnace is lit. Nobody asks what burns inside.",
+					"The windows are warded glass. Keep your questions to yourself and your hands off the panes.",
+				],
+			},
+			{
+				"name": "Copper Wire",
+				"role": "Ash Runner",
+				"coat": Color(0.2, 0.22, 0.24, 1),
+				"trim": Color(0.72, 0.46, 0.28, 1),
+				"skin": Color(0.72, 0.6, 0.5, 1),
+				"hair": Color(0.55, 0.28, 0.14, 1),
+				"hat": 0,
+				"skirt": false,
+				"lines": [
+					"Ash before sunset is a pattern nobody likes. You learn to read it or you do not last.",
+					"Every window facing the western cliffs shattered at once. That was the night I started running.",
+				],
+			},
 		],
 	},
 	{
@@ -494,6 +578,34 @@ const VILLAGES: Array[Dictionary] = [
 						"Rust on the outside, good iron inside. Here—found this in the seam.",
 					],
 				},
+			},
+			{
+				"name": "Gem Seller",
+				"role": "Stone Trader",
+				"coat": Color(0.28, 0.32, 0.38, 1),
+				"trim": Color(0.78, 0.8, 0.86, 1),
+				"skin": Color(0.78, 0.66, 0.54, 1),
+				"hair": Color(0.34, 0.28, 0.24, 1),
+				"hat": 1,
+				"skirt": true,
+				"lines": [
+					"The hills give stone and the seams give gems. Thornridge trades in both.",
+					"Stonebridge is the western crossing. Do not confuse it with us in the east.",
+				],
+			},
+			{
+				"name": "Hunter",
+				"role": "Hill Tracker",
+				"coat": Color(0.34, 0.3, 0.22, 1),
+				"trim": Color(0.72, 0.66, 0.5, 1),
+				"skin": Color(0.74, 0.62, 0.5, 1),
+				"hair": Color(0.26, 0.22, 0.18, 1),
+				"hat": 0,
+				"skirt": false,
+				"lines": [
+					"Thornridge is a separate settlement, not a district of the Hollow. Our hills chew boots.",
+					"Bring two pairs of boots if you mean to follow me up the quarry road.",
+				],
 			},
 		],
 	},
@@ -4733,6 +4845,13 @@ func _village_people(definition: Dictionary) -> void:
 		npc.set("trim_color", person["trim"])
 		npc.set("skin_color", person["skin"])
 		npc.set("hair_color", person["hair"])
+		# Outlying villagers use the project's original 2D portraits rather than
+		# a primitive body. The role picks an appropriate cut; the trim tints it
+		# gently so two villagers sharing a cut still read as different people.
+		var portrait := _village_portrait(String(person["role"]))
+		if portrait != null:
+			npc.set("sprite_texture", portrait)
+			npc.set("sprite_tint", Color.WHITE.lerp(person["trim"] as Color, 0.28))
 		npc.set("hat_style", int(person["hat"]))
 		npc.set("long_skirt", bool(person["skirt"]))
 		npc.set("wander", true)
@@ -4763,6 +4882,25 @@ func _village_people(definition: Dictionary) -> void:
 			ring.append(Vector3(centre.x + cos(a) * 15.0, 0.05, centre.y + sin(a) * 15.0))
 		npc.set("wander_points", ring)
 		add_child(npc)
+
+
+## The original 2D portrait used for an outlying villager, chosen by its role.
+## Every path is a shipped sprite from the 2D game; nothing is generated here.
+static func _village_portrait(role: String) -> Texture2D:
+	var cut := "generic_traveler.png"
+	match role.to_lower():
+		"cake-trader", "stone trader", "market scribe", "gem seller":
+			cut = "generic_merchant.png"
+		"bridgekeeper", "boundary carter", "reed-cutter", "fenwalker", "hill tracker":
+			cut = "generic_guide.png"
+		"bone keeper", "red-watcher", "grave-steward", "quarry hand", "cathedral keeper":
+			cut = "mossy_villager.png"
+		"ash runner":
+			cut = "moth_dancer.png"
+	var path := "res://assets/from_2d/sprites/" + cut
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
 
 
 ## Wood and stone the outlying villages provide. Placed on a ring outside the
