@@ -11,7 +11,7 @@
 
 - Spider Mother: memory-sac weak point; the player can end the encounter in different ways.
 - Myceliad Guardian: exposed core, phases, and a restoration option gated by a prior boss ability.
-- Lantern Moth: the newly added blockout in Lantern Hollow. It detects the flashlight beam, follows its position, telegraphs a dive, and exposes its thorax after a miss. Rowan can spare it after weakening it. Runtime behavior is not yet verified in Godot.
+- Lantern Moth: the newly added blockout in Lantern Hollow. It detects the flashlight beam, follows its position, telegraphs a dive, and exposes its thorax after a miss. Rowan can spare it after weakening it. A headless smoke test covers the scene, exit, weak point, spare reward and gate; manual feel and lighting tuning is pending.
 - Other threats include cave spiders, the Loose Shadow, the bone creature, the Underrooter, and quest enemies.
 
 ## Adding a creature

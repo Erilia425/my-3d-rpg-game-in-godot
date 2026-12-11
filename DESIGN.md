@@ -31,7 +31,7 @@ The Hollow is an uncanny village and surrounding landscape shaped by forgotten n
 
 Mycelgrove Hollow is surrounded by seven broad biome regions. Ashfall, Thornridge, the southern farm and Cider Mill, the Lavender Field, the Old Settlement, rivers, forests, ruins, cemetery, and caves extend the playable world. Existing caves and bosses include Spider Mother and the Myceliad Guardian.
 
-The approved Lantern Moth is a side encounter revealed by catching the Pale Watcher. It reads Rowan's flashlight beam, pursues its last lit position, telegraphs a diving attack, and exposes its thorax after a missed dive. Its first implementation is a code-built blockout and has not been playtested in Godot.
+The approved Lantern Moth is a side encounter revealed by catching the Pale Watcher. It reads Rowan's flashlight beam, pursues its last lit position, telegraphs a diving attack, and exposes its thorax after a missed dive. It is deliberately **spare-only** for now: the health floor prevents a kill and `BossRewards` records only `spared`. A headless smoke test covers the Hollow scene, exit, weak point, spare reward and Old Settlement gate; a manual playtest is still needed for lighting, telegraph and feel. The cave and moth model are first-pass code-built blockout art.
 
 ## Development direction
 

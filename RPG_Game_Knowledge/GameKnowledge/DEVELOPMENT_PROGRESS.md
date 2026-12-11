@@ -12,7 +12,7 @@ The project is in **Phase 7 — Scale: activities**. Fishing, baking, weaving, b
 
 ## Recent approved addition
 
-The Old Settlement now has a Pale Watcher-revealed entrance to the Lantern Hollow blockout. The Lantern Moth reacts to Rowan's flashlight beam, marks a dive, and exposes its thorax when the attack misses. It can be spared after it is weakened, with a persistent one-time reward. This addition has **not been run or tested in Godot** because the editor connection was unavailable during implementation.
+The Old Settlement now has a Pale Watcher-revealed entrance to the Lantern Hollow blockout. The Lantern Moth reacts to Rowan's flashlight beam, marks a dive, and exposes its thorax when the attack misses. It can be spared after it is weakened, with a persistent one-time reward. A headless `lantern_moth_smoke` now covers the Hollow scene, exit, weak point, spare reward and gate; a manual playtest for lighting, telegraph and feel is still the next check.
 
 ## Next checks
 

@@ -75,9 +75,29 @@ func _ready() -> void:
 	exit.name = "ExitDoor"
 	exit.set_script(EXIT_SCRIPT)
 	exit.position = Vector3(0, 1, 8.5)
+	# Match `InteriorRoom._exit_door()`: the player is on layer 2, so an area
+	# left on the default mask (1) would never fire and the Hollow would trap us.
+	exit.collision_layer = 0
+	exit.collision_mask = 2
 	var exit_shape := CollisionShape3D.new()
 	var exit_box := BoxShape3D.new()
 	exit_box.size = Vector3(2.8, 2.2, 0.8)
 	exit_shape.shape = exit_box
 	exit.add_child(exit_shape)
 	add_child(exit)
+	# A visible way out, readable from either side.
+	var exit_timber := TownParts.material(Color(0.3, 0.24, 0.17, 1), 0.92)
+	for side in [-1.0, 1.0]:
+		TownParts.box(self, "ExitPost", Vector3(side * 1.5, 1.2, 9.1), Vector3(0.24, 2.4, 0.3), exit_timber)
+	TownParts.box(self, "ExitLintel", Vector3(0, 2.45, 9.1), Vector3(3.3, 0.24, 0.32), exit_timber)
+	var exit_label := Label3D.new()
+	exit_label.name = "ExitLabel"
+	exit_label.text = "Way out"
+	exit_label.position = Vector3(0, 2.75, 9.1)
+	exit_label.font_size = 30
+	exit_label.pixel_size = 0.003
+	exit_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	exit_label.modulate = Color(0.9, 0.82, 0.58)
+	exit_label.outline_size = 8
+	exit_label.outline_modulate = Color(0.06, 0.05, 0.04)
+	add_child(exit_label)

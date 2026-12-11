@@ -1,6 +1,10 @@
 class_name LanternMoth
 extends CharacterBody3D
 ## Tracks an active flashlight. A missed dive leaves its luminous thorax exposed.
+##
+## The encounter is deliberately spare-only for now: the health floor prevents
+## a kill and `BossRewards` records only `spared`. A kill ending would need a
+## lore and reward decision before code is added.
 
 enum State { DORMANT, STALK, WINDUP, DIVE, STAGGER, BEATEN }
 const BOSS_ID := &"lantern_moth"
@@ -63,6 +67,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var player := get_tree().get_first_node_in_group("player") as PlayerController
 	if player == null:
+		return
+	if _state == State.BEATEN:
+		velocity = Vector3.ZERO
+		_dive_marker.visible = false
 		return
 	_exposed = maxf(_exposed - delta, 0.0)
 	_cooldown = maxf(_cooldown - delta, 0.0)
@@ -262,6 +270,8 @@ func _on_weakpoint_hit(amount: float) -> void:
 	if _health.get_fraction() <= 0.12:
 		_state = State.BEATEN
 		velocity = Vector3.ZERO
+		_dive_marker.visible = false
+		set_physics_process(false)
 		collision_layer = 16
 		Events.boss_phase_changed.emit("The moth falters — E to spare")
 	else:
@@ -282,11 +292,13 @@ func _finish() -> void:
 		return
 	_state = State.BEATEN
 	velocity = Vector3.ZERO
+	_dive_marker.visible = false
+	set_physics_process(false)
 	collision_layer = 16
 	Events.boss_phase_changed.emit("The moth falters — E to spare")
 
 func get_interaction_text() -> String:
-	return "E  let the moth return to the dark" if _state == State.BEATEN else ""
+	return "Let the moth return to the dark" if _state == State.BEATEN else ""
 
 func interact(interactor: Node) -> void:
 	if _state != State.BEATEN:

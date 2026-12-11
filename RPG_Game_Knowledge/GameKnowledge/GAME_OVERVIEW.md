@@ -22,7 +22,7 @@ Mycelgrove Hollow is the hub. The continuous world contains seven broad biome re
 
 ## Horror and bosses
 
-Current horror content includes hiding cabinets, the Loose Shadow, graveyard fog events, cave creatures, the Spider Mother and the Myceliad Guardian. The Pale Watcher moth discovery reveals an Old Settlement doorway to the Lantern Hollow blockout. Its Lantern Moth boss responds to Rowan's flashlight beam, marks a dive, and exposes its thorax when the dive misses. This newest addition remains untested in the editor; see the project README for a manual test route.
+Current horror content includes hiding cabinets, the Loose Shadow, graveyard fog events, cave creatures, the Spider Mother and the Myceliad Guardian. The Pale Watcher moth discovery reveals an Old Settlement doorway to the Lantern Hollow blockout. Its Lantern Moth boss responds to Rowan's flashlight beam, marks a dive, and exposes its thorax when the dive misses. A headless smoke test now covers the Hollow, exit, weak point, spare reward and gate; see the project README for the manual test route, which is still needed for feel and lighting.
 
 ## Source-of-truth order
 

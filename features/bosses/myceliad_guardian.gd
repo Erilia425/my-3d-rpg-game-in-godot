@@ -603,7 +603,7 @@ func get_interaction_text() -> String:
 	if _state != State.BEATEN:
 		return ""
 	if can_restore():
-		return "E  spare    Right-click  restore the bond"
+		return "Spare the Guardian  —  right-click to restore the bond"
 	return "Spare the Guardian"
 
 

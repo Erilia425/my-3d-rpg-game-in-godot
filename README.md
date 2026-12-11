@@ -210,6 +210,9 @@ Still to come:
 - Final art replacements for the remaining placeholder models and textures
 - A tagged Windows release built by the release workflow
 
+See `ROADMAP.md` for the longer content plan and `RELEASE_CHECKLIST.md` for the
+release blockers, including asset provenance.
+
 ### Phase 7 activities
 
 The continuous world currently includes activity systems for river fishing,
@@ -227,8 +230,10 @@ fog surges, cave creatures, the Spider Mother, and the Myceliad Guardian. The
 Pale Watcher discovery now reveals a doorway in the Old Settlement leading to
 the new Lantern Hollow blockout. Its Lantern Moth boss detects Rowan when the
 flashlight beam is on it, marks a dive landing spot, and exposes its thorax if
-the dive misses. This addition has not yet been run in the Godot editor; its
-code-built cave and moth model are first-pass blockout art.
+the dive misses. `lantern_moth_smoke` covers the Hollow's player/HUD/exit, the
+weak point, the single spare ending, the Old Settlement gate and the reward; a
+manual playtest is still the right next step for lighting, telegraph and feel.
+The cave and moth model remain first-pass blockout art.
 
 Reading **The Margins** at the Old Settlement now reveals roots pushing through
 a fourth place at the ruined meeting table. After nightfall, a brief harmless
@@ -308,7 +313,14 @@ godot --headless --path . tests/gothic_interiors_smoke.tscn
 godot --headless --path . tests/pause_character_smoke.tscn
 godot --headless --path . tests/bone_creature_persistence_smoke.tscn
 godot --headless --path . tests/glb_wells_smoke.tscn
+godot --headless --path . tests/lantern_moth_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
+```
+
+For real FPS and draw calls, run the windowed sample (not headless):
+
+```text
+godot --path . tests/performance_fps.tscn
 ```
 
 The GitHub **Smoke Tests** workflow discovers every `tests/*_smoke.tscn`

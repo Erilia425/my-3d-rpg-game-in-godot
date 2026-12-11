@@ -92,7 +92,7 @@ func get_interaction_text() -> String:
 		return ""
 	if _boss != null and _boss.is_beaten():
 		if _boss.can_release_memories():
-			return "E  spare her      Right-click  release her memories"
+			return "Spare her  —  right-click to release her memories"
 		return "Spare the Spider Mother"
 	return super()
 
