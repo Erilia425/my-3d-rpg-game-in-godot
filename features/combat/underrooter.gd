@@ -38,12 +38,4 @@ func _build_model() -> void:
 
 
 func _on_died() -> void:
-	if state == State.DEAD:
-		return
-	# The root body collapses into soil rather than leaving bones behind.
-	state = State.DEAD
-	velocity = Vector3.ZERO
-	_collision.set_deferred("disabled", true)
-	set_physics_process(false)
-	CombatAudio.play_at(DEATH, global_position)
-	Events.notification_requested.emit("The growth withdraws into the floor")
+	_finish_death("The growth withdraws into the floor", false)

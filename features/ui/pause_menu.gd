@@ -10,6 +10,7 @@ extends CanvasLayer
 
 var _selected_slot: int = Game.MANUAL_SLOT
 var _rebind_screen: Control
+var _character_screen: Control
 
 
 func _ready() -> void:
@@ -259,6 +260,7 @@ func _build_character_button() -> void:
 	screen.name = "CharacterCreation"
 	screen.visible = false
 	add_child(screen)
+	_character_screen = screen
 	screen.call("setup", null, false, true)
 	button.pressed.connect(func() -> void: screen.call("open"))
 
@@ -316,6 +318,8 @@ func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 	if not _root.visible:
 		if _rebind_screen != null:
 			_rebind_screen.visible = false
+		if _character_screen != null:
+			_character_screen.visible = false
 		return
 
 	_status.text = ""

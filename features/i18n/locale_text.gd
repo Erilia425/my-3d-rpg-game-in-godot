@@ -28,7 +28,7 @@ const ENGLISH: Dictionary = {
 	&"menu.back": "Back",
 	&"menu.tagline": "Some paths are easier to find than others.",
 	&"credits.title": "Credits",
-	&"menu.version": "Godot 4.7.2  |  Phase 1 - Walking Skeleton",
+	&"menu.version": "Godot 4.7.2  |  Phase 7 - Activities",
 	&"settings.title": "Settings",
 	&"settings.master": "Master volume",
 	&"settings.fullscreen": "Fullscreen",

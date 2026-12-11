@@ -15,49 +15,51 @@ env:
   GODOT_RELEASE: 4.7.2-stable
 
 jobs:
+  discover:
+    name: discover smoke scenes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.build.outputs.matrix }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build the test matrix
+        id: build
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+
+          scenes = sorted(glob.glob("tests/*_smoke.tscn"))
+          if len(scenes) < 80:
+              raise SystemExit(
+                  f"expected at least 80 smoke scenes, found {len(scenes)}"
+              )
+          groups = [scenes[index::4] for index in range(4)]
+          matrix = {
+              "include": [
+                  {"group": f"group-{index + 1}", "tests": " ".join(group)}
+                  for index, group in enumerate(groups)
+                  if group
+              ]
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              handle.write("matrix=" + json.dumps(matrix) + "\n")
+          print(f"discovered {len(scenes)} smoke scenes in {len(groups)} groups")
+          PY
+
   smoke:
     name: smoke ${{ matrix.group }}
+    needs: discover
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - group: core
-            tests: >-
-              tests/phase0_smoke.tscn
-              tests/phase1_smoke.tscn
-              tests/phase2_smoke.tscn
-              tests/phase3_smoke.tscn
-          - group: combat-content
-            tests: >-
-              tests/guns_smoke.tscn
-              tests/gun_upgrades_smoke.tscn
-              tests/bee_cycle_smoke.tscn
-              tests/graveyard_smoke.tscn
-              tests/new_content_smoke.tscn
-              tests/death_screen_smoke.tscn
-              tests/crime_smoke.tscn
-              tests/property_smoke.tscn
-              tests/ui_layers_smoke.tscn
-              tests/horse_smoke.tscn
-              tests/factions_smoke.tscn
-              tests/marriage_smoke.tscn
-          - group: world
-            tests: >-
-              tests/questlines_smoke.tscn
-              tests/final_ending_smoke.tscn
-              tests/web_below_smoke.tscn
-              tests/area_gate_rearm_smoke.tscn
-              tests/fishing_cast_zone_smoke.tscn
-              tests/fishing_full_bag_smoke.tscn
-              tests/world_state_smoke.tscn
-          - group: content
-            tests: >-
-              tests/seasons_smoke.tscn
-              tests/phase7_activities_smoke.tscn
-              tests/gathering_smoke.tscn
-              tests/lore_pass_smoke.tscn
+      matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
 
     steps:
       - name: Check out repository

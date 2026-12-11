@@ -33,8 +33,27 @@ var _paid := false
 
 func _ready() -> void:
 	add_to_group(&"interactable")
+	_ensure_collision()
 	_build_glow()
 	_paid = not reward_flag.is_empty() and QuestLog.has_flag(reward_flag)
+
+
+## Scene-authored wells carry their own collision. Code-created wells (the four
+## supplied-art wells in the hidden grove) do not, and without a shape the
+## interaction ray has nothing to hit. Add the same cylinder the scene uses.
+func _ensure_collision() -> void:
+	if get_node_or_null("Collision") != null:
+		return
+	collision_layer = 17
+	collision_mask = 0
+	var shape := CollisionShape3D.new()
+	shape.name = "Collision"
+	shape.position = Vector3(0, 0.95, 0)
+	var cylinder := CylinderShape3D.new()
+	cylinder.height = 1.9
+	cylinder.radius = 1.4
+	shape.shape = cylinder
+	add_child(shape)
 
 
 func get_interaction_text() -> String:

@@ -10,22 +10,22 @@ third-person cameras.
 
 ## Current status
 
-**Phase 4 — Sandbox life (started)**
+**Phase 7 — Scale: activities (in progress)**
 
 Working now:
 
-- Boot screen → main menu → test room, with a fade between scenes
+- Boot screen → main menu → Rowan's house, with a fade between scenes
 - **Mycelgrove Hollow**, a storybook village built from the reference map:
   main street, chapel, bell tower, bakery, Rowan's house, the seamstress's yew
   cottage, market, keepers' quarter, beekeeping district and Hive Tower, garden,
   cemetery, ruins, river, bridges, and enterable interiors
-- Five villagers with a simple day/night schedule: Auntie Bell works behind the
+- Named villagers with a simple day/night schedule: Auntie Bell works behind the
   bakery counter **08:00–18:00**, while Rowan, the blind seamstress, and Thatch
   are outside their homes and go inside at **18:00–08:00**. Thatch walks between
   the Honeyed Way and the Hive Tower by day. Fern wanders the main street at all
   hours. Talk to them with **E**.
-- Two short **quests**: Auntie Bell trades a Hearth-Silk for Sporebread, and
-  Rowan's ledger page starts the search for the ledger itself
+- Early **quests** include Auntie Bell's Hearth-Silk for Sporebread, and
+  Rowan's ledger page starting the search for the ledger itself
 - Two café **customers** who come and go on their own schedule
 - A **continuous world** around the village — no separate overworld scene and no
   gates to other maps
@@ -201,20 +201,21 @@ Working now:
   newest manual or autosave) or **Return to main menu**. Esc also returns to the
   menu. The world is paused and the cursor released while it is open.
 
-Not built yet:
+Still to come:
 
-- More than two fixed save slots (manual + autosave)
-- Points of interest in the deeper forest and desert
-- Crafting and shops (later in Phase 4)
-- Magicka and spells (they arrive with the ability system)
-- Death screen, loot drops, and enemy variety (later phases)
+- A wider magic tree beyond the current Recall and Anchor spells
+- More regions, interiors and quests at the Phase 7 scale
+- Optional recorded voice performances (the text and keyboard/controller
+  equivalents remain the shipped path)
+- Final art replacements for the remaining placeholder models and textures
+- A tagged Windows release built by the release workflow
 
 ## How to run
 
 1. Open `project.godot` in **Godot 4.7.2**.
 2. Press **F5** (Run Project).
 3. The boot screen routes to the main menu.
-4. Choose **New Game** to enter the test room.
+4. Choose **New Story**, create or keep Rowan, and begin in Rowan's house.
 
 ## Controls
 
@@ -263,8 +264,17 @@ godot --headless --path . tests/ui_layers_smoke.tscn
 godot --headless --path . tests/horse_smoke.tscn
 godot --headless --path . tests/factions_smoke.tscn
 godot --headless --path . tests/marriage_smoke.tscn
+godot --headless --path . tests/gothic_interiors_smoke.tscn
+godot --headless --path . tests/pause_character_smoke.tscn
+godot --headless --path . tests/bone_creature_persistence_smoke.tscn
+godot --headless --path . tests/glb_wells_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
+
+The GitHub **Smoke Tests** workflow discovers every `tests/*_smoke.tscn`
+automatically and splits them across four parallel jobs, so a new smoke scene
+is covered without editing the workflow. It fails if fewer than 80 smoke scenes
+are found, which catches a silently empty matrix.
 
 `phase0_smoke` checks the autoloads, main scene, input actions, collision
 layers, audio buses, settings round-trip, and pause flow.
@@ -280,7 +290,7 @@ stamina, chest loot reaching the inventory, the inventory panel, an enemy that
 chases and hits, armor reducing that hit, sword swings killing it, and drinking
 a potion.
 
-`phase3_smoke` covers the world clock, the version-1 save format, the slot model,
+`phase3_smoke` covers the world clock, the version-3 save format, the slot model,
 `newest_slot()` selection, quicksave and autosave isolation (temporarily backing
 up and restoring slots 0 and 1), the saveable contract on the player, chests,
 the door, and the enemy, a full write/read/apply round trip, corrupt and

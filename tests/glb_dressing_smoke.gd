@@ -48,6 +48,23 @@ func _ready() -> void:
 
 	for name in ["GlbVillageExtras", "GlbNature", "GlbHouse_0", "GlbBuilding_0", "GlbTree_0", "GlbWell0", "GlbWell3"]:
 		_check(realm.find_child(name, true, false) != null, "%s is placed" % name)
+	var well := realm.find_child("GlbWell0", true, false)
+	if well != null:
+		_check(
+			not well.find_children("*", "CollisionShape3D", true, false).is_empty(),
+			"GlbWell0 has a readable collision shape"
+		)
+	var extras := realm.find_child("GlbVillageExtras", true, false)
+	if extras != null:
+		var solid_houses := 0
+		for child in extras.get_children():
+			if child is StaticBody3D and not child.name.begins_with("GlbWell"):
+				solid_houses += 1
+		_check(solid_houses >= 2, "supplied houses/buildings have collision")
+	var clue := realm.find_child("SecretGroveClue", true, false)
+	if clue != null:
+		var clue_lines: PackedStringArray = clue.get("lines")
+		_check("southwest" in " ".join(clue_lines), "the secret clue points southwest")
 	_check(realm.find_child("GothicEnchantedGate", true, false) != null, "Gothic enchanted interior is reachable")
 	_check(realm.find_child("GothicMedievalGate", true, false) != null, "Gothic medieval interior is reachable")
 	_check(ResourceLoader.exists("res://features/world/interiors/rooms/gothic_enchanted.tscn"), "Gothic enchanted scene exists")

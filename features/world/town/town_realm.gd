@@ -69,7 +69,6 @@ const GLB_WOVEN_BASKET := preload("res://assets/models/props/woven_basket.glb")
 const GLB_HERB_BUNDLE := preload("res://assets/models/props/herb_bundle.glb")
 const GLB_POTION := preload("res://assets/models/props/potion.glb")
 const GLB_WILDFLOWERS := preload("res://assets/models/props/wildflowers.glb")
-const GLB_GHOST_SPIDER := preload("res://assets/models/characters/ghost_spider_art.glb")
 const GLB_MUSHROOM := preload("res://core/mushroom 1 blender.glb")
 const RUIN_CATHEDRAL := preload("res://assets/models/ruins/cathedral_ruin.glb")
 const RUIN_ARCH := preload("res://assets/models/ruins/ruin_arch.glb")
@@ -706,6 +705,9 @@ func _ready() -> void:
 	_apiary()
 	_lakes()
 	_clear.append(Vector3(-48.0, 24.0, 42.0))
+	# The hidden Gothic arches stand south of the supplied-art gallery. Register
+	# their clearing before `_forest()` so no tree grows through an arch.
+	_clear.append(Vector3(-56.0, 6.0, 67.0))
 	_forest()
 	_villages()
 	_village_lore()
@@ -4976,16 +4978,18 @@ func _glb_village_extras() -> void:
 
 	for i in house_paths.size():
 		var scene := load(house_paths[i]) as PackedScene
-		GlbFit.place_fit(
+		var house := GlbFit.place_fit(
 			extras, scene, "GlbHouse_%d" % i,
 			Vector3(-14.0 + float(i) * 7.0, 0.0, -12.0), 4.2, 180.0
 		)
+		_add_glb_collision(extras, house)
 	for i in building_paths.size():
 		var scene := load(building_paths[i]) as PackedScene
-		GlbFit.place_fit(
+		var building := GlbFit.place_fit(
 			extras, scene, "GlbBuilding_%d" % i,
 			Vector3(-14.0 + float(i) * 7.0, 0.0, -19.0), 5.0, 180.0
 		)
+		_add_glb_collision(extras, building)
 	for i in tree_paths.size():
 		var scene := load(tree_paths[i]) as PackedScene
 		var angle := TAU * float(i) / maxf(float(tree_paths.size()), 1.0)
@@ -5043,7 +5047,7 @@ func _glb_village_extras() -> void:
 		var scene := load(well_paths[i]) as PackedScene
 		GlbFit.place_fit(well, scene, "GlbWellArt", Vector3.ZERO, 2.3, 0.0)
 
-	# These were called by mistake nowhere; keep scene references local.
+	# The Gothic rooms sit just south of the gallery, behind their own stone arch.
 	_add_gothic_interiors(extras.position + Vector3(-8.0, 0.0, 25.0))
 
 
@@ -5060,7 +5064,7 @@ func _add_gothic_interiors(at: Vector3) -> void:
 		"A quiet way out", "A market notice no map remembers",
 		PackedStringArray([
 			"Past the hidden grove, two Gothic rooms, four wells, every supplied house and tree, and a quiet pile of extras wait.",
-			"Follow the northwest stone arch at the forest edge. Nothing requires it; everything optional is still inside.",
+			"Follow the southwest stone arch just past the hidden grove. Nothing requires it; everything optional is still inside.",
 		]), &"fact.secret_grove_hint"
 	)
 	var hidden := Node3D.new()
@@ -5142,6 +5146,19 @@ func _place_glb(node_name: String, scene: PackedScene, at: Vector3, size: float)
 	inst.position = at
 	inst.scale = Vector3.ONE * size
 	add_child(inst)
+
+
+## Supplied-art houses are solid so the gallery cannot be walked through. A
+## small horizontal inset keeps a transparent paint margin from inflating the
+## box; trees, flowers and rocks stay decorative.
+func _add_glb_collision(parent: Node3D, inst: Node3D) -> void:
+	if inst == null:
+		return
+	var bounds := GlbFit.get_local_bounds(inst)
+	if bounds.size.x < 0.2 or bounds.size.z < 0.2:
+		return
+	var size := Vector3(bounds.size.x * 0.9, bounds.size.y, bounds.size.z * 0.9)
+	TownParts.collision(parent, size, bounds.get_center())
 
 
 ## The original 2D portrait used for an outlying villager, chosen by its role.

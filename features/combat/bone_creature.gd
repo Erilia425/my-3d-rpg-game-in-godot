@@ -38,6 +38,8 @@ var _notified := false
 
 func _ready() -> void:
 	add_to_group(&"enemy")
+	if not save_id.is_empty():
+		add_to_group(&"saveable")
 	_health = $HealthComponent as HealthComponent
 	if _health != null:
 		_health.died.connect(_on_died)
@@ -125,12 +127,12 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target):
 		var to_player := _target.global_position - global_position
 		var distance := Vector2(to_player.x, to_player.z).length()
-		var range := aggro_range
+		var notice_range := aggro_range
 		if _target.has_method("is_running") and bool(_target.call("is_running")):
-			range *= noise_multiplier
+			notice_range *= noise_multiplier
 		elif _target.has_method("is_crouching") and bool(_target.call("is_crouching")):
-			range *= 0.6
-		if distance <= range and not HidingState.is_hidden():
+			notice_range *= 0.6
+		if distance <= notice_range and not HidingState.is_hidden():
 			if not _notified:
 				_notified = true
 				GameplaySfx.enemy_alert(global_position)
@@ -162,6 +164,13 @@ func _attack() -> void:
 
 
 func _on_died() -> void:
+	_finish_death("The bones go still", true)
+
+
+## Shared defeat path for the bone creature and its root-grown cousin. Hiding
+## the model matters as much as disabling the body: a reloaded corpse must not
+## stand upright in the cemetery.
+func _finish_death(message: String, drop_shard: bool) -> void:
 	if state == State.DEAD:
 		return
 	state = State.DEAD
@@ -169,8 +178,11 @@ func _on_died() -> void:
 	_collision.set_deferred("disabled", true)
 	set_physics_process(false)
 	CombatAudio.play_at(DEATH, global_position)
-	Events.notification_requested.emit("The bones go still")
-	_drop_shard()
+	Events.notification_requested.emit(message)
+	if drop_shard:
+		_drop_shard()
+	if _visual != null:
+		_visual.visible = false
 
 
 func _drop_shard() -> void:
@@ -221,3 +233,12 @@ func load_data(data: Dictionary) -> void:
 		set_physics_process(false)
 		if _health != null:
 			_health.set_health(0.0)
+		if _visual != null:
+			_visual.visible = false
+		return
+
+	state = State.IDLE
+	_collision.set_deferred("disabled", false)
+	set_physics_process(true)
+	if _visual != null:
+		_visual.visible = true
