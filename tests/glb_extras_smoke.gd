@@ -35,6 +35,13 @@ func _ready() -> void:
 		_check(sprite == null or not sprite.visible, "Cart original 2D art is retained but hidden")
 		cart.free()
 
+	var merchant_cart := _instantiate("res://features/interaction/moving_merchant_cart.tscn")
+	if merchant_cart != null:
+		_check(merchant_cart.find_child("GlbCart", true, false) != null, "Merchant cart has its supplied GLB")
+		var merchant_sprite := merchant_cart.find_child("Sprite", true, false) as Sprite3D
+		_check(merchant_sprite == null or not merchant_sprite.visible, "Merchant cart original art is hidden")
+		merchant_cart.free()
+
 	var door := _instantiate("res://features/interaction/door.tscn")
 	if door != null:
 		_check(door.find_child("GlbDoor", true, false) != null, "Door has its supplied GLB")

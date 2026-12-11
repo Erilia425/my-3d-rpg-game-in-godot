@@ -43,6 +43,13 @@ func _ready() -> void:
 	if not save_id.is_empty():
 		add_to_group(&"saveable")
 
+	var original_sprite := get_node_or_null("Sprite") as Sprite3D
+	if original_sprite != null:
+		original_sprite.visible = false
+	var art_scene := preload("res://assets/models/props/hollow_cart.glb") as PackedScene
+	if art_scene != null:
+		GlbFit.place_fit(self, art_scene, "GlbCart", Vector3.ZERO, 1.15, 0.0)
+
 	_ensure_stock()
 	_build_ui()
 	Events.game_state_changed.connect(_on_game_state_changed)
