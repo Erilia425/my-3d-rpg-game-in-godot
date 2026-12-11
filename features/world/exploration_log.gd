@@ -253,6 +253,10 @@ static func get_seen_count() -> int:
 	return _seen.size()
 
 
+static func all_found() -> bool:
+	return get_seen_count() >= get_total()
+
+
 static func get_total() -> int:
 	return AREAS.size()
 

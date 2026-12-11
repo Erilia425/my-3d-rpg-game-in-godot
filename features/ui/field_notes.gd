@@ -15,6 +15,7 @@ const C_FAINT := Color(0.55, 0.47, 0.34, 1)
 
 var _places: VBoxContainer
 var _count: Label
+var _completion: Label
 var _stride: VBoxContainer
 var _player: PlayerController
 ## Stage 2: the same panel gains a Historical Archive tab. No new key.
@@ -134,6 +135,15 @@ func _build() -> void:
 	_count.add_theme_color_override("font_color", C_SOFT)
 	_count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	header.add_child(_count)
+
+	# Shown only when every place and every readable secret has been found.
+	_completion = Label.new()
+	_completion.name = "AllCollectedMarker"
+	_completion.text = "✦  All collected"
+	_completion.add_theme_font_size_override("font_size", 15)
+	_completion.add_theme_color_override("font_color", C_INK)
+	_completion.visible = false
+	header.add_child(_completion)
 
 	var subtitle := Label.new()
 	subtitle.text = (
@@ -519,9 +529,12 @@ func _refresh() -> void:
 			note.add_theme_color_override("font_color", C_SOFT)
 			_places.add_child(note)
 
-	_count.text = "%d of %d places" % [
-		ExplorationLog.get_seen_count(), ExplorationLog.get_total()
+	_count.text = "%d of %d places   %d of %d secrets" % [
+		ExplorationLog.get_seen_count(), ExplorationLog.get_total(),
+		Collectibles.secret_count(), Collectibles.secret_total()
 	]
+	if _completion != null:
+		_completion.visible = Collectibles.all_found()
 
 	# Rooms are counted by scene, so they are listed as entered rather than out
 	# of a fixed total: the Hollow has more doors than anyone has counted.
