@@ -154,6 +154,7 @@ func _on_died() -> void:
 		remove_from_group(&"enemy")
 	if not save_id.is_empty():
 		QuestLog.set_flag(StringName("web_below.stalker.%s" % save_id))
+	SpiderSilk.drop(get_parent(), global_position, save_id)
 	_spawn_drop()
 	if _visual != null:
 		var fade := create_tween()

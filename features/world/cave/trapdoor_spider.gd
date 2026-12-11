@@ -252,6 +252,7 @@ func _on_died() -> void:
 	if not drops_item.is_empty() and not _hit_once:
 		_hit_once = true
 		_spawn_drop()
+	SpiderSilk.drop(get_parent(), global_position, save_id)
 
 	var fade := create_tween()
 	if _visual != null:

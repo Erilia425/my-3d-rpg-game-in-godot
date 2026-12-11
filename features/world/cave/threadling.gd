@@ -89,6 +89,7 @@ func _on_died() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	QuestLog.set_flag(StringName("web_below.threadling.%s" % save_id))
+	SpiderSilk.drop(get_parent(), global_position, save_id)
 	var pickup := PICKUP_SCENE.instantiate() as StaticBody3D
 	if pickup != null:
 		pickup.name = "ThreadlingDrop_%s" % String(save_id).replace(".", "_")
