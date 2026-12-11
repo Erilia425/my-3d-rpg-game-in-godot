@@ -210,6 +210,36 @@ Still to come:
 - Final art replacements for the remaining placeholder models and textures
 - A tagged Windows release built by the release workflow
 
+### Phase 7 activities
+
+The continuous world currently includes activity systems for river fishing,
+baking, weaving, beekeeping, tracking, clockwork, music puzzles, gardening, and
+the seasonal village festival. Farm and Cider Mill interiors, the Lavender
+Field, its patrols, and the Project Lantern boundary office are also part of
+the current exterior-world build. These are at different levels of finish;
+check their scripts and scenes before describing an individual activity as
+fully polished.
+
+### Horror encounters
+
+Existing horror content includes hiding cabinets, the Loose Shadow, graveyard
+fog surges, cave creatures, the Spider Mother, and the Myceliad Guardian. The
+Pale Watcher discovery now reveals a doorway in the Old Settlement leading to
+the new Lantern Hollow blockout. Its Lantern Moth boss detects Rowan when the
+flashlight beam is on it, marks a dive landing spot, and exposes its thorax if
+the dive misses. This addition has not yet been run in the Godot editor; its
+code-built cave and moth model are first-pass blockout art.
+
+### Art priorities
+
+Many locations already use imported 3D environment art and 2D-derived assets.
+The player body and several creatures still use simple or placeholder models.
+When choosing the next art pass, prioritize what occupies the most playtime and
+screen space: Rowan's third-person model and combat animation first, then the
+most frequently seen hostile creatures and major bosses. Keep first-person
+visibility, collision, silhouettes, and asset provenance in mind when replacing
+models.
+
 ## How to run
 
 1. Open `project.godot` in **Godot 4.7.2**.
@@ -227,6 +257,7 @@ Still to come:
 | **Space** | Jump; hold to keep hopping (costs stamina) |
 | **Mouse** | Look around |
 | **Left click** | Attack |
+| **F** | Toggle flashlight |
 | **Q** | Quick Step dodge (once the skill is learned) |
 | **G (hold, release)** | Charged heavy strike (once Heavy Strikes is learned) |
 | **E** | Interact with a door, chest, or villager; advance dialogue |

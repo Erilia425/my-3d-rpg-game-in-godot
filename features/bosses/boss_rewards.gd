@@ -21,6 +21,7 @@ extends RefCounted
 
 const SPIDER_MOTHER := &"spider_mother"
 const MYCELIAD_GUARDIAN := &"myceliad_guardian"
+const LANTERN_MOTH := &"lantern_moth"
 
 ## Boss id -> outcomes -> reward definition. Adding a boss is one dictionary
 ## entry and one `.tres` per outcome.
@@ -34,6 +35,9 @@ const DEFS: Dictionary = {
 		&"slain": preload("res://data/boss_rewards/myceliad_guardian_slain.tres"),
 		&"spared": preload("res://data/boss_rewards/myceliad_guardian_spared.tres"),
 		&"restored": preload("res://data/boss_rewards/myceliad_guardian_restored.tres"),
+	},
+	LANTERN_MOTH: {
+		&"spared": preload("res://data/boss_rewards/lantern_moth_spared.tres"),
 	},
 }
 

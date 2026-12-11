@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BossRewardData" format=3]
+
+[ext_resource type="Script" path="res://data/boss_rewards/boss_reward_data.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+boss_id = &"lantern_moth"
+outcome_id = &"spared"
+title = "The Remembered Room"
+xp = 100
+coins = 35
+world_flags = Array[StringName]([&"world.lantern_moth.spared", &"fact.moth.lantern_hollow_cleared"])
+outcome_line = "You let the moth return to the dark."
+summary = "The Lantern Moth folds its wings around the beam and leaves the old room quiet again."

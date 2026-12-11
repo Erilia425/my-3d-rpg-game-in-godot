@@ -2225,6 +2225,13 @@ func _old_settlement_stories() -> void:
 		])
 	)
 
+	# Catching the Pale Watcher lets the old house remember its door again.
+	var hidden_gate := StaticBody3D.new()
+	hidden_gate.set_script(load("res://features/world/town/old_settlement_gate.gd"))
+	hidden_gate.name = "RememberedHouseGate"
+	hidden_gate.position = Vector3(gap.x, 0, gap.y - 2.2)
+	add_child(hidden_gate)
+
 
 ## The antler/dark-roof houses use `cottage_b_cut.png` (painted index 1), plus
 ## the Bee Cottage the user pointed at. Only those cottages/longhouses become

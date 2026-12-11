@@ -1,23 +1,15 @@
-# First Project Inspection Prompt
+# Project Inspection and Handoff Checklist
 
-Paste this into OpenCode when its message allowance is available.
+This file is a reusable checklist for future work on the existing Godot project, not a claim that every feature has been tested.
 
-Read `AGENTS.md` and all files in `GameKnowledge/` first.
+Before changing anything:
 
-Inspect this existing Godot project without modifying any files.
+1. Read root `AGENTS.md`, `README.md`, and the relevant files in `GameKnowledge/`.
+2. Inspect current Git changes so existing work is preserved.
+3. Check the real scene, script, resource, item IDs, save path, signals, and input action involved.
+4. Separate implemented behavior, partial content, proposed ideas, and unverified code.
+5. Keep the change small, integrate with existing project systems, and list every changed file.
+6. Do not claim runtime or test success without running the relevant project checks or playing it in Godot.
+7. For imported or generated art, record source, license, credit, modifications, and project path in the asset register.
 
-Report:
-1. Godot version and project settings relevant to the game.
-2. Main folders and important files.
-3. Main scene and starting room scene.
-4. Player scene, node type, movement script, and input actions.
-5. Enemy scene, node type, scripts, and current behavior.
-6. Inventory implementation, UI, item data, and persistence (if any).
-7. Autoloads, signals, and important scene dependencies.
-8. Whether the Godot MCP tools are available and connected.
-9. Any obvious errors or missing references, without changing them.
-
-Use exact file paths and node names from the project. Clearly separate verified facts from unknowns.
-Do not edit, create, delete, rename, or reformat project files during this inspection.
-
-After the inspection, propose updates to the knowledge files. Do not write those updates until I approve them.
+The project is a Godot 4.7.2 single-player 3D RPG. Rowan is the player; Fern is an NPC. The detailed current state belongs in `README.md` and current project code, not in old assumptions about a starter room or one enemy.

@@ -1,35 +1,34 @@
-# Game Overview
+# The Hollow — Project Overview
 
-## Project identity
-- Project: Existing 3D RPG
-- Engine: Godot (exact version not yet confirmed)
-- Project folder on the user's Windows PC: `C:\Users\summe\Downloads\RPG Game`
+## Verified project identity
 
-## Confirmed current features
-- 3D player body movement exists.
-- A starting room exists.
-- One enemy exists.
-- An inventory system exists.
-- OpenCode has previously created or worked on these systems.
-- Ollama is installed locally.
-- Model downloaded: `qwen2.5-coder:3b`.
-- Godot MCP addon is installed or has been set up previously; current connection status should be checked before relying on it.
+- Working title in `project.godot` and README: **rpg game**; setting/game world: **The Hollow**, centered on **Mycelgrove Hollow**.
+- Engine: **Godot 4.7.2**, GDScript, GL Compatibility renderer, Jolt physics.
+- Genre: single-player, open-world 3D sandbox adventure RPG; first- and third-person cameras are available.
+- Main entry: `res://scenes/boot.tscn`.
+- Rowan is the player character. Fern is a separate NPC.
 
-## Important preservation requirements
-The existing movement, starting room, enemy, and inventory must be preserved. Inspect the actual project before describing their implementation or modifying them.
+## Player experience
 
-## Unknown — inspect the project
-- Game title and genre details
-- Godot version
-- 3D rendering mode
-- Player node type and movement implementation
-- Camera setup and input actions
-- Enemy type, AI, combat, and health
-- Inventory data structure and UI
-- Current scene tree and autoloads
-- Multiplayer or single-player
-- Art style and asset pipeline
-- Existing bugs and unfinished features
+Explore the village, its continuous surrounding world, settlements, caves, and interiors. Talk with residents, investigate lore, follow quests, gather and craft, improve Rowan's skills, and choose how to approach hostile encounters. The setting mixes village life with unsettling themes of lost memories, missing names, and places that the forest seems to remember.
 
-## Current development status
-The game is already started. Do not initialize a new project or replace the current project structure.
+## Major systems present
+
+Health, stamina, melee and ranged combat, equipment, inventory, item definitions, crafting, quests, dialogue, NPC schedules, world time and seasons, skills, boss abilities, maps, saving, trading, factions, trust, crime, and world facts are represented in the project. The README describes the current player-facing feature set; use live scripts and scenes as the source of truth for fine details.
+
+## World overview
+
+Mycelgrove Hollow is the hub. The continuous world contains seven broad biome regions, Ashfall, Thornridge, the farm and Cider Mill, Lavender Field and Project Lantern boundary office, the cemetery, ruins, rivers, forests, and several cave/adventure spaces. Many buildings have interiors.
+
+## Horror and bosses
+
+Current horror content includes hiding cabinets, the Loose Shadow, graveyard fog events, cave creatures, the Spider Mother and the Myceliad Guardian. The Pale Watcher moth discovery reveals an Old Settlement doorway to the Lantern Hollow blockout. Its Lantern Moth boss responds to Rowan's flashlight beam, marks a dive, and exposes its thorax when the dive misses. This newest addition remains untested in the editor; see the project README for a manual test route.
+
+## Source-of-truth order
+
+1. Current scenes, scripts, resources, and `project.godot`.
+2. Root `README.md` for the player-facing overview and controls.
+3. Root `AGENTS.md` for development rules and architecture.
+4. This folder for a concise handoff summary.
+
+Older notes that disagree with the project should be corrected, not repeated as fact. Label ideas and unverified behavior clearly.
