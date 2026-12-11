@@ -55,6 +55,7 @@ const TRACKING_SCRIPT := preload("res://features/interaction/tracking_trail.gd")
 const CLOCKWORK_SCRIPT := preload("res://features/interaction/clockwork_puzzle.gd")
 const MUSIC_SCRIPT := preload("res://features/interaction/music_puzzle.gd")
 const FESTIVAL_BOARD_SCRIPT := preload("res://features/interaction/festival_board.gd")
+const LORE_FESTIVAL_SCRIPT := preload("res://features/interaction/lore_festival_site.gd")
 const APOTHECARY_SCRIPT := preload("res://features/interaction/apothecary_station.gd")
 const MOTH_SCRIPT := preload("res://features/interaction/moth_catching.gd")
 const WEB_BELOW_GATE_SCRIPT := preload("res://features/world/town/web_below_gate.gd")
@@ -673,6 +674,7 @@ func _ready() -> void:
 	_biomes()
 	_roads_and_rivers()
 	_paths()
+	_house_spurs()
 	# Before `_forest()`: both register keep-clear circles so no tree grows
 	# through the cave mouth or a road sign.
 	_cave_mouth()
@@ -704,6 +706,7 @@ func _ready() -> void:
 	# apiary registers its own circle and grows flowers, so it must be built
 	# before `_dressing()` batches the ground art.
 	_apiary()
+	_lore_festivals()
 	_lakes()
 	_clear.append(Vector3(-48.0, 24.0, 42.0))
 	# The hidden Gothic arches stand south of the supplied-art gallery. Register
@@ -1091,6 +1094,17 @@ func _paths() -> void:
 		2.6
 	)
 
+	# The square itself: one worn ring where the lanes meet.
+	_path(
+		"PathMarketRing",
+		[
+			hub + Vector2(-9, 0), hub + Vector2(-6, 6), hub + Vector2(4, 8),
+			hub + Vector2(10, 2), hub + Vector2(8, -7), hub + Vector2(0, -10),
+			hub + Vector2(-9, 0),
+		],
+		2.2
+	)
+
 	# South past the bell tower to the odd houses; west behind the square to the
 	# row cottages.
 	_path("PathSouthLane", [hub, Vector2(17, 8), Vector2(15, 24), Vector2(13, 42)], 2.0)
@@ -1114,7 +1128,7 @@ func _paths() -> void:
 	# East row: Rowan's house, the east cottages, and down to the bell tower.
 	_path(
 		"LaneEastRow",
-		[Vector2(25, 9.5), Vector2(38.5, 14), Vector2(29, 20.5), Vector2(16.5, 21.5), Vector2(13, 24)],
+		[Vector2(23, 4), Vector2(38.5, 14), Vector2(29, 20.5), Vector2(16.5, 21.5), Vector2(13, 24)],
 		1.7
 	)
 	_path("LaneBellRow", [Vector2(6.9, 12.6), Vector2(11, 17), Vector2(13, 24)], 1.5)
@@ -1184,22 +1198,122 @@ func _paths() -> void:
 	)
 
 
+func _lore_festivals() -> void:
+	var sites: Array[Dictionary] = [
+		{
+			"id": &"teeth_day",
+			"at": Vector2(0.2, -5.2),
+			"route": [Vector2(0.2, -5.2), Vector2(0.0, -7.0), Vector2(-2.0, -9.0)],
+		},
+		{
+			"id": &"hive_humming",
+			"at": Vector2(65.8, -43.8),
+			"route": [Vector2(65.8, -43.8), Vector2(65.3, -42.4)],
+		},
+		{
+			"id": &"looming_night",
+			"at": Vector2(-16.2, -51.8),
+			"route": [Vector2(-16.2, -51.8), Vector2(-15.5, -54.5), Vector2(-15.0, -57.0)],
+		},
+	]
+	for spec in sites:
+		var id := StringName(spec["id"])
+		var at: Vector2 = spec["at"]
+		var site := LORE_FESTIVAL_SCRIPT.new() as LoreFestivalSite
+		site.name = "LoreFestival_%s" % String(id)
+		site.festival_id = id
+		site.position = Vector3(at.x, 0.0, at.y)
+		add_child(site)
+		_clear.append(Vector3(at.x, 3.0, at.y))
+		_path("PathTo_%s" % String(id), spec["route"], 1.1)
+
+
 ## One dirt or cobble strip. Registered as a road so no tree grows through it.
 func _path(
 	node_name: String, points: Array, width: float, texture: Texture2D = TEX_PATH_DIRT
 ) -> void:
 	var packed := PackedVector3Array()
 	for point in points:
-		packed.append(Vector3(point.x, 0.0, point.y))
-	_ribbon(node_name, packed, width, Color(0.6, 0.52, 0.4, 1), 0.046, false, texture)
+		var safe := _safe_path_point(Vector2(point.x, point.y))
+		packed.append(Vector3(safe.x, 0.0, safe.y))
+	_ribbon(node_name, packed, width, Color(0.6, 0.52, 0.4, 1), 0.046, false, texture, Vector3(1.2, 1.2, 1.2))
 	_roads.append({"points": packed, "radius": width * 0.5 + 1.2})
+
+
+## A lane point that falls inside a house is moved to that house's front
+## doorstep. Several authored rows used building centres as waypoints; pushing
+## them out keeps the dirt visible and stops a lane running through a wall.
+func _safe_path_point(point: Vector2) -> Vector2:
+	var buildings := get_parent().get_node_or_null("Buildings")
+	if buildings == null:
+		return point
+	for child in buildings.get_children():
+		var building := child as TownBuilding
+		if building == null:
+			continue
+		var local := building.to_local(Vector3(point.x, 0.0, point.y))
+		var half := building.footprint * 0.5
+		if absf(local.x) > half.x + 0.9 or absf(local.z) > half.y + 0.9:
+			continue
+		local.z = -half.y - 1.2
+		local.x = clampf(local.x, -half.x + 0.7, half.x - 0.7)
+		var world := building.to_global(Vector3(local.x, 0.0, local.z))
+		return Vector2(world.x, world.z)
+	return point
+
+
+## Every town building gets a short spur from its front door to the nearest
+## lane, so the lanes really are a house-to-house network that meets the
+## square. The spur leaves the door face first, then joins the lane at its
+## closest point; it never runs through the building it belongs to.
+func _house_spurs() -> void:
+	var buildings := get_parent().get_node_or_null("Buildings")
+	if buildings == null:
+		return
+	var segments: Array = []
+	for road in _roads:
+		var points: PackedVector3Array = road["points"]
+		for i in range(points.size() - 1):
+			segments.append([
+				Vector2(points[i].x, points[i].z),
+				Vector2(points[i + 1].x, points[i + 1].z),
+			])
+	if segments.is_empty():
+		return
+	for child in buildings.get_children():
+		var building := child as TownBuilding
+		if building == null or building.ruined or building.style == TownBuilding.Style.RUIN:
+			continue
+		var door := building.to_global(
+			Vector3(building.door_offset, 0.0, -building.footprint.y * 0.5 - 1.0)
+		)
+		var door_flat := Vector2(door.x, door.z)
+		var nearest := door_flat
+		var best := INF
+		for segment in segments:
+			var point: Vector2 = Geometry2D.get_closest_point_to_segment(
+				door_flat, segment[0], segment[1]
+			)
+			var distance := door_flat.distance_to(point)
+			if distance < best:
+				best = distance
+				nearest = point
+		if best < 2.2:
+			continue
+		var forward := -building.global_transform.basis.z
+		forward.y = 0.0
+		if forward.length_squared() < 0.01:
+			forward = Vector3.FORWARD
+		forward = forward.normalized()
+		var outward := door_flat + Vector2(forward.x, forward.z) * 2.0
+		_path("Spur_%s" % building.name, [door_flat, outward, nearest], 1.2)
 
 
 func _road(node_name: String, points: Array, width: float) -> void:
 	var packed := PackedVector3Array()
 	for point in points:
 		packed.append(point)
-	_ribbon(node_name, packed, width, Color(0.51, 0.43, 0.3, 1), 0.034, false, TEX_DIRT)
+	_ribbon(node_name, packed, width, Color(0.51, 0.43, 0.3, 1), 0.034, false, TEX_DIRT, Vector3(0.9, 0.9, 0.9))
 	_roads.append({"points": packed, "radius": width * 0.5 + 2.6})
 
 
@@ -1254,7 +1368,8 @@ func _ribbon(
 	color: Color,
 	surface: float,
 	transparent: bool,
-	texture: Texture2D
+	texture: Texture2D,
+	uv_scale: Vector3 = Vector3(0.5, 0.5, 0.5)
 ) -> void:
 	var ribbon: Node3D = RIBBON_SCRIPT.new()
 	ribbon.name = node_name
@@ -1267,7 +1382,7 @@ func _ribbon(
 	# foam and moving highlights replace them, so the bars are switched off.
 	ribbon.set("ripples", false)
 	ribbon.set("albedo_texture", texture)
-	ribbon.set("uv_scale", Vector3(0.5, 0.5, 0.5))
+	ribbon.set("uv_scale", uv_scale)
 	ribbon.set("seed_value", abs(hash(node_name)) % 50000 + 3)
 	add_child(ribbon)
 
@@ -5076,8 +5191,10 @@ func _glb_village_extras() -> void:
 			"Moss remembers which hands came nearer.",
 			"A missing board leaves a hole in the song.",
 		])
-		var angle := TAU * float(i) / 4.0
-		well.position = Vector3(cos(angle) * 9.0, 0.0, sin(angle) * 9.0 + 4.0)
+		# Kept in a clear row south of the gallery. The old ring put Well0 on
+		# top of GoneRuin; nothing is allowed to overlap a building.
+		var well_spot := Vector2(-12.0 + float(i) * 6.0, 16.0)
+		well.position = Vector3(well_spot.x, 0.0, well_spot.y)
 		extras.add_child(well)
 		var scene := load(well_paths[i]) as PackedScene
 		GlbFit.place_fit(well, scene, "GlbWellArt", Vector3.ZERO, 2.3, 0.0)

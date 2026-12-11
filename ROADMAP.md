@@ -60,9 +60,9 @@ per the Q32 decision.
 
 ## 7. Performance and release
 
-- The current windowed sample on Intel UHD is **40 FPS / 2,981 draw calls /
-  680,601 primitives**, so the 60 FPS target and the 1,000 draw-call budget are
-  not met yet.
+- The current windowed samples on Intel UHD are **22–40 FPS / 2,981–3,034 draw
+  calls / ~680,000 primitives**, so the 60 FPS target and the 1,000 draw-call
+  budget are not met yet.
 - Measure again in the editor and in the exported builds, then add LOD, pooling,
   batching or streaming where the measurements justify it.
 - Keep the Windows and Web exports green and tagged.

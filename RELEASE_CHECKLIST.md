@@ -21,10 +21,10 @@ necessary but not sufficient.
 - [ ] Confirm the Windows export launches without the editor.
 - [ ] Confirm the Web build holds the target frame rate in a real browser.
 
-Current sample (2026-12-11, Intel UHD Graphics, editor open, one 2-second
-sample): **40 FPS, 2,981 draw calls, 680,601 primitives**. The 60 FPS target and
-the 1,000 draw-call hard cap are not met on this machine; optimise before a
-public release.
+Current samples (2026-12-11, Intel UHD Graphics, editor open): **22–40 FPS**,
+**2,981–3,034 draw calls**, **~680,000 primitives**. The 60 FPS target and the
+1,000 draw-call hard cap are not met on this machine; optimise before a public
+release.
 
 ## Content
 

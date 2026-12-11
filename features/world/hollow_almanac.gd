@@ -86,6 +86,22 @@ static func sections() -> Array[Dictionary]:
 			],
 			"note": "The Hollow keeps score in favors, not coins.",
 		},
+		{
+			"title": "Village days",
+			"text": _village_days_text(),
+			"note": "Teeth Day, Hive Humming and Looming Night keep the old calendar.",
+		},
+	]
+
+
+static func _village_days_text() -> String:
+	var next: Dictionary = LoreFestivals.next_up()
+	if next.is_empty():
+		return "No village day is scheduled."
+	return "%d kept  ·  next: %s on day %d" % [
+		WorldState.get_counter(&"activity.festivals"),
+		String(next.get("name", "a village day")),
+		int(next.get("day", WorldClock.get_day())),
 	]
 
 

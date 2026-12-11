@@ -47,7 +47,7 @@ func _build_ui() -> void:
 	add_child(_layer)
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(540, 320)
+	panel.custom_minimum_size = Vector2(540, 430)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	UiStyle.apply_panel(panel)
 	_layer.add_child(panel)
@@ -63,6 +63,9 @@ func _build_ui() -> void:
 	vbox.add_child(UiStyle.heading("The Village Festival", 26))
 	_info = UiStyle.note("")
 	vbox.add_child(_info)
+	var lore := UiStyle.note(LoreFestivals.calendar_text())
+	lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(lore)
 	for i in VillageFestival.COMPETITIONS.size():
 		var button := Button.new()
 		button.text = "Enter: " + VillageFestival.COMPETITIONS[i]

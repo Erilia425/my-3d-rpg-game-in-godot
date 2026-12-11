@@ -66,6 +66,11 @@ func _rebuild() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
+	# Builders may set their own pose; start from the neutral hand pose so a
+	# blade's smaller scale cannot follow the player onto a gun or bow.
+	scale = Vector3.ONE
+	position = Vector3(0.32, -0.30, -0.60)
+	rotation = _base_rotation
 
 	var data := _equipment.get_weapon()
 	_item_id = data.id if data != null else &""
@@ -130,6 +135,11 @@ func _build_blade(length: float, width: float) -> void:
 	_box("Guard", Vector3(0.0, 0.04, 0.0), Vector3(width * 2.6, 0.045, 0.07), GOLD)
 	_cylinder("Grip", Vector3(0.0, -0.12, 0.0), 0.035, 0.28, WOOD)
 	_box("Pommel", Vector3(0.0, -0.27, 0.0), Vector3(0.09, 0.07, 0.07), GOLD)
+	# A first-person blade 0.8 m long at 0.6 m from the eye fills the screen.
+	# Keep the silhouette but pull it down, out and back into normal viewmodel
+	# scale.
+	position = Vector3(0.38, -0.40, -0.9)
+	scale = Vector3.ONE * 0.5
 
 
 func _build_spear() -> void:

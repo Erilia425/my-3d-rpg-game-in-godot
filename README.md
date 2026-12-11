@@ -217,11 +217,21 @@ release blockers, including asset provenance.
 
 The continuous world currently includes activity systems for river fishing,
 baking, weaving, beekeeping, tracking, clockwork, music puzzles, gardening, and
-the seasonal village festival. Farm and Cider Mill interiors, the Lavender
+the seasonal village festival. The three **lore festival days** are now in the
+village calendar: **Teeth Day** (winter, Hollow Oak), **Hive Humming** (spring,
+Thatch's apiary), and **Looming Night** (autumn, the old loom tower). Each has
+its own station, requirements, reward and one-kept-per-day record; the festival
+board and Almanac list the next day. Farm and Cider Mill interiors, the Lavender
 Field, its patrols, and the Project Lantern boundary office are also part of
 the current exterior-world build. These are at different levels of finish;
 check their scripts and scenes before describing an individual activity as
 fully polished.
+
+The town lanes are one welded strip per path, not a row of stamped tiles. Every
+building gets a short door spur, and a market-square ring ties the lanes
+together, so the dirt network runs house-to-house and meets in the square. The
+dirt and cobble art are the individual 68 px and 80 px tiles; the full path
+atlas sheet is never used as a texture.
 
 ### Horror encounters
 
@@ -241,8 +251,9 @@ afterimage may appear nearby once; it waits until Rowan closes the note and is
 remembered by the save. Field Notes then records a mismatch in the chair count.
 After finding the existing Delay Protocol entry, the Moth Dancer has one new
 conversation about the fourth place. The moth remains the existing light-seeking
-stalker encounter; the flashlight has no battery meter. These Old Settlement
-additions are first-pass code-built content and have not yet been run in Godot.
+stalker encounter; the flashlight has no battery meter. A headless probe
+verified the growth/echo/Field Notes path; a manual visual/audio pass for the
+afterimage and wind is still the next check.
 
 ### Art priorities
 
@@ -314,6 +325,8 @@ godot --headless --path . tests/pause_character_smoke.tscn
 godot --headless --path . tests/bone_creature_persistence_smoke.tscn
 godot --headless --path . tests/glb_wells_smoke.tscn
 godot --headless --path . tests/lantern_moth_smoke.tscn
+godot --headless --path . tests/lore_festivals_smoke.tscn
+godot --headless --path . tests/path_network_smoke.tscn
 godot --headless --path . tests/final_ending_smoke.tscn
 ```
 
