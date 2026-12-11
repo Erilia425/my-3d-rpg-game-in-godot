@@ -1207,8 +1207,8 @@ func _lore_festivals() -> void:
 		},
 		{
 			"id": &"hive_humming",
-			"at": Vector2(65.8, -43.8),
-			"route": [Vector2(65.8, -43.8), Vector2(65.3, -42.4)],
+			"at": Vector2(74.0, -46.5),
+			"route": [Vector2(74.0, -46.5), Vector2(71.5, -44.1)],
 		},
 		{
 			"id": &"looming_night",
