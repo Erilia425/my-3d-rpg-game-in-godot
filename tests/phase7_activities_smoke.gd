@@ -117,7 +117,12 @@ func _check_stations() -> void:
 	loom_room.queue_free()
 	await get_tree().process_frame
 
-	_check("the Almanac has eight sections", HollowAlmanac.sections().size() == 8)
+	var almanac_sections: Array = HollowAlmanac.sections()
+	_check("the Almanac has nine sections", almanac_sections.size() == 9)
+	_check(
+		"the Almanac lists the village days",
+		String((almanac_sections[almanac_sections.size() - 1] as Dictionary).get("title", "")) == "Village days"
+	)
 	_check("the Almanac writes an observation", not HollowAlmanac.recent_observation().is_empty())
 
 
