@@ -62,6 +62,7 @@ const CAVE_NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
 const PAIR_CHATTER_SCRIPT := preload("res://features/npc/npc_pair_chatter.gd")
 const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
 const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
+const BONE_CREATURE_SCENE := preload("res://features/combat/bone_creature.tscn")
 const GLB_WOVEN_BASKET := preload("res://assets/models/props/woven_basket.glb")
 const GLB_HERB_BUNDLE := preload("res://assets/models/props/herb_bundle.glb")
 const GLB_POTION := preload("res://assets/models/props/potion.glb")
@@ -694,6 +695,7 @@ func _ready() -> void:
 	_new_vendors()
 	_sandbox_places()
 	_cemetery_hiding()
+	_bone_creature()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
 	# before `_dressing()` batches the ground art.
@@ -4889,6 +4891,18 @@ func _village_people(definition: Dictionary) -> void:
 			ring.append(Vector3(centre.x + cos(a) * 15.0, 0.05, centre.y + sin(a) * 15.0))
 		npc.set("wander_points", ring)
 		add_child(npc)
+
+
+## The sound beneath the graveyard. One Bone Creature walks the cemetery path;
+## it is attracted by running and loses the trail of anyone hidden or crouched.
+func _bone_creature() -> void:
+	var creature := BONE_CREATURE_SCENE.instantiate() as Node3D
+	if creature == null:
+		return
+	creature.name = "BoneCreatureCemetery"
+	creature.position = Vector3(22.0, 0.05, -66.0)
+	creature.set("save_id", &"enemy.town.bone_creature.cemetery")
+	add_child(creature)
 
 
 ## Original Blender GLBs that are shipped in the project, placed as quiet
