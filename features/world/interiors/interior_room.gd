@@ -20,6 +20,7 @@ extends Node3D
 @export var accent: int = 0
 
 const EXIT_SCRIPT := preload("res://features/world/interiors/interior_exit.gd")
+const CAVE_NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
 const LEDGER_BOOK := preload("res://features/interaction/ledger_book.tscn")
 const CHEST := preload("res://features/interaction/chest.tscn")
 const PICKUP := preload("res://features/interaction/world_pickup.tscn")
@@ -675,6 +676,73 @@ func _chapel() -> void:
 	TownParts.cylinder(self, "FontBase", Vector3(-_half.x + 0.8, 0.35, _half.y - 1.1), 0.22, 0.3, 0.7, _stone, Vector3.ZERO, 8)
 	TownParts.cylinder(self, "FontBowl", Vector3(-_half.x + 0.8, 0.78, _half.y - 1.1), 0.42, 0.24, 0.28, _stone, Vector3.ZERO, 8)
 	TownParts.cylinder(self, "FontWater", Vector3(-_half.x + 0.8, 0.9, _half.y - 1.1), 0.3, 0.3, 0.03, _glass, Vector3.ZERO, 10)
+
+	_stained_glass(lectern_z)
+
+
+## Eight windows, one for each figure in worldbuilding.txt's
+## "Mycelgrove Hollow Pantheon & Overseers" entry: the four gods and the four
+## eldritch overseers. The shapes and colours are original code-built geometry
+## derived from their descriptions, not copied artwork. A note on the lectern
+## tells the player what each window remembers.
+func _stained_glass(lectern_z: float) -> void:
+	var figures: Array[Dictionary] = [
+		{"id": "CandleEyed", "name": "THE CANDLE-EYED GOD", "colour": Color(0.99, 0.76, 0.34, 1),
+			"line": "Glowing candle eyes watch every unspoken contract. Memory, identity, and the gaps between debts."},
+		{"id": "SpiderMother", "name": "THE SPIDER MOTHER", "colour": Color(0.36, 0.18, 0.42, 1),
+			"line": "Long wiry limbs patterned with fading silk. She keeps the grief and the moments nobody remembers."},
+		{"id": "TheGuest", "name": "THE GUEST", "colour": Color(0.44, 0.47, 0.52, 1),
+			"line": "A shadow that knocks with absence. It feeds on exchange without containment, honey without silk."},
+		{"id": "TheSister", "name": "THE WHISPERED SISTER", "colour": Color(0.68, 0.8, 0.88, 1),
+			"line": "Flickering shapes like children and mirrors. Her voice is a lullaby of teeth; she watches False Children."},
+		{"id": "Thatch", "name": "THE HIVE SPIRIT", "colour": Color(0.96, 0.79, 0.28, 1),
+			"line": "Thatch's bees hum in strange harmonies. Memory circulation and the balance of honey."},
+		{"id": "Seamstress", "name": "THE LOOM GUARDIAN", "colour": Color(0.46, 0.67, 0.4, 1),
+			"line": "Looms with threads that pulse like unseen eyes. Silk contracts, hiding, and misrecognition by the forest."},
+		{"id": "WhisperRabbit", "name": "THE WHISPER RABBIT", "colour": Color(0.62, 0.74, 0.54, 1),
+			"line": "A dead rabbit wrapped in herbs. It whispers forest awareness and ledger irregularities to those it chooses."},
+		{"id": "SilasGraye", "name": "THE DEBT COLLECTOR", "colour": Color(0.56, 0.27, 0.2, 1),
+			"line": "Silas Graye, angular and ledger-clad. He counts teeth and keeps the first line of balance."},
+	]
+	for i in figures.size():
+		var figure: Dictionary = figures[i]
+		var side: float = -1.0 if i < 4 else 1.0
+		var slot: int = i % 4
+		var z: float = -2.7 + float(slot) * 1.8
+		var x: float = side * (_half.x - 0.06)
+		var id_text := String(figure["id"])
+		var tint: Color = figure["colour"]
+		var glass := TownParts.material(tint, 0.35, 1.6)
+		TownParts.box(self, "StainedFrame%s" % id_text, Vector3(x, 2.2, z), Vector3(0.1, 1.35, 1.0), _stone)
+		TownParts.box(self, "StainedGlass%s" % id_text, Vector3(x - side * 0.07, 2.2, z), Vector3(0.05, 1.1, 0.8), glass)
+		TownParts.box(self, "StainedLeadV%s" % id_text, Vector3(x - side * 0.10, 2.2, z), Vector3(0.04, 1.1, 0.045), _dark)
+		TownParts.box(self, "StainedLeadH%s" % id_text, Vector3(x - side * 0.10, 2.2, z), Vector3(0.04, 0.045, 0.8), _dark)
+		var label := Label3D.new()
+		label.name = "StainedName%s" % id_text
+		label.text = String(figure["name"])
+		label.position = Vector3(x - side * 0.13, 1.42, z)
+		label.rotation_degrees = Vector3(0, -90.0 if side < 0.0 else 90.0, 0)
+		label.font_size = 26
+		label.pixel_size = 0.0026
+		label.modulate = tint
+		label.outline_size = 8
+		label.outline_modulate = Color(0.08, 0.06, 0.05, 1)
+		add_child(label)
+
+	var note := CAVE_NOTE_SCRIPT.new() as CaveNote
+	note.name = "StainedGlassNote"
+	note.position = Vector3(1.7, 1.24, lectern_z)
+	note.set("flat_paper", true)
+	note.set("note_title", "The chapel windows")
+	note.set("note_role", "A leaflet left on the lectern")
+	var lines := PackedStringArray([
+		"Sister Holloway says the eight windows are not saints. They are the powers the Hollow answers to.",
+	])
+	for figure in figures:
+		lines.append("%s: %s" % [String(figure["name"]), String(figure["line"])])
+	note.set("lines", lines)
+	note.set("sets_fact", &"lore.chapel.windows")
+	add_child(note)
 
 
 func _tower() -> void:
