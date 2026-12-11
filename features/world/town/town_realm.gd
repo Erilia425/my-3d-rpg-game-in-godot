@@ -563,6 +563,7 @@ func _ready() -> void:
 	_hidden_memories()
 	_thread_treasure()
 	_road_signs()
+	_biome_landmarks()
 	_hollow_oak()
 	_whispering_ground()
 	_old_settlement_stories()
@@ -5485,6 +5486,124 @@ func _forage_pickup(
 	pickup.set("amount", amount)
 	pickup.set("sprite_texture", texture)
 	add_child(pickup)
+
+
+## Lore-named reasons to walk into each outer region. Every name and detail
+## below comes from zones.txt / worldbuilding.txt; where the lore has no name
+## for a biome (the desert, ice shelf and coast) the site uses a canon road or
+## boundary instead of inventing a new biome myth. Each site is a sign plus a
+## readable note, and reading the note records a WorldState fact so the map and
+## a future "everything found" marker can see it.
+func _biome_landmarks() -> void:
+	var stone := TownParts.material(Color(0.46, 0.42, 0.34, 1), 0.98)
+	var timber := TownParts.material(Color(0.3, 0.2, 0.12, 1), 0.92)
+	var sites: Array[Dictionary] = [
+		{
+			"name": "MarrowWoodMark", "words": "MARROW WOOD", "at": Vector2(420.0, -420.0),
+			"title": "The Bone Trees", "role": "A warning cut into a pale post",
+			"lines": PackedStringArray([
+				"The bone trees stand at measured intervals, pale and smooth, with ridges like vertebrae. They do not sway; the whole grove adjusts its posture together.",
+				"Locals tap them for marrow, but never cut one without a gathering. Do not lean against a Bone Tree, and never plant a fragment outside the forest.",
+			]), "fact": &"discover.marrow_wood",
+		},
+		{
+			"name": "BloodForestMark", "words": "BLOOD FOREST", "at": Vector2(470.0, -200.0),
+			"title": "The Red Growth", "role": "A marker with a dark stain down its face",
+			"lines": PackedStringArray([
+				"The pale growths turn red here. Bark splits to show wet tissue; blood gathers in hollows and beads on branches like rain that forgot to fall.",
+				"Do not touch the red seepage, even when it looks like water. The forest grows what it needs. It does not always know whose.",
+			]), "fact": &"discover.blood_forest",
+		},
+		{
+			"name": "RootCrownedMark", "words": "THE ROOT-CROWNED MOTHER", "at": Vector2(250.0, -470.0),
+			"title": "The Sleeping Root", "role": "An old inscription half swallowed by flowers",
+			"lines": PackedStringArray([
+				"To an ancient god the whole forest is a spiderweb, trapping anyone foolish enough to wander inside. We have built a small village, waiting for an entity that sleeps centuries at a time.",
+				"The flowers across the channel are not simply plants. They are parts of her body, and the channel is formed as she slowly moves beneath the ground.",
+			]), "fact": &"discover.root_crowned_mother",
+		},
+		{
+			"name": "NightMarketMark", "words": "A THRESHOLD, NOT A PLACE", "at": Vector2(300.0, -40.0),
+			"title": "The Night Market", "role": "A sign that moves when you look away",
+			"lines": PackedStringArray([
+				"The Night Market has no permanent coordinates. It appears at unstable thresholds and moves on, so this post marks only a common approach route.",
+				"Traders there buy teeth without asking where they came from. Take care what you sell: a tooth is an anchor, not a coin.",
+			]), "fact": &"discover.night_market_threshold",
+		},
+		{
+			"name": "LavenderMark", "words": "LAVENDER FIELD", "at": Vector2(470.0, 120.0),
+			"title": "The Outer Boundary", "role": "A broken stone boundary and a legible sign",
+			"lines": PackedStringArray([
+				"The Lavender Field marks the outer boundary beyond Briarbank. Outsiders often reach it without understanding that they have reached a boundary.",
+				"Being able to see the village from here does not guarantee a stable way back.",
+			]), "fact": &"discover.lavender_field",
+		},
+		{
+			"name": "WesternFordMark", "words": "WESTERN RIVER FORD", "at": Vector2(260.0, 260.0),
+			"title": "The Western River", "role": "A water-worn post at the shallows",
+			"lines": PackedStringArray([
+				"The wide river must be crossed to reach Stonebridge and the Cider Mill. In winter the crossing can be impossible or unsafe.",
+				"Stonebridge is the western crossing town. Do not confuse it with Thornridge in the east.",
+			]), "fact": &"discover.western_river",
+		},
+		{
+			"name": "BrambleValleyMark", "words": "BRAMBLED RIVER VALLEY", "at": Vector2(460.0, 420.0),
+			"title": "The Southern Separator", "role": "A surveyor's stone by the water",
+			"lines": PackedStringArray([
+				"The valley is the defining separator for Briarwell's southern approach. Briarwell is a separate settlement, not a district of the Hollow.",
+				"The Brambled River route is the way south; the western road leads to the Cider Mill and Stonebridge.",
+			]), "fact": &"discover.brambled_valley",
+		},
+		{
+			"name": "AshfallRoadMark", "words": "ASHFALL", "at": Vector2(60.0, 300.0),
+			"title": "The Marsh Road", "role": "A soot-darkened direction post",
+			"lines": PackedStringArray([
+				"Ashfall is a marsh town under the cliffs. Its buildings lean together for support, its chimneys climb like skeletal trees, and lamps glow behind stained glass etched with old warding marks.",
+				"At its centre stands the Furnace Cathedral. The city only functions while the furnace is lit, and questions are discouraged.",
+			]), "fact": &"discover.ashfall_road",
+		},
+		{
+			"name": "SilentForestMark", "words": "SILENT FOREST", "at": Vector2(-260.0, -300.0),
+			"title": "The Quiet Approach", "role": "A post bound with old silk",
+			"lines": PackedStringArray([
+				"This is one of the managed approaches into Mycelgrove Hollow. The forest here listens more than it speaks.",
+				"Whisperwings are sometimes seen among these trees by children and False Children. Adults usually mistake them for leaves or shadows.",
+			]), "fact": &"discover.silent_forest",
+		},
+		{
+			"name": "StonebridgeRoadMark", "words": "STONEBRIDGE", "at": Vector2(-300.0, -20.0),
+			"title": "The Western Road", "role": "A milepost on the old road",
+			"lines": PackedStringArray([
+				"The old road west leads to Stonebridge, the crossing town, and past it to the Cider Mill.",
+				"The river can be impossible or unsafe to cross in winter, so the crossing town matters most when the thaw comes.",
+			]), "fact": &"discover.stonebridge_road",
+		},
+		{
+			"name": "BriarwellRoadMark", "words": "BRIARWELL", "at": Vector2(-300.0, 300.0),
+			"title": "The Southern Farms", "role": "A post with a farmer's mark",
+			"lines": PackedStringArray([
+				"Briarwell lies south across the Brambled River Valley. Its people keep village farms and their own customs.",
+				"Briarwell, Thornridge, Ashfall, Stonebridge and Briarbank are separate settlements. Do not mistake them for districts of Mycelgrove Hollow.",
+			]), "fact": &"discover.briarwell_road",
+		},
+		{
+			"name": "FarmRoadMark", "words": "THE FARM", "at": Vector2(-460.0, 440.0),
+			"title": "The Farm", "role": "A fence-side sign",
+			"lines": PackedStringArray([
+				"The Farm is one of the managed approaches around the village, worked from the older farmstead roads.",
+				"Honey, silk and teeth move through the Hollow by exchange. Food grown here is comfort, and comfort requires binding.",
+			]), "fact": &"discover.farm",
+		},
+	]
+	for site in sites:
+		var at: Vector2 = site["at"]
+		_clear.append(Vector3(at.x, 4.0, at.y))
+		_lore_site_sign(String(site["name"]), String(site["words"]), at, stone, timber)
+		_lore_note(
+			String(site["name"]) + "Note", Vector3(at.x, 0.0, at.y - 2.4),
+			String(site["title"]), String(site["role"]), site["lines"],
+			StringName(site["fact"])
+		)
 
 
 func _biome_props() -> void:
