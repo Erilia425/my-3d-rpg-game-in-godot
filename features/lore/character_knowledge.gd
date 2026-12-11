@@ -86,6 +86,13 @@ static var KNOWLEDGE: Dictionary = {
 				"At the old settlement the trees keep trying to remember the shape of rooms. Dance there and you will find yourself following a step you did not learn.",
 			]),
 		},
+		{
+			"entry": &"lore.first_child.delay_protocol",
+			"needs": &"lore.first_child.margins",
+			"lines": PackedStringArray([
+				"You found the Delay Protocol. It says four places were set at that table. I have only ever seen three. Did you invite someone, Rowan?",
+			]),
+		},
 	],
 	&"npc.tamsin_knead": [
 		{

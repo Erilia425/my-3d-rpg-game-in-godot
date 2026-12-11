@@ -59,6 +59,7 @@ const APOTHECARY_SCRIPT := preload("res://features/interaction/apothecary_statio
 const MOTH_SCRIPT := preload("res://features/interaction/moth_catching.gd")
 const WEB_BELOW_GATE_SCRIPT := preload("res://features/world/town/web_below_gate.gd")
 const CAVE_NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
+const SETTLEMENT_ECHO_SCRIPT := preload("res://features/world/town/settlement_echo.gd")
 const PAIR_CHATTER_SCRIPT := preload("res://features/npc/npc_pair_chatter.gd")
 const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
 const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
@@ -2190,6 +2191,33 @@ func _old_settlement_stories() -> void:
 	)
 	if margins != null:
 		margins.set("lore_entry", &"lore.first_child.margins")
+		margins.set("sets_fact", &"horror.old_settlement.read_margins")
+
+	# Once Rowan reads the note, roots creep through the fourth place at the
+	# meeting table. The little cluster stays hidden until that lore is found.
+	var remembered_growth := Node3D.new()
+	remembered_growth.name = "RememberedGrowth"
+	remembered_growth.position = Vector3(at.x, 0.0, at.y)
+	add_child(remembered_growth)
+	var root_material := TownParts.material(Color(0.15, 0.18, 0.12, 1.0), 1.0)
+	TownParts.box(
+		remembered_growth, "FourthChairBack", Vector3(0.3, 0.35, 3.2),
+		Vector3(0.7, 0.7, 0.07), timber
+	)
+	for i in 4:
+		var branch := TownParts.box(
+			remembered_growth, "NameRoot",
+			Vector3(-1.65 + float(i) * 0.95, 0.045, 3.12 + sin(float(i) * 1.7) * 0.34),
+			Vector3(0.9, 0.07, 0.13), root_material
+		)
+		branch.rotation.y = -0.16 + float(i) * 0.09
+	LoreReactiveProp.watch(remembered_growth, &"horror.old_settlement.read_margins")
+
+	var settlement_echo := Node3D.new()
+	settlement_echo.name = "SettlementEcho"
+	settlement_echo.set_script(SETTLEMENT_ECHO_SCRIPT)
+	settlement_echo.position = Vector3(at.x, 0.0, at.y)
+	add_child(settlement_echo)
 
 	# Finding the oldest ledger gives the missing name a scratch through it.
 	_reactive_prop(

@@ -90,6 +90,8 @@ static func sections() -> Array[Dictionary]:
 
 
 static func recent_observation() -> String:
+	if WorldState.get_fact(&"horror.old_settlement.room_echo_seen", false):
+		return "Field Notes count four places at the old settlement. Rowan remembers three; the fourth place is marked leave it empty."
 	if QuestLog.has_flag(&"fishing.heard_the_call"):
 		return "Something beneath the river has begun using voices it learned in the village."
 	if WorldState.get_counter(&"activity.baking.burns") > 0:

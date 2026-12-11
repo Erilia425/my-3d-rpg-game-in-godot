@@ -230,6 +230,15 @@ flashlight beam is on it, marks a dive landing spot, and exposes its thorax if
 the dive misses. This addition has not yet been run in the Godot editor; its
 code-built cave and moth model are first-pass blockout art.
 
+Reading **The Margins** at the Old Settlement now reveals roots pushing through
+a fourth place at the ruined meeting table. After nightfall, a brief harmless
+afterimage may appear nearby once; it waits until Rowan closes the note and is
+remembered by the save. Field Notes then records a mismatch in the chair count.
+After finding the existing Delay Protocol entry, the Moth Dancer has one new
+conversation about the fourth place. The moth remains the existing light-seeking
+stalker encounter; the flashlight has no battery meter. These Old Settlement
+additions are first-pass code-built content and have not yet been run in Godot.
+
 ### Art priorities
 
 Many locations already use imported 3D environment art and 2D-derived assets.
