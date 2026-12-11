@@ -37,6 +37,20 @@ func _ready() -> void:
 	release_click.pressed = false
 	_check(not player._should_restore_mouse_capture(release_click), "mouse release does not recapture")
 
+	# Closing the last soft-paused panel must return the cursor to the crosshair.
+	# Headless Godot has no OS cursor to capture, so only check this in a window.
+	if DisplayServer.get_name() != "headless":
+		UiPause.reset()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		player.set_ui_blocked(false)
+		_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "closing UI recaptures the mouse")
+
+		UiPause.reset()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		UiPause.push(null)
+		UiPause.pop()
+		_check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "the last soft pause recaptures the mouse")
+
 	player.queue_free()
 	print("MOUSE_CAPTURE_CHECKS=%d FAILURES=%d" % [_checks, _failures])
 	print("MOUSE_CAPTURE_SMOKE_OK" if _failures == 0 else "MOUSE_CAPTURE_SMOKE_FAILED")

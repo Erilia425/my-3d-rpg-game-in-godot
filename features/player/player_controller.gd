@@ -379,6 +379,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.state != Game.State.PLAYING or _ui_blocked:
 		return
 
+	# Capture is released by panels and by the browser on a tab change. The next
+	# click or key press inside gameplay requests it again, so the OS cursor is
+	# hidden and pinned to the crosshair instead of wandering off the window.
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		var wants_capture := (
+			(event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
+			or (event is InputEventKey and (event as InputEventKey).pressed)
+			or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+		)
+		if wants_capture:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			# The left press may have been meant only to restore capture; do not
+			# also swing. Right-click must still reach aiming/blocking.
+			if (
+				event is InputEventMouseButton
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
+			):
+				get_viewport().set_input_as_handled()
+				return
+
 	# A click inside gameplay restores capture after a menu, title bar, or other
 	# shell action released it. A click that only restores capture does not also
 	# swing, fire, or interact.
@@ -1138,6 +1158,9 @@ func get_environment_current() -> Vector3:
 func set_ui_blocked(blocked: bool) -> void:
 	_ui_blocked = blocked
 	if not blocked:
+		# Closing a panel must hand the hidden, centred mouse back to gameplay.
+		if Game.state == Game.State.PLAYING and not UiPause.is_active():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
 
 	velocity = Vector3.ZERO

@@ -68,6 +68,9 @@ var _anchor_held := false
 var _ledger_tier := -1
 ## Code-built charge bar for the heavy strike; hidden until combat charges.
 var _charge_bar: ProgressBar
+## A quiet hint shown only while the OS cursor is free in gameplay, e.g. the
+## Web build before the browser grants pointer lock.
+var _mouse_hint: Label
 
 
 func _ready() -> void:
@@ -87,6 +90,7 @@ func _ready() -> void:
 	_inventory_panel.visible = false
 	_build_season_label()
 	_build_bounty_label()
+	_build_mouse_hint()
 
 	_action_button.pressed.connect(_on_action_pressed)
 	_close_button.pressed.connect(close_inventory)
@@ -577,6 +581,7 @@ func _refresh_clock() -> void:
 	_note_ledger_escalation()
 	_note_places()
 	_refresh_minimap()
+	_refresh_mouse_hint()
 
 
 ## The town's mood is a slow, qualitative line like the Ledger's, but it can
@@ -855,6 +860,41 @@ func _on_game_state_changed(_previous_state: int, current_state: int) -> void:
 			_prompt_second_panel.visible = false
 		if _inventory_panel.visible:
 			close_inventory()
+	_refresh_mouse_hint()
+
+
+## Shown only when gameplay owns input but the OS cursor is still free. On the
+## Web build the browser needs a user gesture before pointer lock, so this tells
+## the player to click once; it disappears as soon as capture succeeds.
+func _build_mouse_hint() -> void:
+	_mouse_hint = Label.new()
+	_mouse_hint.name = "MouseCaptureHint"
+	_mouse_hint.text = "Click to capture the mouse"
+	_mouse_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mouse_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mouse_hint.set_anchors_preset(Control.PRESET_CENTER)
+	_mouse_hint.offset_left = -190.0
+	_mouse_hint.offset_right = 190.0
+	_mouse_hint.offset_top = 38.0
+	_mouse_hint.offset_bottom = 72.0
+	_mouse_hint.add_theme_font_size_override("font_size", 18)
+	_mouse_hint.add_theme_color_override("font_color", Color(1.0, 0.9, 0.65, 0.95))
+	_mouse_hint.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.03, 0.9))
+	_mouse_hint.add_theme_constant_override("outline_size", 6)
+	_mouse_hint.visible = false
+	add_child(_mouse_hint)
+
+
+func _refresh_mouse_hint() -> void:
+	if _mouse_hint == null:
+		return
+	var blocked := _player != null and _player.is_ui_blocked()
+	_mouse_hint.visible = (
+		Game.state == Game.State.PLAYING
+		and not blocked
+		and not UiPause.is_active()
+		and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+	)
 
 
 func _on_camera_mode_changed(is_first_person: bool) -> void:

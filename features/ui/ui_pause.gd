@@ -62,3 +62,13 @@ static func _apply() -> void:
 		is_instance_valid(Game) and Game.state == Game.State.PAUSED
 	)
 	tree.paused = _count > 0 or game_paused
+	# A soft-paused panel releases the cursor while it is open. When the last
+	# one closes during ordinary gameplay, put the cursor back under the
+	# crosshair instead of leaving it free to drift off the window.
+	if (
+		_count == 0
+		and not game_paused
+		and is_instance_valid(Game)
+		and Game.state == Game.State.PLAYING
+	):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
