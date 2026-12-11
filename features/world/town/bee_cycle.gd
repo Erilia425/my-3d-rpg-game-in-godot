@@ -37,6 +37,10 @@ var _body_mesh: SphereMesh
 var _stripe_mesh: SphereMesh
 var _body_mat: StandardMaterial3D
 var _stripe_mat: StandardMaterial3D
+## One body/stripe pair per lore kind. The shared meshes stay the same; only
+## the material override changes, so the apiary keeps its small draw count.
+var _kind_bodies: Array[StandardMaterial3D] = []
+var _kind_stripes: Array[StandardMaterial3D] = []
 
 
 func _ready() -> void:
@@ -65,19 +69,36 @@ func _build() -> void:
 	_body_mesh.material = _body_mat
 	_stripe_mesh.material = _stripe_mat
 
+	for kind in BeeKinds.all():
+		var body_mat := StandardMaterial3D.new()
+		body_mat.albedo_color = kind["colour"]
+		body_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var stripe_mat := StandardMaterial3D.new()
+		stripe_mat.albedo_color = kind["stripe"]
+		stripe_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_kind_bodies.append(body_mat)
+		_kind_stripes.append(stripe_mat)
+
 	for i in maxi(bee_count, 0):
 		var bee := Node3D.new()
 		bee.name = "Bee%d" % (i + 1)
+		var kind_index := BeeKinds.positive_modulo(i, BeeKinds.count())
+		var kind: Dictionary = BeeKinds.get_kind(kind_index)
+		bee.set_meta("kind", kind["id"])
 		var body := MeshInstance3D.new()
 		body.name = "Body"
 		body.mesh = _body_mesh
 		body.scale = Vector3(0.8, 0.75, 1.5)
+		if not _kind_bodies.is_empty():
+			body.material_override = _kind_bodies[kind_index]
 		bee.add_child(body)
 		var stripe := MeshInstance3D.new()
 		stripe.name = "Stripe"
 		stripe.mesh = _stripe_mesh
 		stripe.scale = Vector3(0.82, 0.76, 0.32)
 		stripe.position.z = -0.02
+		if not _kind_stripes.is_empty():
+			stripe.material_override = _kind_stripes[kind_index]
 		bee.add_child(stripe)
 		add_child(bee)
 
@@ -115,6 +136,13 @@ func get_bees() -> Array[Node]:
 	for bee in _bees:
 		out.append(bee["node"] as Node)
 	return out
+
+
+## The lore kind of one bee in the apiary cycle.
+func get_kind(index: int) -> StringName:
+	if index < 0 or index >= _bees.size():
+		return &""
+	return StringName((_bees[index]["node"] as Node).get_meta("kind", &""))
 
 
 func get_state(index: int) -> StringName:
