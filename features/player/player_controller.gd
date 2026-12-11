@@ -1164,6 +1164,23 @@ func play_attack_animation() -> void:
 	_animation_player.play(&"attack", 0.08)
 
 
+## Fires the short recoil clip when a gun is shot. It uses the same lock as a
+## melee swing so locomotion does not cut across the pose mid-shot.
+func play_shoot_animation() -> void:
+	if _animation_player == null:
+		return
+	var clip := _animation_player.get_animation(&"shoot")
+	if clip == null:
+		return
+	_attack_lock = maxf(_attack_lock, clip.length)
+	_current_animation = &"shoot"
+	_animation_player.play(&"shoot", 0.05)
+
+
+func is_attack_locked() -> bool:
+	return _attack_lock > 0.0
+
+
 # --- persistence -----------------------------------------------------------
 #
 # The player root is the aggregate saveable: it owns position and look, and it

@@ -210,6 +210,8 @@ func try_fire() -> bool:
 		float(Settings.get_setting(&"input/aim_assist", 0.35)), 0.0, 1.0
 	)
 	var weapon_is_gun := _is_gun(weapon)
+	if weapon_is_gun:
+		_player.play_shoot_animation()
 	if weapon_is_gun and GunUpgrades.has_upgrade(GunUpgrades.STABILIZATION):
 		assist = maxf(assist, GunUpgrades.STABILIZATION_ASSIST)
 	if assist > 0.0:
