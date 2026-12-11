@@ -63,6 +63,7 @@ const PAIR_CHATTER_SCRIPT := preload("res://features/npc/npc_pair_chatter.gd")
 const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
 const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
 const BONE_CREATURE_SCENE := preload("res://features/combat/bone_creature.tscn")
+const UNDERROOTER_SCENE := preload("res://features/combat/underrooter.tscn")
 const GLB_WOVEN_BASKET := preload("res://assets/models/props/woven_basket.glb")
 const GLB_HERB_BUNDLE := preload("res://assets/models/props/herb_bundle.glb")
 const GLB_POTION := preload("res://assets/models/props/potion.glb")
@@ -696,6 +697,7 @@ func _ready() -> void:
 	_sandbox_places()
 	_cemetery_hiding()
 	_bone_creature()
+	_underrooter()
 	# After the signposts and before the keep-clear pass inside `_forest()`: the
 	# apiary registers its own circle and grows flowers, so it must be built
 	# before `_dressing()` batches the ground art.
@@ -4902,6 +4904,18 @@ func _bone_creature() -> void:
 	creature.name = "BoneCreatureCemetery"
 	creature.position = Vector3(22.0, 0.05, -66.0)
 	creature.set("save_id", &"enemy.town.bone_creature.cemetery")
+	add_child(creature)
+
+
+## A root growth among the old settlement ruins, where a cellar wall has
+## already been pushed open from below.
+func _underrooter() -> void:
+	var creature := UNDERROOTER_SCENE.instantiate() as Node3D
+	if creature == null:
+		return
+	creature.name = "UnderrooterRuins"
+	creature.position = Vector3(-38.0, 0.05, -26.0)
+	creature.set("save_id", &"enemy.town.underrooter.ruins")
 	add_child(creature)
 
 
