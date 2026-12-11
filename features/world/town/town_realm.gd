@@ -62,6 +62,12 @@ const CAVE_NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
 const PAIR_CHATTER_SCRIPT := preload("res://features/npc/npc_pair_chatter.gd")
 const NPC_BASE_SCENE := preload("res://features/npc/npc.tscn")
 const ELI_FRAMES := preload("res://assets/from_2d/frames/little_eli.tres")
+const GLB_WOVEN_BASKET := preload("res://assets/models/props/woven_basket.glb")
+const GLB_HERB_BUNDLE := preload("res://assets/models/props/herb_bundle.glb")
+const GLB_POTION := preload("res://assets/models/props/potion.glb")
+const GLB_WILDFLOWERS := preload("res://assets/models/props/wildflowers.glb")
+const GLB_GHOST_SPIDER := preload("res://assets/models/characters/ghost_spider_art.glb")
+const GLB_MUSHROOM := preload("res://core/mushroom 1 blender.glb")
 const RUIN_CATHEDRAL := preload("res://assets/models/ruins/cathedral_ruin.glb")
 const RUIN_ARCH := preload("res://assets/models/ruins/ruin_arch.glb")
 const RUIN_STONES := preload("res://assets/models/ruins/speaking_stones.glb")
@@ -701,6 +707,7 @@ func _ready() -> void:
 	_add_house1_extras()
 	_npc_pair_chatter()
 	_dressing()
+	_glb_dressing()
 	_ground_forage()
 	TownParts.merge_children(self)
 	_season_dressing()
@@ -4882,6 +4889,32 @@ func _village_people(definition: Dictionary) -> void:
 			ring.append(Vector3(centre.x + cos(a) * 15.0, 0.05, centre.y + sin(a) * 15.0))
 		npc.set("wander_points", ring)
 		add_child(npc)
+
+
+## Original Blender GLBs that are shipped in the project, placed as quiet
+## dressing in places that already exist: market square, apiary, cemetery and
+## forest edge. Character GLBs for villagers are left to the 2D-art pass so the
+## two art styles do not fight over the same person.
+func _glb_dressing() -> void:
+	_place_glb("GlbWovenBasket", GLB_WOVEN_BASKET, Vector3(7.0, 0.0, -2.0), 0.55)
+	_place_glb("GlbHerbBundle", GLB_HERB_BUNDLE, Vector3(14.0, 0.0, -8.0), 0.5)
+	_place_glb("GlbPotion", GLB_POTION, Vector3(15.2, 0.0, -8.6), 0.6)
+	_place_glb("GlbWildflowersApiary", GLB_WILDFLOWERS, Vector3(58.0, 0.0, -35.0), 0.7)
+	_place_glb("GlbWildflowersGreen", GLB_WILDFLOWERS, Vector3(-8.0, 0.0, 20.0), 0.6)
+	_place_glb("GlbGhostSpider", GLB_GHOST_SPIDER, Vector3(18.0, 0.0, -62.0), 0.65)
+	_place_glb("GlbMushroomForest", GLB_MUSHROOM, Vector3(-58.0, 0.0, -22.0), 0.8)
+
+
+func _place_glb(node_name: String, scene: PackedScene, at: Vector3, size: float) -> void:
+	if scene == null:
+		return
+	var inst := scene.instantiate() as Node3D
+	if inst == null:
+		return
+	inst.name = node_name
+	inst.position = at
+	inst.scale = Vector3.ONE * size
+	add_child(inst)
 
 
 ## The original 2D portrait used for an outlying villager, chosen by its role.
