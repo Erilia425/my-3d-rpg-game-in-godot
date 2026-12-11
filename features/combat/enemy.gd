@@ -120,6 +120,7 @@ func _physics_process(delta: float) -> void:
 		_move_towards(_target.global_position)
 
 	if state == State.CHASE and not _was_chasing:
+		GameplaySfx.enemy_alert(global_position)
 		Progression.record_practice(Progression.PRACTICE_DETECTION)
 		Progression.record_practice(Progression.PRACTICE_OBSERVE)
 		Progression.record_practice(Progression.PRACTICE_SCENT)

@@ -15,6 +15,7 @@ const BOW_DRAW := preload("res://assets/audio/sfx/bow_draw.wav")
 const BOW_RELEASE := preload("res://assets/audio/sfx/bow_release.wav")
 const CROSSBOW_RELEASE := preload("res://assets/audio/sfx/crossbow_release.wav")
 const SPORE_RELEASE := preload("res://assets/audio/sfx/spore_release.wav")
+const GUNSHOT := preload("res://assets/audio/sfx/gunshot.wav")
 
 @export var stamina_cost: float = 4.0
 @export var aim_speed_scale: float = 0.55
@@ -37,6 +38,7 @@ var _snd_draw: AudioStream = BOW_DRAW
 var _snd_bow: AudioStream = BOW_RELEASE
 var _snd_crossbow: AudioStream = CROSSBOW_RELEASE
 var _snd_spore: AudioStream = SPORE_RELEASE
+var _snd_gunshot: AudioStream = GUNSHOT
 
 @onready var _player: PlayerController = get_parent() as PlayerController
 @onready var _health: HealthComponent = get_parent().get_node("%HealthComponent")
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_snd_bow = AudioLibrary.resolve("bow_release", BOW_RELEASE)
 	_snd_crossbow = AudioLibrary.resolve("crossbow_release", CROSSBOW_RELEASE)
 	_snd_spore = AudioLibrary.resolve("spore_release", SPORE_RELEASE)
+	_snd_gunshot = AudioLibrary.resolve("gunshot", GUNSHOT)
 
 
 func _process(delta: float) -> void:
@@ -175,6 +178,7 @@ func try_fire() -> bool:
 	var weapon := _equipment.get_active_ranged()
 	if weapon == null:
 		return false
+	var weapon_is_gun := _is_gun(weapon)
 	if _cooldown > 0.0:
 		return false
 
@@ -193,7 +197,11 @@ func try_fire() -> bool:
 
 	match weapon.projectile_kind:
 		&"bolt":
-			_play(_snd_crossbow, -6.0)
+			if weapon_is_gun:
+				_play(_snd_gunshot, -3.0)
+				_player.play_shoot_animation()
+			else:
+				_play(_snd_crossbow, -6.0)
 		&"spore":
 			_play(_snd_spore, -8.0)
 		_:
@@ -209,9 +217,6 @@ func try_fire() -> bool:
 	var assist := clampf(
 		float(Settings.get_setting(&"input/aim_assist", 0.35)), 0.0, 1.0
 	)
-	var weapon_is_gun := _is_gun(weapon)
-	if weapon_is_gun:
-		_player.play_shoot_animation()
 	if weapon_is_gun and GunUpgrades.has_upgrade(GunUpgrades.STABILIZATION):
 		assist = maxf(assist, GunUpgrades.STABILIZATION_ASSIST)
 	if assist > 0.0:

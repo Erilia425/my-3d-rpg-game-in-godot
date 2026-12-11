@@ -178,6 +178,7 @@ func is_open() -> bool:
 
 
 func _show_line() -> void:
+	GameplaySfx.npc_blip()
 	_line_label.text = _lines[_index]
 
 	var action := "close" if _index >= _lines.size() - 1 else "continue"

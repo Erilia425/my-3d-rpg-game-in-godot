@@ -166,6 +166,7 @@ func _engage() -> void:
 
 
 func _attack() -> void:
+	GameplaySfx.boss_roar(global_position)
 	_cooldown = attack_interval * (0.6 if enraged else 1.0)
 	if _player == null:
 		return

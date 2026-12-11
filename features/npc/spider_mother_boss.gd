@@ -453,6 +453,7 @@ func _check_flashlight(player: PlayerController) -> void:
 
 
 func _start_swipe() -> void:
+	GameplaySfx.boss_roar(global_position)
 	_action = &"swipe"
 	_action_time = 0.55
 	_cooldown = _swipe_delay()
