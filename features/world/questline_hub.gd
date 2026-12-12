@@ -21,6 +21,11 @@ func _build_npcs() -> void:
 	for i in count:
 		var definition: Dictionary = QuestlineExpansion.QUESTLINE_DEFS[i]
 		var id := StringName(definition.get("id", &""))
+		# A quest whose giver already stands in the world must not also spawn a
+		# generic copy here. The matching gate is still built below, so the
+		# adventure stays reachable from the hub row.
+		if bool(definition.get("giver_in_world", false)):
+			continue
 		var npc_name := String(definition.get("npc", "Villager"))
 		var title := String(definition.get("title", npc_name))
 		var summary := String(definition.get("summary", title))

@@ -26,9 +26,13 @@ static var QUESTLINE_DEFS: Array[Dictionary] = [
 	{
 		"id": &"quest.trouble_at_old_mill",
 		"title": "Trouble at the Old Mill",
-		"summary": "Miller asks you to investigate noises beneath an abandoned mill.",
-		"npc": "Miller",
+		# Giver decided 2026-12-11: Oren Vale gives this at the Farm and at the
+		# working Cider Mill. The abandoned mill stays a separate location.
+		"summary": "Oren Vale asks you to investigate noises beneath an abandoned mill.",
+		"npc": "Oren Vale",
 		"scene": "res://scenes/questlines/trouble_at_old_mill.tscn",
+		# He already stands in the world, so the hub must not spawn a second copy.
+		"giver_in_world": true,
 		"speak": &"speak_with_miller",
 		"return": &"return_to_miller",
 		"objectives": [
@@ -256,6 +260,32 @@ static var WEIGHT_OF_TOOTH_DEF: Dictionary = {
 }
 
 
+## `Trouble at the Old Mill` is given by Oren Vale wherever he stands, rather than
+## by a generic copy of him at the hub. The wording is the hub's own generic text,
+## so no new dialogue is invented; only the giver changes.
+static var MILL_QUEST_DEF: Dictionary = {
+	"id": &"quest.trouble_at_old_mill",
+	"offer_lines": PackedStringArray([
+		"Trouble at the Old Mill",
+		"Oren Vale asks you to investigate noises beneath an abandoned mill.",
+		"I have listed what I need. Nothing unverified has been added.",
+	]),
+	"waiting_lines": PackedStringArray([
+		"Keep going; check the scene notes in order.",
+		"Return when every required step is done.",
+	]),
+	"turn_in_lines": PackedStringArray([
+		"Done. Thank you.",
+		"Your choices and findings are recorded.",
+	]),
+	"reward_coins": 25,
+	"reward_xp": 40,
+	"reward_favor": 1,
+	"trust_on_complete": 1,
+	"mood_on_complete": 1,
+}
+
+
 ## Appends verified extra quests to an existing NPC; never adds a villager.
 static func attach_to_npc(npc: QuestNpc) -> void:
 	if npc == null:
@@ -263,6 +293,11 @@ static func attach_to_npc(npc: QuestNpc) -> void:
 	match npc.npc_name:
 		"Corin Vale":
 			_add_extra_quest(npc, WEIGHT_OF_TOOTH_DEF)
+		# Every Oren Vale placement — farmhouse, Cider Mill, and the west road —
+		# receives the mill errand automatically. `_add_extra_quest` refuses a
+		# duplicate id, so a future scene export cannot double it.
+		"Oren Vale":
+			_add_extra_quest(npc, MILL_QUEST_DEF)
 
 
 static func _add_extra_quest(npc: QuestNpc, definition: Dictionary) -> void:
