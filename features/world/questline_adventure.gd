@@ -78,6 +78,7 @@ func _ready() -> void:
 	_build_quest()
 	_build_entrance_note()
 	_build_reward()
+	_add_giver_lore_note()
 	_add_exit()
 	# The thin scenes still spawn the player at z = 8, which is behind the
 	# entrance wall. Put them inside the first chamber instead.
@@ -501,6 +502,28 @@ const GHOST_SPIDER := "res://features/combat/ghost_spider.tscn"
 const MARROW_HOUND := "res://features/world/cave/marrow_hound.tscn"
 const GUEST := "res://features/combat/guest.tscn"
 const INTERIOR_EXIT_SCRIPT := preload("res://features/world/interiors/interior_exit.gd")
+
+
+## A personal note from the giver, placed near the last chamber. The quest board
+## at the entrance carries the objective; this carries the life around it.
+func _add_giver_lore_note() -> void:
+	var definition := QuestlineExpansion.find_questline(quest_id)
+	var npc_name := String(definition.get("npc", ""))
+	var lines := QuestGiverLore.note_lines(npc_name)
+	if lines.is_empty() or _spots.is_empty():
+		return
+	var note := NOTE_SCRIPT.new() as StaticBody3D
+	if note == null:
+		return
+	note.name = "GiverLoreNote"
+	var last: Vector3 = _spots[_spots.size() - 1]
+	note.position = Vector3(last.x + 2.2, 0.9, last.z - 2.4)
+	note.set("note_title", QuestGiverLore.note_title(npc_name))
+	note.set("note_role", "A note left by %s" % npc_name)
+	note.set("lines", lines)
+	note.collision_layer = 16
+	note.collision_mask = 0
+	add_child(note)
 
 
 func _add_exit() -> void:

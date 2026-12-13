@@ -13,6 +13,32 @@ func _ready() -> void:
 	WorldState.set_fact(&"noble_rule.answered", true)
 	_build_npcs()
 	_build_gates()
+	_build_lore_notes()
+
+
+## One readable note per giver near the hub row. These are the small details of
+## an ordinary day, not quest objectives. They use the shipped `CaveNote` prop.
+func _build_lore_notes() -> void:
+	var base := Vector3(-30.0, 0.95, 24.0)
+	var count := QuestlineExpansion.QUESTLINE_DEFS.size()
+	for i in count:
+		var definition: Dictionary = QuestlineExpansion.QUESTLINE_DEFS[i]
+		var npc_name := String(definition.get("npc", "Villager"))
+		var lines := QuestGiverLore.note_lines(npc_name)
+		if lines.is_empty():
+			continue
+		var note := CaveNote.new()
+		note.name = "GiverLoreNote_%s" % npc_name.to_snake_case()
+		note.position = base + Vector3(
+			float(i % 4) * GATE_SPACING + 0.9,
+			0.0,
+			float(i / 4) * GATE_SPACING + 0.9
+		)
+		note.set("note_title", QuestGiverLore.note_title(npc_name))
+		note.set("note_role", "Something left lying about")
+		note.set("lines", lines)
+		note.set("flat_paper", true)
+		add_child(note)
 
 
 func _build_npcs() -> void:
@@ -32,11 +58,8 @@ func _build_npcs() -> void:
 		var npc := QuestNpc.new()
 		npc.name = "QuestlineNpc_%s" % id
 		npc.npc_name = npc_name
-		npc.role = "Quest giver"
-		npc.greeting_lines = PackedStringArray([
-			"I need your help.",
-			summary,
-		])
+		npc.role = QuestGiverLore.role_for(npc_name)
+		npc.greeting_lines = QuestGiverLore.greetings(npc_name, summary)
 		npc.scheduled = false
 		npc.wander = false
 		npc.position = base + Vector3(float(i % 4) * GATE_SPACING, 0.0, float(i / 4) * GATE_SPACING)
@@ -51,10 +74,10 @@ func _build_npcs() -> void:
 				"Keep going; check the scene notes in order.",
 				"Return when every required step is done.",
 			]),
-			"turn_in_lines": PackedStringArray([
+			"turn_in_lines": QuestGiverLore.turn_in(npc_name, PackedStringArray([
 				"Done. Thank you.",
 				"Your choices and findings are recorded.",
-			]),
+			])),
 			"reward_coins": 25,
 			"reward_xp": 40,
 			"reward_favor": 1,

@@ -568,6 +568,17 @@ func _farmhouse() -> void:
 		var feather := TownParts.cone(self, "DroppedFeather", Vector3(-0.3 + i * 0.3, 0.025, 0.35), 0.035, 0.22, _cloth, 5)
 		feather.rotation.z = deg_to_rad(90.0)
 
+	# Mara Vale's own record: an ordinary day on the farm, not an objective.
+	var lore_note := CAVE_NOTE_SCRIPT.new() as CaveNote
+	if lore_note != null:
+		lore_note.name = "GiverLoreNote"
+		lore_note.position = Vector3(_half.x - 1.0, 0.95, -_half.y + 1.0)
+		lore_note.set("note_title", QuestGiverLore.note_title("Mara Vale"))
+		lore_note.set("note_role", "Something left lying about")
+		lore_note.set("lines", QuestGiverLore.note_lines("Mara Vale"))
+		lore_note.set("flat_paper", true)
+		add_child(lore_note)
+
 
 func _farm_barn() -> void:
 	_add_farm_quest_step(&"inspect_farm_barn", "Inspect the Farm Barn", Vector3(0.0, 0.3, 0.0), ["The Barn needs inspection."])
