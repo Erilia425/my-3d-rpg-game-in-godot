@@ -213,6 +213,9 @@ static var QUESTLINE_DEFS: Array[Dictionary] = [
 		"title": "Farm Main Quest",
 		"summary": "Mara Vale asks you to inspect the Farmhouse, Barn, and Cider Mill, restore farm work, and return.",
 		"npc": "Mara Vale",
+		# Mara already stands in the Farmhouse and holds this errand there; the
+		# hub must not spawn a second copy of her.
+		"giver_in_world": true,
 		"scene": "res://features/world/interiors/rooms/farmhouse.tscn",
 		"speak": &"speak_with_farmkeeper",
 		"return": &"return_to_farmkeeper",
@@ -226,6 +229,30 @@ static var QUESTLINE_DEFS: Array[Dictionary] = [
 		],
 	},
 ]
+
+## Rewards are tied to the quest, not to a flat table. All item ids already exist
+## in `data/items/`; nothing new is created. The Mill entry matches the accepted
+## Oren Vale decision in MILLER_FAMILY.md.
+static var QUEST_REWARDS: Dictionary = {
+	&"quest.trouble_at_old_mill": {"coins": 25, "xp": 40, "favor": 1, "item": &"item.iron_ore", "amount": 1, "trust": 1, "mood": 1},
+	&"quest.hunters_last_trail": {"coins": 30, "xp": 45, "favor": 1, "item": &"item.bone_shard", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.forgotten_fort": {"coins": 40, "xp": 60, "favor": 2, "item": &"item.arrow", "amount": 3, "trust": 1, "mood": 1},
+	&"quest.shadows_on_main_street": {"coins": 25, "xp": 35, "favor": 1, "item": &"item.health_potion", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.lost_spellbook": {"coins": 35, "xp": 50, "favor": 1, "item": &"item.memory_honey", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.debt_collector": {"coins": 30, "xp": 40, "favor": 1, "item": &"item.honey", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.echoes_of_battlefield": {"coins": 35, "xp": 55, "favor": 1, "item": &"item.silk_candle", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.devils_mine": {"coins": 40, "xp": 55, "favor": 2, "item": &"item.amethyst", "amount": 2, "trust": 1, "mood": 1},
+	&"quest.noble_favor": {"coins": 35, "xp": 50, "favor": 2, "item": &"item.emerald", "amount": 1, "trust": 1, "mood": 1},
+	&"quest.traveler_in_black": {"coins": 45, "xp": 65, "favor": 2, "item": &"item.memory_thread", "amount": 1, "trust": 1, "mood": 1},
+}
+
+
+static func reward(quest_id: StringName) -> Dictionary:
+	var raw: Variant = QUEST_REWARDS.get(quest_id, {})
+	if raw is Dictionary:
+		return raw as Dictionary
+	return {}
+
 
 ## **NobleRule**, source did not contain a canonical rule. This is a deliberately
 ## small project-local rule that supports, but does not add to, the supplied Noble

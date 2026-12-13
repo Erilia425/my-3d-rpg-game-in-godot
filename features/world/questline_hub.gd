@@ -63,6 +63,7 @@ func _build_npcs() -> void:
 		npc.scheduled = false
 		npc.wander = false
 		npc.position = base + Vector3(float(i % 4) * GATE_SPACING, 0.0, float(i / 4) * GATE_SPACING)
+		var reward := QuestlineExpansion.reward(id)
 		npc.extra_quests.append({
 			"id": id,
 			"offer_lines": PackedStringArray([
@@ -78,11 +79,13 @@ func _build_npcs() -> void:
 				"Done. Thank you.",
 				"Your choices and findings are recorded.",
 			])),
-			"reward_coins": 25,
-			"reward_xp": 40,
-			"reward_favor": 1,
-			"trust_on_complete": 1,
-			"mood_on_complete": 1,
+			"reward_coins": int(reward.get("coins", 25)),
+			"reward_xp": int(reward.get("xp", 40)),
+			"reward_favor": int(reward.get("favor", 1)),
+			"reward_item": StringName(reward.get("item", &"")),
+			"reward_amount": int(reward.get("amount", 1)),
+			"trust_on_complete": int(reward.get("trust", 1)),
+			"mood_on_complete": int(reward.get("mood", 1)),
 		})
 
 		# A Noble can also point the player to the shipped spider dungeon. This

@@ -36,8 +36,8 @@ func _check_profiles() -> void:
 		var profile := QuestGiverLore.profile(name_text)
 		_check(not profile.is_empty(), "%s has a lore profile" % name_text)
 		_check(
-			QuestGiverLore.greetings(name_text, "fallback").size() >= 3,
-			"%s has ordinary-day dialogue" % name_text
+			QuestGiverLore.greetings(name_text, "fallback").size() >= 6,
+			"%s has an ordinary day, a history and a relationship" % name_text
 		)
 		_check(
 			QuestGiverLore.role_for(name_text) != "Quest giver",
@@ -74,7 +74,7 @@ func _check_hub() -> void:
 				named_roles += 1
 
 	_check(notes == NAMES.size(), "hub has one lore note per giver (found %d)" % notes)
-	_check(givers == QuestlineExpansion.QUESTLINE_DEFS.size() - 1, "hub has one fewer giver: Oren is world-placed (found %d)" % givers)
+	_check(givers == QuestlineExpansion.QUESTLINE_DEFS.size() - 2, "hub has two fewer givers: Oren and Mara are world-placed (found %d)" % givers)
 	_check(enriched == givers, "every hub giver has ordinary-day dialogue (%d of %d)" % [enriched, givers])
 	_check(named_roles == givers, "every hub giver has a personal role (%d of %d)" % [named_roles, givers])
 
@@ -91,6 +91,30 @@ func _check_hub() -> void:
 				if String(line).contains("I remember every name"):
 					revealed = true
 		_check(revealed, "the Veteran's private reveal waits until turn-in")
+
+	# Rewards are quest-specific and point to items that exist.
+	var seen_items := PackedStringArray()
+	for definition in QuestlineExpansion.QUESTLINE_DEFS:
+		var id := StringName(definition.get("id", &""))
+		var reward := QuestlineExpansion.reward(id)
+		if reward.is_empty():
+			continue
+		var item_id := StringName(reward.get("item", &""))
+		_check(not item_id.is_empty(), "%s has a themed reward item" % id)
+		var file_name := String(item_id).substr(5) + ".tres"
+		_check(
+			ResourceLoader.exists("res://data/items/" + file_name),
+			"%s reward item %s exists" % [id, item_id]
+		)
+		seen_items.append(String(item_id))
+	_check(seen_items.size() == QuestlineExpansion.QUEST_REWARDS.size(), "every reward table entry is used")
+
+	var miner_reward := QuestlineExpansion.reward(&"quest.devils_mine")
+	_check(StringName(miner_reward.get("item", &"")) == &"item.amethyst", "the Miner pays a gemstone")
+	var mage_reward := QuestlineExpansion.reward(&"quest.lost_spellbook")
+	_check(StringName(mage_reward.get("item", &"")) == &"item.memory_honey", "the Mage pays memory honey")
+	var shop_reward := QuestlineExpansion.reward(&"quest.shadows_on_main_street")
+	_check(StringName(shop_reward.get("item", &"")) == &"item.health_potion", "the Shopkeeper pays a useful basic item")
 
 	town.queue_free()
 	await get_tree().process_frame

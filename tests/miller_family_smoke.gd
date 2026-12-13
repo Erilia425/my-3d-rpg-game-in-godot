@@ -88,10 +88,10 @@ func _check_hub() -> void:
 			gates, QuestlineExpansion.QUESTLINE_DEFS.size()
 		]
 	)
-	# Ten givers remain: eleven definitions minus the one placed in the world.
+	# Two givers live in the world: Oren Vale and Mara Vale.
 	_check(
-		hub_npcs == QuestlineExpansion.QUESTLINE_DEFS.size() - 1,
-		"the hub builds one fewer giver (%d)" % hub_npcs
+		hub_npcs == QuestlineExpansion.QUESTLINE_DEFS.size() - 2,
+		"the hub builds two fewer givers (%d)" % hub_npcs
 	)
 
 	# Oren appears exactly once in the town, from the runtime placement.

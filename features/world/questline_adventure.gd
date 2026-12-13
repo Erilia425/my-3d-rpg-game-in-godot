@@ -30,19 +30,6 @@ const QUEST_PALETTES: Dictionary = {
 	&"quest.traveler_in_black": [Color(0.11, 0.11, 0.14), Color(0.4, 0.38, 0.5)],
 }
 
-const REWARD_ITEMS: Dictionary = {
-	&"quest.trouble_at_old_mill": &"item.iron_ore",
-	&"quest.hunters_last_trail": &"item.bone_shard",
-	&"quest.forgotten_fort": &"item.arrow",
-	&"quest.shadows_on_main_street": &"item.health_potion",
-	&"quest.lost_spellbook": &"item.memory_honey",
-	&"quest.debt_collector": &"item.honey",
-	&"quest.echoes_of_battlefield": &"item.iron_ore",
-	&"quest.devils_mine": &"item.amethyst",
-	&"quest.noble_favor": &"item.amethyst",
-	&"quest.traveler_in_black": &"item.amethyst",
-}
-
 const CHEST_SCENE := preload("res://features/interaction/chest.tscn")
 const NOTE_SCRIPT := preload("res://features/interaction/cave_note.gd")
 
@@ -347,8 +334,9 @@ func _build_reward() -> void:
 	var last: Vector3 = _spots.back() if not _spots.is_empty() else Vector3.ZERO
 	chest.position = Vector3(last.x, 0.05, last.z - 3.2)
 	chest.set("save_id", StringName("questline.%s.reward" % quest_id))
-	chest.set("loot_id", REWARD_ITEMS.get(quest_id, &"item.iron_ore"))
-	chest.set("amount", 2 if quest_id == &"quest.forgotten_fort" else 1)
+	var reward := QuestlineExpansion.reward(quest_id)
+	chest.set("loot_id", StringName(reward.get("item", &"item.iron_ore")))
+	chest.set("amount", int(reward.get("amount", 1)))
 	chest.set("use_sprite", false)
 	add_child(chest)
 
